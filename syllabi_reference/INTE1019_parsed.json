@@ -1,0 +1,402 @@
+{
+  "course": {
+    "code": "INTE1019",
+    "title": "IT ELECTIVE 2",
+    "units": "2 Units (2 Hours Lecture, 1 Hour Laboratory per Week)",
+    "prerequisite": "IT ELECTIVE 1",
+    "description": "This course trains students to create enterprise architecture models and sketches.",
+    "lectureHours": 2,
+    "labHours": 1
+  },
+  "courseOutcomes": [
+    {
+      "id": "CO1",
+      "text": "Evaluate concepts, methods, frameworks and approaches related to enterprise architecture, that could aid strategic planning and/or problem solving in an enterprise;"
+    },
+    {
+      "id": "CO2",
+      "text": "Analyze and validate the functionality and effectivity of enterprise architecture modeling;"
+    },
+    {
+      "id": "CO3",
+      "text": "Create, design or evaluate simple enterprise architectural models and/or planning strategies."
+    }
+  ],
+  "weekBlocks": [
+    {
+      "id": "w01-02",
+      "weeksLabel": "Weeks 1-2",
+      "weekStart": 1,
+      "weekEnd": 2,
+      "learningObjectives": [
+        {
+          "id": "LO1",
+          "text": "Establish a clear understanding of enterprise architecture and its relation to information technology",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Introduction to Enterprise Architecture",
+        "Enterprise Architecture Symbolic and Semantic Models",
+        "Overview of Enterprise Architecture"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Laboratory Exercise 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w03-04",
+      "weeksLabel": "Weeks 3-4",
+      "weekStart": 3,
+      "weekEnd": 4,
+      "learningObjectives": [
+        {
+          "id": "LO2",
+          "text": "Analyze the symbolic and semantic models in enterprise architecture modeling",
+          "co": "CO1"
+        },
+        {
+          "id": "LO3",
+          "text": "Navigate the features and functionalities of an enterprise architecture modeling tool",
+          "co": "CO3"
+        },
+        {
+          "id": "LO4",
+          "text": "Examine the different frameworks that are used in enterprise architecture modeling",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Frameworks",
+        "Zachman Framework",
+        "Open Group Architecture Framework",
+        "Model-Driven Architecture of Object Management Group (OMG)"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Task Performance 1",
+        "eLMS Quiz 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w05",
+      "weeksLabel": "Week 5",
+      "weekStart": 5,
+      "weekEnd": 5,
+      "learningObjectives": [
+        {
+          "id": "LO5",
+          "text": "Choose the appropriate enterprise architecture framework for different points of views and scenarios",
+          "co": "CO1"
+        },
+        {
+          "id": "LO6",
+          "text": "Incorporate an enterprise architecture framework on a simple architectural model",
+          "co": "CO3"
+        }
+      ],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "PRELIMINARY EXAMINATION"
+      ],
+      "hours": 0,
+      "type": "lecture"
+    },
+    {
+      "id": "w06-07",
+      "weeksLabel": "Weeks 6-7",
+      "weekStart": 6,
+      "weekEnd": 7,
+      "learningObjectives": [
+        {
+          "id": "LO7",
+          "text": "Analyze some languages, including their concepts that are used in developing an enterprise architecture model",
+          "co": "CO1"
+        },
+        {
+          "id": "LO8",
+          "text": "Apply the concept of an enterprise architecture language to an architectural model or a strategic plan",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Languages",
+        "Modeling Notation (BPMN)",
+        "Unified Modeling Language (UML)",
+        "Architecture Description Language (ADL)"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Laboratory Exercise 1",
+        "eLMS Quiz 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w08-09",
+      "weeksLabel": "Weeks 8-9",
+      "weekStart": 8,
+      "weekEnd": 9,
+      "learningObjectives": [
+        {
+          "id": "LO9",
+          "text": "Dissect the concepts incorporated in different enterprise architecture layers",
+          "co": "CO1"
+        },
+        {
+          "id": "LO10",
+          "text": "Analyze the effectivity of applying different layer concepts to enterprise architecture",
+          "co": "CO1"
+        },
+        {
+          "id": "LO11",
+          "text": "Design a simple enterprise architecture model that adheres to the different strategies and layer concepts",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Layer Concepts",
+        "Motivation Concepts",
+        "Strategy Concepts",
+        "Business Layer",
+        "Application Layer",
+        "Technology Layer",
+        "Physical Concepts",
+        "Implementation and Migration Concepts"
+      ],
+      "teachingActivities": [
+        "Lecture"
+      ],
+      "assessmentTasks": [
+        "Laboratory Exercise 1",
+        "Task Performance 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w10",
+      "weeksLabel": "Week 10",
+      "weekStart": 10,
+      "weekEnd": 10,
+      "learningObjectives": [
+        {
+          "id": "LO12",
+          "text": "Discuss different actions and activities related to enterprise architecture modeling",
+          "co": "CO1"
+        }
+      ],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "MIDTERM EXAMINATION"
+      ],
+      "hours": 0,
+      "type": "lecture"
+    },
+    {
+      "id": "w11-12",
+      "weeksLabel": "Weeks 11-12",
+      "weekStart": 11,
+      "weekEnd": 12,
+      "learningObjectives": [
+        {
+          "id": "LO13",
+          "text": "Examine the modeling of an enterprise architecture as a transformation process",
+          "co": "CO1"
+        },
+        {
+          "id": "LO14",
+          "text": "Implement modeling actions and activities in an enterprise architecture model",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Modeling Process",
+        "Modeling as a Transformation Process",
+        "Different Modeling Activities",
+        "Types of Modeling Actions"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Laboratory Exercise 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w13",
+      "weeksLabel": "Week 13",
+      "weekStart": 13,
+      "weekEnd": 13,
+      "learningObjectives": [
+        {
+          "id": "LO15",
+          "text": "Analyze different modeling guidelines that would aid enterprise architecture model development",
+          "co": "CO1"
+        },
+        {
+          "id": "LO16",
+          "text": "Rationalize the use and effectivity of modeling guidelines by examining an existing enterprise architecture model",
+          "co": "CO2"
+        },
+        {
+          "id": "LO17",
+          "text": "Design a strategic model based on the fundamental guidelines in enterprise architecture",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Modeling Guidelines",
+        "Fundamental Guidelines in Enterprise Architecture",
+        "Guidelines for Readability and Usability of Models"
+      ],
+      "teachingActivities": [
+        "Lecture"
+      ],
+      "assessmentTasks": [
+        "PRE-FINAL EXAMINATION"
+      ],
+      "hours": 0,
+      "type": "lecture"
+    },
+    {
+      "id": "w14-15",
+      "weeksLabel": "Weeks 14-15",
+      "weekStart": 14,
+      "weekEnd": 15,
+      "learningObjectives": [
+        {
+          "id": "LO18",
+          "text": "Analyze the different viewpoints that can be used in enterprise architecture modeling",
+          "co": "CO1"
+        },
+        {
+          "id": "LO19",
+          "text": "Assess the importance of using different enterprise architecture viewpoints in a design",
+          "co": "CO1"
+        },
+        {
+          "id": "LO20",
+          "text": "Create a simple enterprise architectural model using different viewpoints",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Enterprise Architecture Viewpoints",
+        "Creating, Selecting, and Using Viewpoints",
+        "Different Design Viewpoints"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Laboratory Exercise 1"
+      ],
+      "hours": 10,
+      "type": "lecture"
+    },
+    {
+      "id": "w16",
+      "weeksLabel": "Week 16",
+      "weekStart": 16,
+      "weekEnd": 16,
+      "learningObjectives": [
+        {
+          "id": "LO21",
+          "text": "Examine methods of analyzing an enterprise architectural model",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Methods of Analyzing an Enterprise Architecture",
+        "Quantitative Analysis"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Task Performance 1",
+        "eLMS Quiz 1"
+      ],
+      "hours": 5,
+      "type": "lecture"
+    },
+    {
+      "id": "w17",
+      "weeksLabel": "Week 17",
+      "weekStart": 17,
+      "weekEnd": 17,
+      "learningObjectives": [
+        {
+          "id": "LO22",
+          "text": "Evaluate an enterprise architectural model using quantitative, functional, or risk analysis",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Functional Analysis",
+        "Risk Analysis"
+      ],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "FINAL EXAMINATION"
+      ],
+      "hours": 0,
+      "type": "lecture"
+    }
+  ],
+  "exams": [
+    {
+      "name": "Preliminary Examination",
+      "afterBlockId": "w05"
+    },
+    {
+      "name": "Midterm Examination",
+      "afterBlockId": "w10"
+    },
+    {
+      "name": "Pre-Final Examination",
+      "afterBlockId": "w13"
+    },
+    {
+      "name": "Final Examination",
+      "afterBlockId": "w17"
+    }
+  ],
+  "references": [
+    "McDowall, J. (2019). Complex enterprise architecture: A new adaptive systems approach. Virginia, USA: Apress",
+    "Masuda, Y., & Viswanathan, M. (2019). Enterprise architecture for global companies in a digital IT era: Adaptive integrated digital architecture framework (AIDAF). Singapore: Springer Nature Pte Ltd.",
+    "Kunigk, J., George, L., Wilkinson, P. & Buss, I. (2017). Hadoop in the enterprise: Architecture: A guide to successful integration. Sebastopol, California: O'Reilly Media, Inc.",
+    "Lankhorst, M., et al. (2017). Enterprise architecture at work: Modeling, communication and analysis (4th ed.). Berlin, Germany: Springer Nature.",
+    "Raj, P., Raman, A. & Subramanian, H. (2017). Architectural patterns: Uncovering essential patterns in the most indispensable realm of enterprise architecture. Birmingham, Mumbai: Packt Publishing Ltd."
+  ],
+  "signatories": {
+    "preparedBy": "",
+    "reviewedBy": "Mae B. Lodana, PhD TM",
+    "verifiedBy": "Dr. Nicholas Caballero",
+    "approvedBy": "Dr. Mima M. Villanueva, PhD"
+  },
+  "warnings": []
+}

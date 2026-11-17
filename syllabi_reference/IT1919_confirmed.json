@@ -1,0 +1,368 @@
+{
+  "course": {
+    "code": "IT1919",
+    "title": "ROBOT DYNAMICS FUNDAMENTALS",
+    "units": "2 lec, 1 lab (2 hours lecture per week, 3 hours laboratory per week)",
+    "prerequisite": "Computer Systems Architecture",
+    "description": "This course provides an introduction to the concepts, theories, and components that serve as the bases for the design of classical and modern operating systems. Topics include process and memory management, process synchronization, and deadlocks.",
+    "lectureHours": 2,
+    "labHours": 3
+  },
+  "courseOutcomes": [
+    {
+      "id": "CO1",
+      "text": "determine the relationship among concepts involved in robotics;"
+    },
+    {
+      "id": "CO2",
+      "text": "analyze the purpose of the major components of a robot;"
+    },
+    {
+      "id": "CO3",
+      "text": "design robots for specific activities and scenarios;"
+    },
+    {
+      "id": "CO4",
+      "text": "apply programming techniques in building robots."
+    }
+  ],
+  "weekBlocks": [
+    {
+      "id": "w01-02",
+      "weeksLabel": "Weeks 1-2",
+      "weekStart": 1,
+      "weekEnd": 2,
+      "learningObjectives": [
+        {
+          "id": "LO1",
+          "text": "List and describe the major components of an embedded system",
+          "co": "CO1"
+        },
+        {
+          "id": "LO2",
+          "text": "Identify the characteristics of embedded systems",
+          "co": "CO1"
+        },
+        {
+          "id": "LO3",
+          "text": "Analyze the architecture of an embedded system",
+          "co": "CO1"
+        },
+        {
+          "id": "LO4",
+          "text": "Cite the steps in the development of an embedded system",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Class Orientation",
+        "Embedded Systems Basics",
+        "Components and Characteristics",
+        "Basic Structure of an Embedded System",
+        "Steps in Developing an Embedded System"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Question and Answer"
+      ],
+      "assessmentTasks": [
+        "Performance task 01",
+        "Activity 1",
+        "Assignment 1"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w03-04",
+      "weeksLabel": "Weeks 3-4",
+      "weekStart": 3,
+      "weekEnd": 4,
+      "learningObjectives": [
+        {
+          "id": "LO5",
+          "text": "Determine the relationship between artificial intelligence and robotics",
+          "co": "CO2"
+        },
+        {
+          "id": "LO6",
+          "text": "Expound on Asimov’s Laws of Robotics",
+          "co": "CO2"
+        },
+        {
+          "id": "LO7",
+          "text": "Differentiate the types of robots",
+          "co": "CO2"
+        },
+        {
+          "id": "LO8",
+          "text": "List and describe the components of a robot",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Overview of Robotics Fundamentals",
+        "History of Robotics",
+        "Types of Robots",
+        "Components of a Robot"
+      ],
+      "teachingActivities": [
+        "Lecture"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz 1",
+        "Task Performance 1"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w05",
+      "weeksLabel": "Week 5",
+      "weekStart": 5,
+      "weekEnd": 5,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "PRELIMINARY EXAMINATION"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w06-07",
+      "weeksLabel": "Weeks 6-7",
+      "weekStart": 6,
+      "weekEnd": 7,
+      "learningObjectives": [
+        {
+          "id": "LO9",
+          "text": "Compare the types of simple machines",
+          "co": "CO3"
+        },
+        {
+          "id": "LO10",
+          "text": "Provide examples of simple machines",
+          "co": "CO3"
+        },
+        {
+          "id": "LO11",
+          "text": "Solve for the mechanical advantage and mechanical efficiency of a machine (written and programmed)",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Simple Machines Fundamentals",
+        "Mechanical Advantage",
+        "Mechanical Efficiency"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Paired Activity"
+      ],
+      "assessmentTasks": [
+        "Seatwork 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w08-09",
+      "weeksLabel": "Weeks 8-9",
+      "weekStart": 8,
+      "weekEnd": 9,
+      "learningObjectives": [
+        {
+          "id": "LO12",
+          "text": "Determine the relationship between charge and current",
+          "co": "CO4"
+        },
+        {
+          "id": "LO13",
+          "text": "Describe how voltage, power, and energy can be used in a variety of applications",
+          "co": "CO4"
+        },
+        {
+          "id": "LO14",
+          "text": "Identify the basic symbols in a circuit diagram",
+          "co": "CO4"
+        }
+      ],
+      "topics": [
+        "Fundamentals of Electricity and Electronics",
+        "Systems of Units",
+        "Charge and Current",
+        "Voltage",
+        "Energy and Power",
+        "Circuit Elements"
+      ],
+      "teachingActivities": [
+        "Lecture"
+      ],
+      "assessmentTasks": [
+        "Activity 1",
+        "Quiz 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w10",
+      "weeksLabel": "Week 10",
+      "weekStart": 10,
+      "weekEnd": 10,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "MIDTERM EXAMINATION"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w11-12",
+      "weeksLabel": "Weeks 11-12",
+      "weekStart": 11,
+      "weekEnd": 12,
+      "learningObjectives": [
+        {
+          "id": "LO15",
+          "text": "Identify the characteristics and components of a microcontroller",
+          "co": "CO4"
+        },
+        {
+          "id": "LO16",
+          "text": "Cite the advantages of using Arduino",
+          "co": "CO4"
+        },
+        {
+          "id": "LO17",
+          "text": "Differentiate the parts of an Arduino board",
+          "co": "CO4"
+        },
+        {
+          "id": "LO18",
+          "text": "Upload programs to an Arduino board",
+          "co": "CO4"
+        }
+      ],
+      "topics": [
+        "Microcontrollers Fundamentals",
+        "Arduino"
+      ],
+      "teachingActivities": [
+        "Lecture with Demo"
+      ],
+      "assessmentTasks": [
+        "Activity 1",
+        "Task Performance 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w13",
+      "weeksLabel": "Week 13",
+      "weekStart": 13,
+      "weekEnd": 13,
+      "learningObjectives": [
+        {
+          "id": "LO19",
+          "text": "Write a sketch/program using the Arduino programming language",
+          "co": "CO4"
+        },
+        {
+          "id": "LO20",
+          "text": "Control the built-in LED of the Arduino board",
+          "co": "CO4"
+        }
+      ],
+      "topics": [
+        "Microcontroller Programming",
+        "The Arduino Language",
+        "LED Programming"
+      ],
+      "teachingActivities": [
+        "Lecture with Demo"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz 1",
+        "Task Performance 1"
+      ],
+      "hours": 3,
+      "type": "lecture"
+    },
+    {
+      "id": "w14",
+      "weeksLabel": "Week 14",
+      "weekStart": 14,
+      "weekEnd": 14,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "PRE-FINAL EXAMINATION"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w15-17",
+      "weeksLabel": "Weeks 15-17",
+      "weekStart": 15,
+      "weekEnd": 17,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "FINAL EXAMINATION"
+      ],
+      "hours": 18,
+      "type": "lecture"
+    }
+  ],
+  "exams": [
+    {
+      "name": "Preliminary Examination",
+      "afterBlockId": "w05"
+    },
+    {
+      "name": "Midterm Examination",
+      "afterBlockId": "w10"
+    },
+    {
+      "name": "Pre-Final Examination",
+      "afterBlockId": "w14"
+    },
+    {
+      "name": "Final Examination",
+      "afterBlockId": "w15-17"
+    }
+  ],
+  "references": [
+    "Dey, N. & Mukherjee, A. (2016). Embedded systems and robotics with open source tools. USA: CRC Press, Taylor & Francis Group.",
+    "Cook, D. (2015). Robot building for beginners (3rd ed.). USA: Apress Media LLC.",
+    "Angeles, J. (2014). Fundamentals of robotic mechanical systems: Theory, methods, and algorithms (4th ed.). Switzerland: Springer International Publishing Switzerland.",
+    "Buchla, D. & Floyd, T. (2013). Electronics fundamentals: Circuits, devices, and applications (8th ed.). England: Pearson Education Limited"
+  ],
+  "signatories": {
+    "preparedBy": "",
+    "reviewedBy": "WINNA F. BUCAO",
+    "verifiedBy": "DR. MAE B. LODANA",
+    "approvedBy": "DR. FREDERICK C. BERROYA"
+  },
+  "warnings": [
+    {
+      "field": "assessmentTasks",
+      "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+    }
+  ],
+  "fileName": "IT1919-Robot-Dynamics.pdf",
+  "version": 1,
+  "confirmedAt": "2026-10-27T20:39:00.256Z"
+}

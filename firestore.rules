@@ -1,0 +1,148 @@
+rules_version = '2';
+
+// SmartLab Firestore rules
+// Publish in: Firebase console > Firestore Database > Rules  (or `firebase deploy --only firestore:rules`)
+//
+// Roles live in users/{uid}.role  (student | instructor | admin | super_admin)
+// and only count while users/{uid}.status == 'active'.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(profilePath()); }
+    function me() { return get(profilePath()).data; }
+    function active() { return hasProfile() && me().status == 'active'; }
+    function isSuper() { return active() && me().role == 'super_admin'; }
+    function isStaff() { return active() && me().role in ['instructor', 'admin', 'super_admin']; }
+    function isOwner(field) {
+      return active() && resource.data[field] == request.auth.uid;
+    }
+    function willOwn(field) {
+      return active() && request.resource.data[field] == request.auth.uid;
+    }
+
+    // ---------- accounts ----------
+    match /users/{userId} {
+      // You can always read your own profile (needed at sign-in to detect
+      // pending/deactivated). Staff read everyone. Students may read instructors only.
+      allow get: if (signedIn() && request.auth.uid == userId)
+                 || isStaff()
+                 || (active() && resource.data.role == 'instructor');
+      allow list: if isStaff()
+                  || (active() && resource.data.role == 'instructor');
+
+      // Super Admin creates/provisions profiles; students may only write their own initial student profile.
+      allow create: if isSuper() || (
+        signedIn() && request.auth.uid == userId &&
+        request.resource.data.role == 'student' &&
+        request.resource.data.isActive == true
+      );
+
+      // Prevent privilege escalation: users can never modify their assigned role or UID.
+      allow update: if isSuper() || (
+        signedIn() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid'])
+      );
+
+      // Only Super Admin can remove user records.
+      allow delete: if isSuper();
+    }
+
+    // Signup requests. A new person can only create THEIR OWN request, as
+    // student/instructor, in 'pending' state.
+    match /pendingAccounts/{uid} {
+      allow create: if signedIn()
+                    && request.auth.uid == uid
+                    && (request.resource.data.id == uid || request.resource.data.uid == uid)
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.role in ['student', 'instructor'];
+      allow get: if (signedIn() && request.auth.uid == uid) || isSuper();
+      allow list, update, delete: if isSuper();
+    }
+
+    // ---------- academic year and subject assignments ----------
+    match /schoolYears/{id} {
+      allow read: if active();
+      allow write: if isStaff() && me().role in ['admin', 'super_admin'];
+    }
+
+    match /subjectAssignments/{id} {
+      allow read: if active();
+      allow write: if isStaff() && me().role in ['admin', 'super_admin'];
+    }
+
+    // ---------- course content ----------
+    match /subjects/{id}  { allow read: if active(); allow write: if isStaff(); }
+    match /questions/{id} { allow read: if active(); allow write: if isStaff(); }
+
+    // Students only see published topics.
+    match /topics/{id} {
+      allow read: if isStaff() || (active() && resource.data.status == 'published');
+      allow write: if isStaff();
+    }
+
+    // Students only see published manuals. Unpublished drafts are restricted to staff.
+    match /manuals/{id} {
+      allow read: if isStaff() || (active() && resource.data.status == 'published');
+      allow write: if isStaff();
+    }
+
+    // ---------- courses, syllabus week-blocks, and lab manuals ----------
+    match /courses/{code} {
+      allow read: if active();
+      allow write: if isStaff();
+
+      match /weekBlocks/{blockId} {
+        allow read: if active();
+        allow write: if isStaff();
+
+        match /labManual/{manualDoc} {
+          allow read: if isStaff() || (active() && resource.data.status == 'published');
+          allow write: if isStaff();
+        }
+      }
+    }
+
+    // ---------- student activity ----------
+    match /enrollments/{id} {
+      allow read: if isStaff() || isOwner('studentId');
+      allow create: if isStaff() || willOwn('studentId');
+      allow update, delete: if isStaff();
+    }
+
+    match /submissions/{id} {
+      allow read: if isStaff() || isOwner('studentId');
+      allow create: if isStaff() || (
+        willOwn('studentId') &&
+        (!('score' in request.resource.data) || request.resource.data.score == null) &&
+        (!('feedback' in request.resource.data) || request.resource.data.feedback == null || request.resource.data.feedback == '') &&
+        (!('gradedBy' in request.resource.data) || request.resource.data.gradedBy == null) &&
+        (!('gradedAt' in request.resource.data) || request.resource.data.gradedAt == null) &&
+        request.resource.data.status in ['draft', 'submitted']
+      );
+      allow update: if isStaff() || (
+        isOwner('studentId') && willOwn('studentId') &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['score', 'feedback', 'gradedBy', 'gradedAt']) &&
+        request.resource.data.status in ['draft', 'submitted']
+      );
+      allow delete: if isStaff();
+    }
+
+    match /answers/{id} {
+      allow read: if isStaff() || isOwner('studentId');
+      allow create: if isStaff() || willOwn('studentId');
+      allow update: if isStaff() || (isOwner('studentId') && willOwn('studentId'));
+      allow delete: if isStaff();
+    }
+
+    // ---------- audit log ----------
+    match /auditLog/{id} {
+      allow create: if active();
+      allow read: if isSuper();
+      allow update, delete: if false;
+    }
+  }
+}

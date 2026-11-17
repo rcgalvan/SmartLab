@@ -1,0 +1,1443 @@
+/* SmartLab STI WNU Landing Page Styles
+   Synthesizing Reference 1 (STI eLMS: brand colors, "WELCOME STIers" 3D badge, Helpdesk & FAQ)
+   and Reference 2 (HemoPath: clean typography, pill navigation, authorized login button, gradient hero blend)
+   with Reference 3 (STI WNU Autonomous Campus building photo background).
+*/
+
+html {
+  scroll-behavior: smooth;
+}
+
+#home,
+#features,
+#autonomous,
+#manuals,
+#roles,
+#helpdesk,
+#faq,
+.lp-section,
+.lp-hero {
+  scroll-margin-top: 84px;
+}
+
+.lp-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: clip;
+  position: relative;
+}
+
+/* ============================================================
+   1. NAVIGATION BAR (HemoPatH Minimalist & Clean Layout)
+   ============================================================ */
+.lp-navbar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0, 34, 68, 0.04);
+  width: 100%;
+  transition: box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.lp-navbar.scrolled {
+  box-shadow: 0 4px 20px rgba(0, 34, 68, 0.08);
+  border-bottom-color: rgba(203, 213, 225, 0.85);
+}
+
+.lp-navbar-inner {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 36px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+/* 1. Logo Placement (Far Left) */
+.lp-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lp-brand-logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.lp-brand-logo {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.lp-brand-cict-logo {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #003366;
+  display: block;
+}
+
+.lp-brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.15;
+}
+
+.lp-brand-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #003366;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.lp-brand-badge {
+  background: #fdb813;
+  color: #002244;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: inline-block;
+  line-height: 1;
+}
+
+.lp-brand-subtitle {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* 2. Navigation Menu Layout (Single Horizontal Line) */
+.lp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: nowrap;
+}
+
+.lp-nav-links li {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 3. Blue Hover & Active Underline Effect (HemoPatH navigation indicator) */
+.lp-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 0;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.lp-nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0%;
+  height: 3px;
+  background-color: #0066cc;
+  border-radius: 3px 3px 0 0;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lp-nav-link:hover {
+  color: #0066cc;
+}
+
+.lp-nav-link:hover::after {
+  width: 100%;
+}
+
+.lp-nav-link.active {
+  color: #0066cc;
+  font-weight: 700;
+}
+
+.lp-nav-link.active::after {
+  width: 100%;
+  background-color: #0066cc;
+}
+
+/* 4. Action Buttons (Far Right) */
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Outlined "Join as Student" button */
+.lp-btn-signup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #003366;
+  border: 1.5px solid #cbd5e1;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.lp-btn-signup:hover {
+  background: #f8fafc;
+  border-color: #003366;
+  color: #002244;
+}
+
+/* Blue Pill "Authorized User Login" button */
+.lp-btn-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #0066cc;
+  color: #ffffff;
+  padding: 9px 20px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 3px 10px rgba(0, 102, 204, 0.22);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.lp-btn-login:hover {
+  background: #004c99;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(0, 102, 204, 0.32);
+  color: #ffffff;
+}
+
+.lp-btn-user-dash {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #10b981;
+  color: #ffffff;
+  padding: 9px 20px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.22);
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.lp-btn-user-dash:hover {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
+/* Mobile Toggle Hamburger */
+.lp-mobile-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #334155;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.lp-mobile-toggle:hover {
+  background: #f1f5f9;
+  color: #003366;
+}
+
+/* Mobile Navigation Dropdown */
+.lp-mobile-nav {
+  display: flex;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 12px 28px rgba(0, 34, 68, 0.12);
+  padding: 16px 24px 20px 24px;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9999;
+  max-height: calc(100vh - 100%);
+  overflow-y: auto;
+}
+
+.lp-mobile-nav-link {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: color 0.2s ease;
+}
+
+.lp-mobile-nav-link:hover,
+.lp-mobile-nav-link.active {
+  color: #0066cc;
+  font-weight: 700;
+}
+
+.lp-mobile-nav-link.active::after {
+  content: '•';
+  font-size: 1.4rem;
+  line-height: 1;
+  color: #0066cc;
+}
+
+.lp-mobile-nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Intermediate screens responsive adjustment */
+@media (max-width: 1366px) {
+  .lp-navbar-inner {
+    padding: 0 24px;
+    gap: 12px;
+  }
+  .lp-nav-links {
+    gap: 14px;
+  }
+  .lp-nav-link {
+    font-size: 0.82rem;
+  }
+  .lp-btn-signup {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+  .lp-btn-login {
+    padding: 8px 16px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 1080px) {
+  .lp-nav {
+    display: none;
+  }
+  .lp-btn-signup {
+    display: none;
+  }
+  .lp-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lp-mobile-nav {
+    display: flex;
+  }
+}
+
+/* Smart Laboratory Learning Materials Grid */
+.lp-manuals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 860px) {
+  .lp-manuals-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* ============================================================
+   2. HERO SECTION WITH 3RD PICTURE BACKGROUND
+   ============================================================ */
+.lp-hero {
+  position: relative;
+  min-height: 640px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background-color: #002244;
+}
+
+/* Campus Photo as Hero Background (Reference 3) */
+.lp-hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('/sti-wnu-campus.jpg');
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+/* Reference 2 style gradient overlay - blends smoothly from crisp left content to the autonomous campus photo on right */
+.lp-hero-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.96) 38%,
+    rgba(255, 255, 255, 0.88) 52%,
+    rgba(255, 255, 255, 0.45) 75%,
+    rgba(0, 34, 68, 0.25) 100%
+  );
+  z-index: 2;
+}
+
+/* Subtle STI Yellow Accent glow overlay in top left */
+.lp-hero-accent-glow {
+  position: absolute;
+  top: -100px;
+  left: -80px;
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(253, 184, 19, 0.25) 0%, rgba(253, 184, 19, 0) 70%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.lp-hero-content {
+  position: relative;
+  z-index: 3;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 60px 24px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.lp-hero-left {
+  max-width: 660px;
+}
+
+/* Eyebrow Tag (Reference 2 style) */
+.lp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #0056b3;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.lp-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #fdb813;
+}
+
+/* 3D "WELCOME STIers" Badge (Reference 1 style) */
+.lp-welcome-badge-wrap {
+  margin-bottom: 18px;
+  display: inline-block;
+}
+
+.lp-welcome-badge {
+  display: inline-block;
+  padding: 8px 22px;
+  background: linear-gradient(135deg, #0056b3 0%, #002e62 100%);
+  border: 3px solid #fdb813;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 46, 98, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  position: relative;
+  transform: rotate(-1.5deg);
+  transition: transform 0.25s ease;
+}
+
+.lp-welcome-badge:hover {
+  transform: rotate(0deg) scale(1.02);
+}
+
+.lp-welcome-badge-text {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow:
+    2px 2px 0 #002244,
+    -1px -1px 0 #002244,
+    1px -1px 0 #002244,
+    -1px 1px 0 #002244,
+    0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+.lp-slogan-highlight {
+  color: #ffe600;
+  font-weight: 900;
+  margin-left: 6px;
+}
+
+/* Hero Headline (Reference 2 style) */
+.lp-hero-title {
+  font-size: 3.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #002b49;
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+}
+
+.lp-hero-title-accent {
+  background: linear-gradient(135deg, #0056b3 0%, #003366 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Lead Paragraph */
+.lp-hero-desc {
+  font-size: 1.12rem;
+  line-height: 1.7;
+  color: #334155;
+  margin-bottom: 32px;
+  font-weight: 400;
+}
+
+/* Hero CTAs (Reference 2 style) */
+.lp-hero-ctas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.lp-hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #0066cc;
+  color: #ffffff;
+  padding: 14px 30px;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 102, 204, 0.35);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  cursor: pointer;
+}
+
+.lp-hero-btn-primary:hover {
+  background: #004c99;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 102, 204, 0.45);
+  color: #ffffff;
+}
+
+.lp-hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #003366;
+  border: 2px solid #003366;
+  padding: 12px 26px;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.lp-hero-btn-secondary:hover {
+  background: #003366;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* Highlight Pills Strip */
+.lp-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lp-tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #cbd5e1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e293b;
+  backdrop-filter: blur(4px);
+}
+
+.lp-tag-icon {
+  font-size: 0.95rem;
+}
+
+/* Hero Right Floating Campus Card (Autonomous Badge) */
+.lp-hero-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lp-campus-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 2px solid #ffffff;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 380px;
+  box-shadow: 0 16px 36px rgba(0, 34, 68, 0.16);
+  position: relative;
+  overflow: hidden;
+}
+
+.lp-campus-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #fdb813 0%, #0066cc 100%);
+}
+
+.lp-campus-badge-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lp-campus-badge-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.lp-campus-badge-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #002b49;
+  line-height: 1.2;
+}
+
+.lp-campus-badge-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lp-campus-card-text {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #334155;
+  margin-bottom: 16px;
+}
+
+.lp-campus-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+}
+
+.lp-stat-box {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid #f1f5f9;
+}
+
+.lp-stat-num {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0056b3;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.lp-stat-label {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* ============================================================
+   3. STATS STRIP
+   ============================================================ */
+.lp-stats-strip {
+  background: #002244;
+  color: #ffffff;
+  padding: 24px 0;
+  border-top: 4px solid #fdb813;
+}
+
+.lp-stats-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.lp-strip-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lp-strip-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: #ffe600;
+  flex-shrink: 0;
+}
+
+.lp-strip-stat-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+
+.lp-strip-stat-desc {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+/* ============================================================
+   4. SECTION COMMONS
+   ============================================================ */
+.lp-section {
+  padding: 80px 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.lp-section-header {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto 50px auto;
+}
+
+.lp-section-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #0066cc;
+  margin-bottom: 10px;
+}
+
+.lp-section-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #002b49;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 14px;
+}
+
+.lp-section-sub {
+  font-size: 1.05rem;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   5. FEATURES GRID (Inspired by Ref 1 preview cards)
+   ============================================================ */
+.lp-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+}
+
+.lp-feature-card {
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  padding: 32px 26px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.lp-feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: transparent;
+  transition: background 0.25s ease;
+}
+
+.lp-feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(0, 51, 102, 0.08);
+  border-color: #cbd5e1;
+}
+
+.lp-feature-card:hover::before {
+  background: linear-gradient(90deg, #0066cc 0%, #fdb813 100%);
+}
+
+.lp-feature-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #e0f2fe;
+  color: #0369a1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  margin-bottom: 20px;
+}
+
+.lp-feature-card:nth-child(2) .lp-feature-icon-wrap {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.lp-feature-card:nth-child(3) .lp-feature-icon-wrap {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.lp-feature-card:nth-child(4) .lp-feature-icon-wrap {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.lp-feature-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.lp-feature-desc {
+  font-size: 0.92rem;
+  color: #475569;
+  line-height: 1.65;
+  margin-bottom: 18px;
+  flex-grow: 1;
+}
+
+.lp-feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 14px;
+}
+
+.lp-feature-list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #334155;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.lp-feature-list-item svg {
+  color: #0066cc;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   6. AUTONOMOUS STATUS & CAMPUS SHOWCASE
+   ============================================================ */
+.lp-campus-showcase {
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 34, 68, 0.05);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+}
+
+.lp-showcase-image-col {
+  position: relative;
+  min-height: 420px;
+  background-image: url('/sti-wnu-campus.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.lp-showcase-image-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24px;
+  background: linear-gradient(0deg, rgba(0, 34, 68, 0.92) 0%, rgba(0, 34, 68, 0.6) 60%, rgba(0, 34, 68, 0) 100%);
+  color: #ffffff;
+}
+
+.lp-showcase-image-badge {
+  background: #fdb813;
+  color: #002244;
+  font-weight: 800;
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.lp-showcase-image-caption {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.lp-showcase-content-col {
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lp-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0066cc;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.lp-showcase-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #002b49;
+  line-height: 1.25;
+  margin-bottom: 16px;
+}
+
+.lp-showcase-text {
+  font-size: 0.98rem;
+  color: #475569;
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+
+.lp-showcase-points {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.lp-point-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lp-point-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  color: #0066cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lp-point-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.lp-point-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+/* ============================================================
+   7. HOW IT WORKS / ROLES
+   ============================================================ */
+.lp-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.lp-role-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px 20px;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.lp-role-card:hover {
+  border-color: #0066cc;
+  box-shadow: 0 10px 24px rgba(0, 102, 204, 0.08);
+  transform: translateY(-2px);
+}
+
+.lp-role-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px auto;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.lp-role-super-admin .lp-role-icon { background: #fee2e2; color: #dc2626; }
+.lp-role-admin .lp-role-icon { background: #e0e7ff; color: #4338ca; }
+.lp-role-instructor .lp-role-icon { background: #fef3c7; color: #b45309; }
+.lp-role-student .lp-role-icon { background: #dcfce7; color: #15803d; }
+
+.lp-role-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+
+.lp-role-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.lp-role-super-admin .lp-role-tag { background: #fee2e2; color: #991b1b; }
+.lp-role-admin .lp-role-tag { background: #e0e7ff; color: #3730a3; }
+.lp-role-instructor .lp-role-tag { background: #fef3c7; color: #92400e; }
+.lp-role-student .lp-role-tag { background: #dcfce7; color: #166534; }
+
+.lp-role-desc {
+  font-size: 0.83rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   8. HELPDESK & FAQ (Matching Ref 1 Top Links)
+   ============================================================ */
+.lp-help-container {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.lp-helpdesk-card {
+  background: linear-gradient(135deg, #003366 0%, #001a33 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 36px 30px;
+  box-shadow: 0 16px 36px rgba(0, 34, 68, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lp-helpdesk-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lp-helpdesk-desc {
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+.lp-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.lp-contact-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #fdb813;
+  flex-shrink: 0;
+}
+
+.lp-contact-label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.lp-contact-val {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.lp-faq-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lp-faq-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.lp-faq-item:hover {
+  border-color: #cbd5e1;
+}
+
+.lp-faq-q {
+  padding: 18px 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  user-select: none;
+}
+
+.lp-faq-q-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: #0066cc;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.lp-faq-item.open .lp-faq-q-icon {
+  transform: rotate(180deg);
+  background: #e0f2fe;
+}
+
+.lp-faq-a {
+  padding: 0 22px 18px 22px;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.65;
+  border-top: 1px solid #f8fafc;
+}
+
+/* ============================================================
+   9. INSTITUTIONAL FOOTER
+   ============================================================ */
+.lp-footer {
+  background: #001f3f;
+  color: #94a3b8;
+  padding: 60px 0 30px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lp-footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.lp-footer-top {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+  gap: 40px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lp-footer-col-title {
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lp-footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lp-footer-link-item {
+  margin-bottom: 10px;
+}
+
+.lp-footer-link {
+  color: #94a3b8;
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.lp-footer-link:hover {
+  color: #fdb813;
+}
+
+.lp-footer-bottom {
+  padding-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #64748b;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.lp-footer-bottom-badge {
+  color: #fdb813;
+  font-weight: 600;
+}
+
+/* ============================================================
+   10. RESPONSIVE QUERIES
+   ============================================================ */
+@media (max-width: 1024px) {
+  .lp-hero-content {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding: 50px 20px;
+  }
+
+  .lp-hero-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(255, 255, 255, 0.94) 50%,
+      rgba(255, 255, 255, 0.85) 100%
+    );
+  }
+
+  .lp-hero-right {
+    justify-content: flex-start;
+  }
+
+  .lp-campus-card {
+    max-width: 100%;
+  }
+
+  .lp-stats-inner {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-campus-showcase {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-showcase-image-col {
+    min-height: 280px;
+  }
+
+  .lp-roles-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-help-container {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-footer-top {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .lp-navbar-inner {
+    height: 64px;
+    padding: 0 16px;
+  }
+
+  .lp-brand-subtitle {
+    display: none;
+  }
+
+  .lp-hero-title {
+    font-size: 2.2rem;
+  }
+
+  .lp-welcome-badge-text {
+    font-size: 1.25rem;
+  }
+
+  .lp-stats-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-showcase-points {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-footer-top {
+    grid-template-columns: 1fr;
+  }
+}
+

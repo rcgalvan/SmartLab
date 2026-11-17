@@ -1,0 +1,300 @@
+{
+  "course": {
+    "code": "INTE1051",
+    "title": "ROBOT ASSEMBLY AND PROGRAMMING",
+    "units": "2 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+    "prerequisite": "ROBOT DYNAMIC FUNDAMENTALS",
+    "description": "This course includes the study of the evolution of computer architecture and the factors influencing the design of hardware and software elements of computer systems. The focus is on the understanding of the design issues specifically the instruction set architecture and hardware architecture.",
+    "lectureHours": 2,
+    "labHours": 3
+  },
+  "courseOutcomes": [
+    {
+      "id": "CO1",
+      "text": "Program a robot that performs algorithms related to kinematics and control;"
+    },
+    {
+      "id": "CO2",
+      "text": "Analyze a robot movements and characteristics"
+    },
+    {
+      "id": "CO3",
+      "text": "Demonstrate how robot sensors function."
+    }
+  ],
+  "weekBlocks": [
+    {
+      "id": "w01-02",
+      "weeksLabel": "Weeks 1-2",
+      "weekStart": 1,
+      "weekEnd": 2,
+      "learningObjectives": [
+        {
+          "id": "LO1",
+          "text": "Distinguish the basic concepts involved in robot components",
+          "co": "CO1"
+        },
+        {
+          "id": "LO2",
+          "text": "Differentiate the functions of a robot depending on its use and situation",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Review of Robotics Fundamentals",
+        "History and Laws",
+        "Classification and Components"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration",
+        "Seatwork",
+        "Laboratory Exercise"
+      ],
+      "assessmentTasks": [
+        "Seatwork",
+        "Laboratory Exercise"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w03-04",
+      "weeksLabel": "Weeks 3-4",
+      "weekStart": 3,
+      "weekEnd": 4,
+      "learningObjectives": [
+        {
+          "id": "LO3",
+          "text": "Demonstrate movement in robotic configuration via motion calibration",
+          "co": "CO1"
+        },
+        {
+          "id": "LO4",
+          "text": "Analyze basic dynamics of joints via prototyping",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Basic Robot Movements",
+        "Robotic Joints, Coordinates and Frames",
+        "Programming Modes and Applications"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz",
+        "Laboratory Exercise",
+        "Performance Task"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w05",
+      "weeksLabel": "Week 5",
+      "weekStart": 5,
+      "weekEnd": 5,
+      "learningObjectives": [
+        {
+          "id": "LO5",
+          "text": "Differentiate automation and autonomy in implementing robots",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Automation and Autonomy",
+        "Four Sliders of Autonomous Capabilities",
+        "Operational Architecture and Telesystems"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration",
+        "Seatwork",
+        "Laboratory Exercise"
+      ],
+      "assessmentTasks": [
+        "Seatwork",
+        "Laboratory Exercise"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w06-07",
+      "weeksLabel": "Weeks 6-7",
+      "weekStart": 6,
+      "weekEnd": 7,
+      "learningObjectives": [
+        {
+          "id": "LO6",
+          "text": "Create a robot that demonstrates operational loops",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Reactive Functionality"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w08",
+      "weeksLabel": "Week 8",
+      "weekStart": 8,
+      "weekEnd": 8,
+      "learningObjectives": [
+        {
+          "id": "LO7",
+          "text": "Create a basic schema based on simple robot behaviors",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Robot Locomotion"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration"
+      ],
+      "assessmentTasks": [
+        "Performance Task"
+      ],
+      "hours": 6,
+      "type": "lecture"
+    },
+    {
+      "id": "w09-10",
+      "weeksLabel": "Weeks 9-10",
+      "weekStart": 9,
+      "weekEnd": 10,
+      "learningObjectives": [
+        {
+          "id": "LO8",
+          "text": "Distinguish sensor and actuator according to their type.",
+          "co": "CO3"
+        },
+        {
+          "id": "LO9",
+          "text": "Design a moving robot that integrates sensors in robots",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Sensors and Actuators"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration",
+        "Seatwork",
+        "Laboratory Exercise"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz",
+        "Laboratory Exercise",
+        "Performance Task"
+      ],
+      "hours": 9,
+      "type": "laboratory"
+    },
+    {
+      "id": "w11-12",
+      "weeksLabel": "Weeks 11-12",
+      "weekStart": 11,
+      "weekEnd": 12,
+      "learningObjectives": [
+        {
+          "id": "LO10",
+          "text": "Distinguish different behaviors in having multiple sensors in a robot.",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Sensor Fusion",
+        "Basic Combination and Behaviors in Sensors",
+        "Sensor Suite Attributes and Range Sensing"
+      ],
+      "teachingActivities": [
+        "Lecture-Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "eLMS Quiz",
+        "Performance Task"
+      ],
+      "hours": 9,
+      "type": "lecture"
+    },
+    {
+      "id": "w13-14",
+      "weeksLabel": "Weeks 13-14",
+      "weekStart": 13,
+      "weekEnd": 14,
+      "learningObjectives": [
+        {
+          "id": "LO11",
+          "text": "Build a working robot prototype that shows sensor modalities",
+          "co": "CO1"
+        }
+      ],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [],
+      "hours": 0,
+      "type": "lecture"
+    },
+    {
+      "id": "w15-17",
+      "weeksLabel": "Weeks 15-17",
+      "weekStart": 15,
+      "weekEnd": 17,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [],
+      "hours": 0,
+      "type": "lecture"
+    }
+  ],
+  "exams": [
+    {
+      "name": "Preliminary Examination",
+      "afterBlockId": "w04"
+    },
+    {
+      "name": "Midterm Examination",
+      "afterBlockId": "w10"
+    },
+    {
+      "name": "Pre-Final Examination",
+      "afterBlockId": "w12"
+    },
+    {
+      "name": "Final Examination",
+      "afterBlockId": "w14"
+    }
+  ],
+  "references": [
+    "Murphy, R. (2019). Introduction to AI robotics (2nd ed.). MIT Press.",
+    "Niku, S. (2020). Introduction to robotics: Analysis, control, applications (3rd ed.). Wiley.",
+    "Thomas Bräunl. (2023). Embedded robotics: From mobile robots to autonomous vehicles with Raspberry Pi and Arduino (4th ed.). Springer.",
+    "Herath, D. & St-Onge, D. (2022). Foundations of robotics: A multidisciplinary approach with Python and ROS. Springer.",
+    "Fingueira, T. (2023). Developmental robotics first edition. New Delphi: Venus Books.",
+    "Torres, P. (2023). Elements of robotics. 1st ed. New Delhi: Venus Books.",
+    "Weaver, A. (2023). Robotics: design, construction and applications. USA: Willford Press.",
+    "Craig, John J. (2005). Introduction to robotics: mechanics and control. New Jersey: Pearson Education."
+  ],
+  "signatories": {
+    "preparedBy": "JOAO ROUMIL G. VERGARA",
+    "reviewedBy": "WINNA F. BUCAO",
+    "verifiedBy": "DR. MAE B. LODANA",
+    "approvedBy": "DR. FREDERICK C. BERROYA"
+  },
+  "warnings": [],
+  "fileName": "INTE1051-IT-ELECTIVE-3.pdf",
+  "version": 1,
+  "confirmedAt": "2026-10-27T20:39:00.026Z"
+}

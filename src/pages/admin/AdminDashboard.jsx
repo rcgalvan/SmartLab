@@ -1,0 +1,233 @@
+import { useState, useEffect } from "react";
+import {
+  DB,
+  getActiveSchoolYear,
+  getSchoolYears,
+  getAssignedFaculty,
+  subscribeDB,
+} from "../../dataLayer";
+import Sidebar from "../../components/Sidebar";
+import AdminSubjects from "./AdminSubjects";
+import AdminTopics from "./AdminTopics";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
+import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
+import { CENTRAL_SUBJECTS } from "../../constants/subjects";
+import { useRouter } from "../../hooks/useRouter";
+import { ROUTES } from "../../routes/routeConfig";
+
+export default function AdminDashboard({ user, page = "dashboard", setPage }) {
+  const router = useRouter();
+  const [, forceUpdate] = useState(0);
+  const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
+  const [showSyModal, setShowSyModal] = useState(false);
+
+  const activeSY = getActiveSchoolYear();
+  const schoolYears = getSchoolYears();
+  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+
+  useEffect(() => {
+    return subscribeDB(() => {
+      forceUpdate((n) => n + 1);
+    });
+  }, []);
+
+  const subjectsList = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const totalSubjects = subjectsList.length;
+  const assignedCount = subjectsList.filter((s) => Boolean(getAssignedFaculty(s.id, currentSY.id))).length;
+  const unassignedCount = totalSubjects - assignedCount;
+  const instructors = (DB.users || []).filter((u) => u.role === "instructor").length;
+  const totalTopics = (DB.topics || []).length;
+  const publishedTopics = (DB.topics || []).filter((t) => t.status === "published").length;
+
+  const handleNav = (target) => {
+    if (setPage) {
+      setPage(target);
+    } else if (router?.navigate) {
+      if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
+      else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
+      else if (target === "logout") router.navigate(ROUTES.LOGIN);
+    }
+  };
+
+  const sidebarItems = [
+    {
+      label: null,
+      items: [
+        { key: "dashboard", icon: "🏠", label: "Dashboard" },
+        { key: "subjects", icon: "📚", label: "All Subjects" },
+        { key: "topics", icon: "🔬", label: "All Topics" },
+      ],
+    },
+    { label: "Account", items: [{ key: "logout", icon: "🚪", label: "Logout" }] },
+  ];
+
+  if (page === "subjects") return <AdminSubjects user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "topics") return <AdminTopics user={user} setPage={handleNav} sidebar={sidebarItems} />;
+
+  return (
+    <div className="layout">
+      <Sidebar items={sidebarItems} active="dashboard" onNav={handleNav} />
+      <main className="main fade-in">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
+          <div className="ph" style={{ margin: 0 }}>
+            <h1>Admin Panel 🛡️</h1>
+            <p>Academic year oversight, subject faculty assignments, and lab content management.</p>
+          </div>
+
+          <SchoolYearFilter
+            selectedYearId={selectedSyId}
+            onChange={(sy) => {
+              setSelectedSyId(sy.id);
+              forceUpdate((n) => n + 1);
+            }}
+            showManageButton={true}
+            onManage={() => setShowSyModal(false || true)}
+          />
+        </div>
+
+        {/* Active Academic Year Banner */}
+        <div
+          style={{
+            background: "linear-gradient(135deg, #003366 0%, #001f3f 100%)",
+            color: "#ffffff",
+            borderRadius: 14,
+            padding: "18px 24px",
+            marginBottom: 24,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 16,
+            boxShadow: "0 4px 14px rgba(0, 34, 68, 0.12)",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#fdb813" }}>
+                Active School Year
+              </span>
+              <span className="badge" style={{ background: "#fdb813", color: "#002244", fontSize: "0.68rem", fontWeight: 800 }}>
+                SYSTEM DEFAULT
+              </span>
+            </div>
+            <div style={{ fontSize: "1.6rem", fontWeight: 800, letterSpacing: "-0.01em" }}>
+              Academic Year {activeSY?.schoolYearName || "2026–2027"}
+            </div>
+            <p style={{ margin: "4px 0 0 0", fontSize: "0.84rem", color: "#cbd5e1" }}>
+              Viewing assignments and content filtered for: <strong style={{ color: "#ffffff" }}>{currentSY?.schoolYearName}</strong>
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: 10 }}>
+            <button
+              onClick={() => handleNav("subjects")}
+              className="btn btn-primary"
+              style={{ background: "#0066cc", borderColor: "#0066cc", padding: "10px 18px", borderRadius: 999 }}
+            >
+              Assign Faculty →
+            </button>
+            <button
+              onClick={() => setShowSyModal(true)}
+              className="btn btn-outline"
+              style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.4)", borderRadius: 999 }}
+            >
+              ⚙️ Manage School Years
+            </button>
+          </div>
+        </div>
+
+        {/* Stat Cards */}
+        <div className="stat-grid">
+          {[
+            ["📚", "si-blue", totalSubjects, "Total Subjects"],
+            ["👨‍🏫", "si-green", assignedCount, `Assigned (${currentSY.schoolYearName})`],
+            ["⚠️", "si-amber", unassignedCount, `Unassigned (${currentSY.schoolYearName})`],
+            ["👥", "si-purple", instructors, "Registered Faculty"],
+            ["🔬", "si-sky", publishedTopics, "Published Topics"],
+          ].map(([ic, cls, v, l]) => (
+            <div key={l} className="stat-card">
+              <div className={"stat-icon " + cls}>{ic}</div>
+              <div>
+                <div className="sv">{v}</div>
+                <div className="sl">{l}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Subjects & Assignment Overview */}
+        <div className="card">
+          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3 style={{ margin: 0 }}>
+              Subject Assignments ({currentSY?.schoolYearName})
+            </h3>
+            <button className="btn btn-primary btn-sm" onClick={() => handleNav("subjects")}>
+              All Subject Assignments →
+            </button>
+          </div>
+          <div className="card-b" style={{ padding: 0 }}>
+            <div className="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Subject</th>
+                    <th>Assigned Faculty</th>
+                    <th>School Year</th>
+                    <th>Topics</th>
+                    <th style={{ textAlign: "right" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subjectsList.slice(0, 8).map((s) => {
+                    const faculty = getAssignedFaculty(s.id, currentSY.id);
+                    const tCount = (DB.topics || []).filter((t) => String(t.subjectId) === String(s.id)).length;
+                    return (
+                      <tr key={s.id}>
+                        <td><span className="badge b-blue">{s.code}</span></td>
+                        <td className="fw7">{s.name}</td>
+                        <td>
+                          {faculty ? (
+                            <span style={{ fontWeight: 700, color: "#1e3a8a" }}>
+                              👨‍🏫 {faculty.name || faculty.fullName}
+                            </span>
+                          ) : (
+                            <span className="badge b-amber">Unassigned</span>
+                          )}
+                        </td>
+                        <td>
+                          <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
+                            {currentSY.schoolYearName}
+                          </span>
+                        </td>
+                        <td>{tCount}</td>
+                        <td style={{ textAlign: "right" }}>
+                          <button
+                            className="btn btn-outline btn-sm"
+                            onClick={() => handleNav("subjects")}
+                            style={{ fontSize: "0.78rem" }}
+                          >
+                            {faculty ? "Manage" : "Assign Faculty"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* School Year Manager Modal */}
+        <SchoolYearManagerModal
+          open={showSyModal}
+          user={user}
+          onClose={() => setShowSyModal(false)}
+          onUpdated={() => forceUpdate((n) => n + 1)}
+        />
+      </main>
+    </div>
+  );
+}

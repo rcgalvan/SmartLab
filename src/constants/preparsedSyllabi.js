@@ -1,0 +1,1669 @@
+/**
+ * Authoritative Pre-parsed Syllabi from Reference Files
+ * Source of truth extracted directly from uploaded PDF syllabi
+ */
+
+export const PREPARSED_SYLLABI = {
+  "INTE1015": {
+    "course": {
+      "code": "INTE1015",
+      "title": "COMPUTER SYSTEMS ARCHITECTURE",
+      "units": "2 Units (2 Hours Lecture, 1 Hour Laboratory per Week)",
+      "prerequisite": "COMPUTER PROGRAMMING",
+      "description": "This course includes the study of the evolution of computer architecture and the factors influencing the design of hardware and software elements of computer systems. The focus is on the understanding of the design issues specifically the instruction set architecture and hardware architecture.",
+      "lectureHours": 2,
+      "labHours": 1
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Categorize the basic hardware and software components of a computer system;"
+      },
+      {
+        "id": "CO2",
+        "text": "Classify the representations of each data types represented in a computer system;"
+      },
+      {
+        "id": "CO3",
+        "text": "Assess the efficiency of each hardware or software implemented in a modern computer system through the use of programs such as benchmarking tools and process managers."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Assess the basic knowledge and understanding regarding computer architecture through the use of objects and diagrams",
+            "co": "CO1"
+          },
+          {
+            "id": "LO2",
+            "text": "Interpret the model concepts of Moore’s Law in computer systems",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Architecture Basics",
+          "Computer Systems",
+          "Computer System Elements",
+          "Classification of Computers",
+          "Computer Operations",
+          "Moore’s Law",
+          "Architecture Complexity"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Digital Learning",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Compare the data represented in the system stored in registers and in the memory",
+            "co": "CO2"
+          },
+          {
+            "id": "LO4",
+            "text": "Assess the data compression and data conversion using different algorithm techniques and methods",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Data Formats",
+          "General Considerations",
+          "Classifications of Data",
+          "Internal Computer Data",
+          "Data Compression"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1",
+          "Task Performance 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Classify the common hardware architectures and their processing power",
+            "co": "CO3"
+          },
+          {
+            "id": "LO6",
+            "text": "Analyze the terms 'parallelism' and 'pipelining' in computer hardware",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Hardware Architecture",
+          "Generations & Advancements",
+          "Microprocessor Components",
+          "Registers",
+          "CPU Architecture",
+          "Instruction Set Architecture",
+          "Microprocessor Operations"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08-09",
+        "weeksLabel": "Weeks 8-9",
+        "weekStart": 8,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Incorporate the importance using memory with data transfer techniques",
+            "co": "CO1"
+          },
+          {
+            "id": "LO8",
+            "text": "Interpret the use of memory caching in computer systems",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Memory",
+          "Memory Characteristics",
+          "Semiconductor Memory",
+          "RAM & ROM",
+          "Memory Hierarchy",
+          "Memory Partitioning"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1",
+          "Task Performance 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Compare the methods and techniques used in I/O devices",
+            "co": "CO3"
+          },
+          {
+            "id": "LO10",
+            "text": "Contrast I/O buffering and I/O performance",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "I/O Architecture",
+          "I/O Devices",
+          "I/O Characteristics",
+          "I/O Performance",
+          "Modes of I/O Data Transfer",
+          "I/O Controllers",
+          "Computer Drivers"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1",
+          "Task Performance 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13-14",
+        "weeksLabel": "Weeks 13-14",
+        "weekStart": 13,
+        "weekEnd": 14,
+        "learningObjectives": [
+          {
+            "id": "LO11",
+            "text": "Differentiate each access algorithm that is used by a storage disk",
+            "co": "CO1"
+          },
+          {
+            "id": "LO12",
+            "text": "Compare the different hardware devices used in implementing storage",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Computer Storage",
+          "Hierarchy of Storage",
+          "Kinds of Storage",
+          "Disk Controllers",
+          "Performance Enhancements",
+          "Storage Access Algorithms",
+          "Disk Arrays",
+          "Cloud Storage Technology"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Digital Learning",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w15",
+        "weeksLabel": "Week 15",
+        "weekStart": 15,
+        "weekEnd": 15,
+        "learningObjectives": [
+          {
+            "id": "LO13",
+            "text": "Classify the different special architectures and interpret their functions",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Advanced Architectures",
+          "Virtualization",
+          "Parallel Computing",
+          "Multiprocessor and Multicore Systems",
+          "Multithreading",
+          "Vector/Array Processing",
+          "High Performance Computing",
+          "GPU Architecture"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Laboratory Exercise 1",
+          "Task Performance 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      }
+    ],
+    "exams": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w04"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w10"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w14"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w16"
+      }
+    ],
+    "references": [
+      "Berekovic, M., Buchty, R., Hamann, H., Koch, D., & Pionteck, T. (2018). Architecture of computing systems – ARCS 2018 proceedings. Switzerland: Springer Nature.",
+      "Elahi, A. (2018). Computer systems - Digital design, fundamentals of computer architecture and assembly language. Switzerland: SpringerNature.",
+      "Englander, I. (2014). The architecture of computer hardware, systems software & networking (5th ed.). New Jersey: Wiley.",
+      "Patterson, D. & Hennessy, J. (2017). Computer organization and design – The hardware/software interface. Massachusetts: Elsevier.",
+      "Yadin, A. (2016). Computer systems architecture. Florida: CRC Press.",
+      "Internet sources (See Instructor’s Guides)"
+    ],
+    "signatories": {
+      "preparedBy": "",
+      "reviewedBy": "Mae B. Lodana, PhD TM",
+      "verifiedBy": "Dr. Nicholas Caballero",
+      "approvedBy": "Dr. Mima M. Villanueva, PhD"
+    },
+    "warnings": [
+      {
+        "field": "assessmentTasks",
+        "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+      }
+    ],
+    "fileName": "INTE1015-IT-ELECTIVE-1.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:38:59.762Z"
+  },
+  "INTE1019": {
+    "course": {
+      "code": "INTE1019",
+      "title": "IT ELECTIVE 2",
+      "units": "2 Units (2 Hours Lecture, 1 Hour Laboratory per Week)",
+      "prerequisite": "IT ELECTIVE 1",
+      "description": "This course trains students to create enterprise architecture models and sketches.",
+      "lectureHours": 2,
+      "labHours": 1
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Evaluate concepts, methods, frameworks and approaches related to enterprise architecture, that could aid strategic planning and/or problem solving in an enterprise;"
+      },
+      {
+        "id": "CO2",
+        "text": "Analyze and validate the functionality and effectivity of enterprise architecture modeling;"
+      },
+      {
+        "id": "CO3",
+        "text": "Create, design or evaluate simple enterprise architectural models and/or planning strategies."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Establish a clear understanding of enterprise architecture and its relation to information technology",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Introduction to Enterprise Architecture",
+          "Enterprise Architecture Symbolic and Semantic Models",
+          "Overview of Enterprise Architecture"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise 1"
+        ],
+        "hours": 10,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO2",
+            "text": "Analyze the symbolic and semantic models in enterprise architecture modeling",
+            "co": "CO1"
+          },
+          {
+            "id": "LO3",
+            "text": "Navigate the features and functionalities of an enterprise architecture modeling tool",
+            "co": "CO3"
+          },
+          {
+            "id": "LO4",
+            "text": "Examine the different frameworks that are used in enterprise architecture modeling",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Frameworks",
+          "Zachman Framework",
+          "Open Group Architecture Framework",
+          "Model-Driven Architecture of Object Management Group (OMG)"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Task Performance 1",
+          "eLMS Quiz 1"
+        ],
+        "hours": 10,
+        "type": "lecture"
+      },
+      {
+        "id": "w05",
+        "weeksLabel": "Week 5",
+        "weekStart": 5,
+        "weekEnd": 5,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Choose the appropriate enterprise architecture framework for different points of views and scenarios",
+            "co": "CO1"
+          },
+          {
+            "id": "LO6",
+            "text": "Incorporate an enterprise architecture framework on a simple architectural model",
+            "co": "CO3"
+          }
+        ],
+        "topics": [],
+        "teachingActivities": [],
+        "assessmentTasks": [
+          "PRELIMINARY EXAMINATION"
+        ],
+        "hours": 0,
+        "type": "lecture"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Analyze some languages, including their concepts that are used in developing an enterprise architecture model",
+            "co": "CO1"
+          },
+          {
+            "id": "LO8",
+            "text": "Apply the concept of an enterprise architecture language to an architectural model or a strategic plan",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Languages",
+          "Modeling Notation (BPMN)",
+          "Unified Modeling Language (UML)",
+          "Architecture Description Language (ADL)"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise 1",
+          "eLMS Quiz 1"
+        ],
+        "hours": 10,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08-09",
+        "weeksLabel": "Weeks 8-9",
+        "weekStart": 8,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Dissect the concepts incorporated in different enterprise architecture layers",
+            "co": "CO1"
+          },
+          {
+            "id": "LO10",
+            "text": "Analyze the effectivity of applying different layer concepts to enterprise architecture",
+            "co": "CO1"
+          },
+          {
+            "id": "LO11",
+            "text": "Design a simple enterprise architecture model that adheres to the different strategies and layer concepts",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Layer Concepts",
+          "Motivation Concepts",
+          "Strategy Concepts",
+          "Business Layer",
+          "Application Layer",
+          "Technology Layer",
+          "Physical Concepts",
+          "Implementation and Migration Concepts"
+        ],
+        "teachingActivities": [
+          "Lecture"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise 1",
+          "Task Performance 1"
+        ],
+        "hours": 10,
+        "type": "laboratory"
+      },
+      {
+        "id": "w10",
+        "weeksLabel": "Week 10",
+        "weekStart": 10,
+        "weekEnd": 10,
+        "learningObjectives": [
+          {
+            "id": "LO12",
+            "text": "Discuss different actions and activities related to enterprise architecture modeling",
+            "co": "CO1"
+          }
+        ],
+        "topics": [],
+        "teachingActivities": [],
+        "assessmentTasks": [
+          "MIDTERM EXAMINATION"
+        ],
+        "hours": 0,
+        "type": "lecture"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO13",
+            "text": "Examine the modeling of an enterprise architecture as a transformation process",
+            "co": "CO1"
+          },
+          {
+            "id": "LO14",
+            "text": "Implement modeling actions and activities in an enterprise architecture model",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Modeling Process",
+          "Modeling as a Transformation Process",
+          "Different Modeling Activities",
+          "Types of Modeling Actions"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise 1"
+        ],
+        "hours": 10,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13",
+        "weeksLabel": "Week 13",
+        "weekStart": 13,
+        "weekEnd": 13,
+        "learningObjectives": [
+          {
+            "id": "LO15",
+            "text": "Analyze different modeling guidelines that would aid enterprise architecture model development",
+            "co": "CO1"
+          },
+          {
+            "id": "LO16",
+            "text": "Rationalize the use and effectivity of modeling guidelines by examining an existing enterprise architecture model",
+            "co": "CO2"
+          },
+          {
+            "id": "LO17",
+            "text": "Design a strategic model based on the fundamental guidelines in enterprise architecture",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Modeling Guidelines",
+          "Fundamental Guidelines in Enterprise Architecture",
+          "Guidelines for Readability and Usability of Models"
+        ],
+        "teachingActivities": [
+          "Lecture"
+        ],
+        "assessmentTasks": [
+          "PRE-FINAL EXAMINATION"
+        ],
+        "hours": 0,
+        "type": "lecture"
+      },
+      {
+        "id": "w14-15",
+        "weeksLabel": "Weeks 14-15",
+        "weekStart": 14,
+        "weekEnd": 15,
+        "learningObjectives": [
+          {
+            "id": "LO18",
+            "text": "Analyze the different viewpoints that can be used in enterprise architecture modeling",
+            "co": "CO1"
+          },
+          {
+            "id": "LO19",
+            "text": "Assess the importance of using different enterprise architecture viewpoints in a design",
+            "co": "CO1"
+          },
+          {
+            "id": "LO20",
+            "text": "Create a simple enterprise architectural model using different viewpoints",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Enterprise Architecture Viewpoints",
+          "Creating, Selecting, and Using Viewpoints",
+          "Different Design Viewpoints"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise 1"
+        ],
+        "hours": 10,
+        "type": "laboratory"
+      },
+      {
+        "id": "w16",
+        "weeksLabel": "Week 16",
+        "weekStart": 16,
+        "weekEnd": 16,
+        "learningObjectives": [
+          {
+            "id": "LO21",
+            "text": "Examine methods of analyzing an enterprise architectural model",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Methods of Analyzing an Enterprise Architecture",
+          "Quantitative Analysis"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Task Performance 1",
+          "eLMS Quiz 1"
+        ],
+        "hours": 5,
+        "type": "lecture"
+      },
+      {
+        "id": "w17",
+        "weeksLabel": "Week 17",
+        "weekStart": 17,
+        "weekEnd": 17,
+        "learningObjectives": [
+          {
+            "id": "LO22",
+            "text": "Evaluate an enterprise architectural model using quantitative, functional, or risk analysis",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Functional Analysis",
+          "Risk Analysis"
+        ],
+        "teachingActivities": [],
+        "assessmentTasks": [
+          "FINAL EXAMINATION"
+        ],
+        "hours": 0,
+        "type": "lecture"
+      }
+    ],
+    "exams": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w05"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w10"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w13"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w17"
+      }
+    ],
+    "references": [
+      "McDowall, J. (2019). Complex enterprise architecture: A new adaptive systems approach. Virginia, USA: Apress",
+      "Masuda, Y., & Viswanathan, M. (2019). Enterprise architecture for global companies in a digital IT era: Adaptive integrated digital architecture framework (AIDAF). Singapore: Springer Nature Pte Ltd.",
+      "Kunigk, J., George, L., Wilkinson, P. & Buss, I. (2017). Hadoop in the enterprise: Architecture: A guide to successful integration. Sebastopol, California: O'Reilly Media, Inc.",
+      "Lankhorst, M., et al. (2017). Enterprise architecture at work: Modeling, communication and analysis (4th ed.). Berlin, Germany: Springer Nature.",
+      "Raj, P., Raman, A. & Subramanian, H. (2017). Architectural patterns: Uncovering essential patterns in the most indispensable realm of enterprise architecture. Birmingham, Mumbai: Packt Publishing Ltd."
+    ],
+    "signatories": {
+      "preparedBy": "",
+      "reviewedBy": "Mae B. Lodana, PhD TM",
+      "verifiedBy": "Dr. Nicholas Caballero",
+      "approvedBy": "Dr. Mima M. Villanueva, PhD"
+    },
+    "warnings": [],
+    "fileName": "INTE1019-IT-ELECTIVE-2.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:38:59.911Z"
+  },
+  "INTE1051": {
+    "course": {
+      "code": "INTE1051",
+      "title": "ROBOT ASSEMBLY AND PROGRAMMING",
+      "units": "2 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+      "prerequisite": "ROBOT DYNAMIC FUNDAMENTALS",
+      "description": "This course includes the study of the evolution of computer architecture and the factors influencing the design of hardware and software elements of computer systems. The focus is on the understanding of the design issues specifically the instruction set architecture and hardware architecture.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Program a robot that performs algorithms related to kinematics and control;"
+      },
+      {
+        "id": "CO2",
+        "text": "Analyze a robot movements and characteristics"
+      },
+      {
+        "id": "CO3",
+        "text": "Demonstrate how robot sensors function."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Distinguish the basic concepts involved in robot components",
+            "co": "CO1"
+          },
+          {
+            "id": "LO2",
+            "text": "Differentiate the functions of a robot depending on its use and situation",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Review of Robotics Fundamentals",
+          "History and Laws",
+          "Classification and Components"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration",
+          "Seatwork",
+          "Laboratory Exercise"
+        ],
+        "assessmentTasks": [
+          "Seatwork",
+          "Laboratory Exercise"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Demonstrate movement in robotic configuration via motion calibration",
+            "co": "CO1"
+          },
+          {
+            "id": "LO4",
+            "text": "Analyze basic dynamics of joints via prototyping",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Basic Robot Movements",
+          "Robotic Joints, Coordinates and Frames",
+          "Programming Modes and Applications"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz",
+          "Laboratory Exercise",
+          "Performance Task"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w05",
+        "weeksLabel": "Week 5",
+        "weekStart": 5,
+        "weekEnd": 5,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Differentiate automation and autonomy in implementing robots",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Automation and Autonomy",
+          "Four Sliders of Autonomous Capabilities",
+          "Operational Architecture and Telesystems"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration",
+          "Seatwork",
+          "Laboratory Exercise"
+        ],
+        "assessmentTasks": [
+          "Seatwork",
+          "Laboratory Exercise"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO6",
+            "text": "Create a robot that demonstrates operational loops",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Reactive Functionality"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz"
+        ],
+        "hours": 6,
+        "type": "lecture"
+      },
+      {
+        "id": "w08",
+        "weeksLabel": "Week 8",
+        "weekStart": 8,
+        "weekEnd": 8,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Create a basic schema based on simple robot behaviors",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Robot Locomotion"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration"
+        ],
+        "assessmentTasks": [
+          "Performance Task"
+        ],
+        "hours": 6,
+        "type": "lecture"
+      },
+      {
+        "id": "w09-10",
+        "weeksLabel": "Weeks 9-10",
+        "weekStart": 9,
+        "weekEnd": 10,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Distinguish sensor and actuator according to their type.",
+            "co": "CO3"
+          },
+          {
+            "id": "LO9",
+            "text": "Design a moving robot that integrates sensors in robots",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Sensors and Actuators"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration",
+          "Seatwork",
+          "Laboratory Exercise"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz",
+          "Laboratory Exercise",
+          "Performance Task"
+        ],
+        "hours": 9,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO10",
+            "text": "Distinguish different behaviors in having multiple sensors in a robot.",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Sensor Fusion",
+          "Basic Combination and Behaviors in Sensors",
+          "Sensor Suite Attributes and Range Sensing"
+        ],
+        "teachingActivities": [
+          "Lecture-Demonstration",
+          "Seatwork"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz",
+          "Performance Task"
+        ],
+        "hours": 9,
+        "type": "lecture"
+      },
+      {
+        "id": "w13-14",
+        "weeksLabel": "Weeks 13-14",
+        "weekStart": 13,
+        "weekEnd": 14,
+        "learningObjectives": [
+          {
+            "id": "LO11",
+            "text": "Build a working robot prototype that shows sensor modalities",
+            "co": "CO1"
+          }
+        ],
+        "topics": [],
+        "teachingActivities": [],
+        "assessmentTasks": [],
+        "hours": 0,
+        "type": "lecture"
+      }
+    ],
+    "exams": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w04"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w10"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w12"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w14"
+      }
+    ],
+    "references": [
+      "Murphy, R. (2019). Introduction to AI robotics (2nd ed.). MIT Press.",
+      "Niku, S. (2020). Introduction to robotics: Analysis, control, applications (3rd ed.). Wiley.",
+      "Thomas Bräunl. (2023). Embedded robotics: From mobile robots to autonomous vehicles with Raspberry Pi and Arduino (4th ed.). Springer.",
+      "Herath, D. & St-Onge, D. (2022). Foundations of robotics: A multidisciplinary approach with Python and ROS. Springer.",
+      "Fingueira, T. (2023). Developmental robotics first edition. New Delphi: Venus Books.",
+      "Torres, P. (2023). Elements of robotics. 1st ed. New Delhi: Venus Books.",
+      "Weaver, A. (2023). Robotics: design, construction and applications. USA: Willford Press.",
+      "Craig, John J. (2005). Introduction to robotics: mechanics and control. New Jersey: Pearson Education."
+    ],
+    "signatories": {
+      "preparedBy": "JOAO ROUMIL G. VERGARA",
+      "reviewedBy": "WINNA F. BUCAO",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "warnings": [],
+    "fileName": "INTE1051-IT-ELECTIVE-3.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:39:00.026Z"
+  },
+  "ENGR1037": {
+    "course": {
+      "code": "ENGR1037",
+      "title": "IT ELECTIVE 4",
+      "units": "3 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+      "prerequisite": "NONE",
+      "description": "This course introduces students to the fundamentals of robotics, robot assembly, programming, and automation systems. It covers robot components, sensors, actuators, controllers, mechanical assembly, programming logic, troubleshooting, and real-world robotic applications. Students will assemble robotic systems and develop programs that enable robots to perform autonomous and semi-autonomous tasks. The course emphasizes hands-on laboratory activities, teamwork, problem-solving, and ethical considerations in robotics and automation.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Apply the concepts of communication systems to how information transmits through several methods and channels."
+      },
+      {
+        "id": "CO2",
+        "text": "Interpret amplitude, frequency, and phase waveforms and modulations based on various parts and elements."
+      },
+      {
+        "id": "CO3",
+        "text": "Design diagrams, circuits, and signal frequencies with proper structure and correct components."
+      },
+      {
+        "id": "CO4",
+        "text": "Perform precise calculations of information and signals using different theorems, formulas, and modulation techniques."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Explain the fundamentals of robotics and automation (CO1)",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Class Orientation",
+          "Robotics Overview",
+          "History of Robotics",
+          "Industrial and Service Robots"
+        ],
+        "teachingActivities": [
+          "Interactive Lecture",
+          "Discussion"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Activity 1"
+        ],
+        "hours": 3,
+        "type": "lecture"
+      },
+      {
+        "id": "w03",
+        "weeksLabel": "Week 3",
+        "weekStart": 3,
+        "weekEnd": 3,
+        "learningObjectives": [
+          {
+            "id": "LO2",
+            "text": "Identify robot components and functions (CO1)",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Sensors",
+          "Actuators",
+          "Controllers",
+          "Power Systems"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "Quiz 2"
+        ],
+        "hours": 3,
+        "type": "lecture"
+      },
+      {
+        "id": "w04-05",
+        "weeksLabel": "Weeks 4-5",
+        "weekStart": 4,
+        "weekEnd": 5,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Assemble robotic hardware components safely (CO2)",
+            "co": "CO2"
+          },
+          {
+            "id": "LO4",
+            "text": "Construct basic robotic circuits (CO2)",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Mechanical Assembly",
+          "Electrical Connections",
+          "Safety Procedures",
+          "Microcontrollers",
+          "Breadboarding",
+          "Motor Drivers"
+        ],
+        "teachingActivities": [
+          "Laboratory Exercise",
+          "Hands-on Activity"
+        ],
+        "assessmentTasks": [
+          "Performance Task 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06",
+        "weeksLabel": "Week 6",
+        "weekStart": 6,
+        "weekEnd": 6,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Program robotic movements using programming logic (CO3)",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Programming Fundamentals",
+          "Arduino IDE",
+          "Robot Control Commands"
+        ],
+        "teachingActivities": [
+          "Coding Workshop",
+          "Laboratory Programming"
+        ],
+        "assessmentTasks": [
+          "Programming Exercise"
+        ],
+        "hours": 4,
+        "type": "laboratory"
+      },
+      {
+        "id": "w07-08",
+        "weeksLabel": "Weeks 7-8",
+        "weekStart": 7,
+        "weekEnd": 8,
+        "learningObjectives": [
+          {
+            "id": "LO6",
+            "text": "Develop programs integrating sensors and actuators (CO3)",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Sensor Programming and Feedback Systems"
+        ],
+        "teachingActivities": [
+          "Laboratory Programming"
+        ],
+        "assessmentTasks": [
+          "Quiz 3"
+        ],
+        "hours": 4,
+        "type": "laboratory"
+      },
+      {
+        "id": "w09-10",
+        "weeksLabel": "Weeks 9-10",
+        "weekStart": 9,
+        "weekEnd": 10,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Implement autonomous robot behaviors (CO3)",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Line Following Robots",
+          "Obstacle Avoidance Systems"
+        ],
+        "teachingActivities": [
+          "Laboratories Activities"
+        ],
+        "assessmentTasks": [
+          "Performance Task 2"
+        ],
+        "hours": 3,
+        "type": "lecture"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Troubleshoot robot hardware and software issues (CO4)",
+            "co": "CO4"
+          },
+          {
+            "id": "LO9",
+            "text": "Design robotic solutions for practical applications (CO4)",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Problem-Based Learning",
+          "Robotics in Manufacturing",
+          "Agriculture",
+          "Healthcare",
+          "Smart Systems"
+        ],
+        "teachingActivities": [
+          "Assignment",
+          "Project Proposal"
+        ],
+        "assessmentTasks": [
+          "Quiz 1",
+          "Performance Task 1"
+        ],
+        "hours": 4,
+        "type": "lecture"
+      },
+      {
+        "id": "w13-14",
+        "weeksLabel": "Weeks 13-14",
+        "weekStart": 13,
+        "weekEnd": 14,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Troubleshoot robot hardware and software issues",
+            "co": "CO4"
+          },
+          {
+            "id": "LO9",
+            "text": "Design robotic solutions for practical applications",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Robot Project Development"
+        ],
+        "teachingActivities": [
+          "Team Project"
+        ],
+        "assessmentTasks": [
+          "Final Project"
+        ],
+        "hours": 4,
+        "type": "lecture"
+      }
+    ],
+    "exams": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w03"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w09-10"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w13-14"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w15-17"
+      }
+    ],
+    "references": [
+      "Arduino Official Documentation.",
+      "Raspberry Pi Foundation Learning Resources.",
+      "Open Robotics Documentation.",
+      "IEEE Robotics and Automation Society Publications.",
+      "Online Robotics Simulation Platforms and Learning Modules.",
+      "Mataric, M. (2022). Introduction to Robotics. MIT Press.",
+      "Siciliano, B., & Khatib, O. (2024). Springer Handbook of Robotics.",
+      "McComb, G. (2021). Robot Builder's Bonanza.",
+      "Monk, S. (2023). Programming Arduino: Getting Started with Sketches.",
+      "Richardson, M. (2022). Beginning Robotics with Raspberry Pi and Arduino."
+    ],
+    "signatories": {
+      "preparedBy": "ANDREW C. BRAZA",
+      "reviewedBy": "ARIEL T. SUMAGAYSAY, MSCS, MAEd",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "warnings": [
+      {
+        "field": "courseOutcomes",
+        "issue": "Conflicting Course Outcomes detected: document contains a Communication Systems CO table (page 6) conflicting with course title and Course Evaluation Criteria (page 10). Preserved Robotics COs from Course Evaluation Criteria."
+      },
+      {
+        "field": "assessmentTasks",
+        "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+      }
+    ],
+    "fileName": "ENGR1037-IT-ELECTIVE-4.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:39:00.163Z"
+  },
+  "IT1919": {
+    "course": {
+      "code": "IT1919",
+      "title": "ROBOT DYNAMICS FUNDAMENTALS",
+      "units": "2 lec, 1 lab (2 hours lecture per week, 3 hours laboratory per week)",
+      "prerequisite": "Computer Systems Architecture",
+      "description": "This course provides an introduction to the concepts, theories, and components that serve as the bases for the design of classical and modern operating systems. Topics include process and memory management, process synchronization, and deadlocks.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "determine the relationship among concepts involved in robotics;"
+      },
+      {
+        "id": "CO2",
+        "text": "analyze the purpose of the major components of a robot;"
+      },
+      {
+        "id": "CO3",
+        "text": "design robots for specific activities and scenarios;"
+      },
+      {
+        "id": "CO4",
+        "text": "apply programming techniques in building robots."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "List and describe the major components of an embedded system",
+            "co": "CO1"
+          },
+          {
+            "id": "LO2",
+            "text": "Identify the characteristics of embedded systems",
+            "co": "CO1"
+          },
+          {
+            "id": "LO3",
+            "text": "Analyze the architecture of an embedded system",
+            "co": "CO1"
+          },
+          {
+            "id": "LO4",
+            "text": "Cite the steps in the development of an embedded system",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Class Orientation",
+          "Embedded Systems Basics",
+          "Components and Characteristics",
+          "Basic Structure of an Embedded System",
+          "Steps in Developing an Embedded System"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Question and Answer"
+        ],
+        "assessmentTasks": [
+          "Performance task 01",
+          "Activity 1",
+          "Assignment 1"
+        ],
+        "hours": 6,
+        "type": "lecture"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Determine the relationship between artificial intelligence and robotics",
+            "co": "CO2"
+          },
+          {
+            "id": "LO6",
+            "text": "Expound on Asimov’s Laws of Robotics",
+            "co": "CO2"
+          },
+          {
+            "id": "LO7",
+            "text": "Differentiate the types of robots",
+            "co": "CO2"
+          },
+          {
+            "id": "LO8",
+            "text": "List and describe the components of a robot",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Overview of Robotics Fundamentals",
+          "History of Robotics",
+          "Types of Robots",
+          "Components of a Robot"
+        ],
+        "teachingActivities": [
+          "Lecture"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz 1",
+          "Task Performance 1"
+        ],
+        "hours": 6,
+        "type": "lecture"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Compare the types of simple machines",
+            "co": "CO3"
+          },
+          {
+            "id": "LO10",
+            "text": "Provide examples of simple machines",
+            "co": "CO3"
+          },
+          {
+            "id": "LO11",
+            "text": "Solve for the mechanical advantage and mechanical efficiency of a machine (written and programmed)",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Simple Machines Fundamentals",
+          "Mechanical Advantage",
+          "Mechanical Efficiency"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Paired Activity"
+        ],
+        "assessmentTasks": [
+          "Seatwork 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08-09",
+        "weeksLabel": "Weeks 8-9",
+        "weekStart": 8,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO12",
+            "text": "Determine the relationship between charge and current",
+            "co": "CO4"
+          },
+          {
+            "id": "LO13",
+            "text": "Describe how voltage, power, and energy can be used in a variety of applications",
+            "co": "CO4"
+          },
+          {
+            "id": "LO14",
+            "text": "Identify the basic symbols in a circuit diagram",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Fundamentals of Electricity and Electronics",
+          "Systems of Units",
+          "Charge and Current",
+          "Voltage",
+          "Energy and Power",
+          "Circuit Elements"
+        ],
+        "teachingActivities": [
+          "Lecture"
+        ],
+        "assessmentTasks": [
+          "Activity 1",
+          "Quiz 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO15",
+            "text": "Identify the characteristics and components of a microcontroller",
+            "co": "CO4"
+          },
+          {
+            "id": "LO16",
+            "text": "Cite the advantages of using Arduino",
+            "co": "CO4"
+          },
+          {
+            "id": "LO17",
+            "text": "Differentiate the parts of an Arduino board",
+            "co": "CO4"
+          },
+          {
+            "id": "LO18",
+            "text": "Upload programs to an Arduino board",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Microcontrollers Fundamentals",
+          "Arduino"
+        ],
+        "teachingActivities": [
+          "Lecture with Demo"
+        ],
+        "assessmentTasks": [
+          "Activity 1",
+          "Task Performance 1",
+          "Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13",
+        "weeksLabel": "Week 13",
+        "weekStart": 13,
+        "weekEnd": 13,
+        "learningObjectives": [
+          {
+            "id": "LO19",
+            "text": "Write a sketch/program using the Arduino programming language",
+            "co": "CO4"
+          },
+          {
+            "id": "LO20",
+            "text": "Control the built-in LED of the Arduino board",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Microcontroller Programming",
+          "The Arduino Language",
+          "LED Programming"
+        ],
+        "teachingActivities": [
+          "Lecture with Demo"
+        ],
+        "assessmentTasks": [
+          "eLMS Quiz 1",
+          "Task Performance 1"
+        ],
+        "hours": 3,
+        "type": "lecture"
+      }
+    ],
+    "exams": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w05"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w10"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w14"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w15-17"
+      }
+    ],
+    "references": [
+      "Dey, N. & Mukherjee, A. (2016). Embedded systems and robotics with open source tools. USA: CRC Press, Taylor & Francis Group.",
+      "Cook, D. (2015). Robot building for beginners (3rd ed.). USA: Apress Media LLC.",
+      "Angeles, J. (2014). Fundamentals of robotic mechanical systems: Theory, methods, and algorithms (4th ed.). Switzerland: Springer International Publishing Switzerland.",
+      "Buchla, D. & Floyd, T. (2013). Electronics fundamentals: Circuits, devices, and applications (8th ed.). England: Pearson Education Limited"
+    ],
+    "signatories": {
+      "preparedBy": "",
+      "reviewedBy": "WINNA F. BUCAO",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "warnings": [
+      {
+        "field": "assessmentTasks",
+        "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+      }
+    ],
+    "fileName": "IT1919-Robot-Dynamics.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:39:00.256Z"
+  }
+};
+
+export function getConfirmedSyllabusByCode(code) {
+  if (!code) return null;
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (PREPARSED_SYLLABI[clean]) return PREPARSED_SYLLABI[clean];
+  for (const [k, v] of Object.entries(PREPARSED_SYLLABI)) {
+    if (k.includes(clean) || clean.includes(k)) return v;
+    if (v.course?.code && v.course.code.replace(/[^A-Z0-9]/g, "") === clean) return v;
+  }
+  return null;
+}

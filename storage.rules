@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// SmartLab Firebase Storage rules
+// Deploy via: firebase deploy --only storage
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper to check authentication
+    function signedIn() {
+      return request.auth != null;
+    }
+    
+    // Instructors and staff can upload and manage reference documents in manuals/
+    match /manuals/{instructorId}/{allPaths=**} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == instructorId;
+    }
+
+    // Student proof uploads: submissions/{labId}/{studentId}/{fileName}
+    // Limit to images, PDF, DOC/DOCX, and MP4; max 10MB
+    match /submissions/{labId}/{studentId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn() 
+        && request.auth.uid == studentId
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*')
+          || request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'application/msword'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          || request.resource.contentType == 'video/mp4'
+        );
+    }
+    
+    // Fallback rule
+    match /{allPaths=**} {
+      allow read, write: if signedIn();
+    }
+  }
+}

@@ -1,0 +1,43 @@
+IT2312 - 03 Handout 1
+STI College - Information Technology
+Course: IT Service Management (IT2312 / IT Elective)
+
+IT Service Systems for Enterprises: ITIL and DevOps
+
+Information Technology Infrastructure Library (ITIL) (Advised Skills, 2023)
+ITIL is the standard framework centered on delivering IT services. Used by Microsoft, IBM, and HP Enterprise.
+
+ITIL Processes vs Functions vs Practices:
+- In ITIL V3: Made of 26 processes and 4 functions (e.g. Service Desk, Technical Management, IT Operations Management, Applications Management).
+- In ITIL 4: Replaced by 34 practices (General Management, Service Management, Technical Management practices) fusing functions and processes.
+
+ITIL 4 Seven Guiding Principles:
+1. Focus on Value: Everything must link to stakeholder/customer value.
+2. Start Where You Are: Assess existing systems and optimize them.
+3. Progress Iteratively with Feedback: Break work into manageable chunks and validate.
+4. Collaborate and Promote Visibility: Transparent teamwork across boundaries.
+5. Think and Work Holistically: End-to-end service delivery perspective.
+6. Keep it Simple and Practical: Eliminate steps that do not provide value.
+7. Optimize and Automate: Maximize efficiency through automation.
+
+DevOps (Kaiser, 2023)
+DevOps is the combination of development and operations teams to deliver objectives rapidly. Creates a blameless culture.
+Elements of DevOps (PPT):
+1. People: Cross-functional DevOps teams (Product Owner, Developer, Tester, Architect, IT Security).
+2. Process: CI/CD Pipeline:
+   - Continuous Integration (CI): automated code build and test repository.
+   - Continuous Delivery (CD): automated deployment to staging, manual release to production.
+   - Continuous Deployment: full automated deployment directly to production.
+3. Technology: DevOps tooling ecosystem (Source Control, CI/CD, Containerization, Monitoring).
+
+DevOps CALMS Principles:
+- Culture: Shared ownership, psychological safety, experimentation.
+- Automation: Rapid feedback and repeatable processes.
+- Lean: Small batch sizes, minimizing waste and bottlenecks.
+- Measurement: Key metrics, telemetry, and monitoring.
+- Sharing: Open collaboration and knowledge transfer.
+
+References:
+Advised Skills (2023). ITIL 4 guiding principles explained.
+Kaiser, A. (2023). Reinventing ITIL and DevOps with digital transformation. Apress.
+Wilkes, A. (2022). The people, process, and technology that make DevOps effective.

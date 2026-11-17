@@ -1,0 +1,321 @@
+{
+  "course": {
+    "code": "ENGR1037",
+    "title": "IT ELECTIVE 4",
+    "units": "3 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+    "prerequisite": "NONE",
+    "description": "This course introduces students to the fundamentals of robotics, robot assembly, programming, and automation systems. It covers robot components, sensors, actuators, controllers, mechanical assembly, programming logic, troubleshooting, and real-world robotic applications. Students will assemble robotic systems and develop programs that enable robots to perform autonomous and semi-autonomous tasks. The course emphasizes hands-on laboratory activities, teamwork, problem-solving, and ethical considerations in robotics and automation.",
+    "lectureHours": 2,
+    "labHours": 3
+  },
+  "courseOutcomes": [
+    {
+      "id": "CO1",
+      "text": "Apply the concepts of communication systems to how information transmits through several methods and channels."
+    },
+    {
+      "id": "CO2",
+      "text": "Interpret amplitude, frequency, and phase waveforms and modulations based on various parts and elements."
+    },
+    {
+      "id": "CO3",
+      "text": "Design diagrams, circuits, and signal frequencies with proper structure and correct components."
+    },
+    {
+      "id": "CO4",
+      "text": "Perform precise calculations of information and signals using different theorems, formulas, and modulation techniques."
+    }
+  ],
+  "weekBlocks": [
+    {
+      "id": "w01-02",
+      "weeksLabel": "Weeks 1-2",
+      "weekStart": 1,
+      "weekEnd": 2,
+      "learningObjectives": [
+        {
+          "id": "LO1",
+          "text": "Explain the fundamentals of robotics and automation (CO1)",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Class Orientation",
+        "Robotics Overview",
+        "History of Robotics",
+        "Industrial and Service Robots"
+      ],
+      "teachingActivities": [
+        "Interactive Lecture",
+        "Discussion"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Activity 1"
+      ],
+      "hours": 3,
+      "type": "lecture"
+    },
+    {
+      "id": "w03",
+      "weeksLabel": "Week 3",
+      "weekStart": 3,
+      "weekEnd": 3,
+      "learningObjectives": [
+        {
+          "id": "LO2",
+          "text": "Identify robot components and functions (CO1)",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Sensors",
+        "Actuators",
+        "Controllers",
+        "Power Systems"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration"
+      ],
+      "assessmentTasks": [
+        "Quiz 2"
+      ],
+      "hours": 3,
+      "type": "lecture"
+    },
+    {
+      "id": "w04-05",
+      "weeksLabel": "Weeks 4-5",
+      "weekStart": 4,
+      "weekEnd": 5,
+      "learningObjectives": [
+        {
+          "id": "LO3",
+          "text": "Assemble robotic hardware components safely (CO2)",
+          "co": "CO2"
+        },
+        {
+          "id": "LO4",
+          "text": "Construct basic robotic circuits (CO2)",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Mechanical Assembly",
+        "Electrical Connections",
+        "Safety Procedures",
+        "Microcontrollers",
+        "Breadboarding",
+        "Motor Drivers"
+      ],
+      "teachingActivities": [
+        "Laboratory Exercise",
+        "Hands-on Activity"
+      ],
+      "assessmentTasks": [
+        "Performance Task 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w06",
+      "weeksLabel": "Week 6",
+      "weekStart": 6,
+      "weekEnd": 6,
+      "learningObjectives": [
+        {
+          "id": "LO5",
+          "text": "Program robotic movements using programming logic (CO3)",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Programming Fundamentals",
+        "Arduino IDE",
+        "Robot Control Commands"
+      ],
+      "teachingActivities": [
+        "Coding Workshop",
+        "Laboratory Programming"
+      ],
+      "assessmentTasks": [
+        "Programming Exercise"
+      ],
+      "hours": 4,
+      "type": "laboratory"
+    },
+    {
+      "id": "w07-08",
+      "weeksLabel": "Weeks 7-8",
+      "weekStart": 7,
+      "weekEnd": 8,
+      "learningObjectives": [
+        {
+          "id": "LO6",
+          "text": "Develop programs integrating sensors and actuators (CO3)",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Sensor Programming and Feedback Systems"
+      ],
+      "teachingActivities": [
+        "Laboratory Programming"
+      ],
+      "assessmentTasks": [
+        "Quiz 3"
+      ],
+      "hours": 4,
+      "type": "laboratory"
+    },
+    {
+      "id": "w09-10",
+      "weeksLabel": "Weeks 9-10",
+      "weekStart": 9,
+      "weekEnd": 10,
+      "learningObjectives": [
+        {
+          "id": "LO7",
+          "text": "Implement autonomous robot behaviors (CO3)",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Line Following Robots",
+        "Obstacle Avoidance Systems"
+      ],
+      "teachingActivities": [
+        "Laboratories Activities"
+      ],
+      "assessmentTasks": [
+        "Performance Task 2"
+      ],
+      "hours": 3,
+      "type": "laboratory"
+    },
+    {
+      "id": "w11-12",
+      "weeksLabel": "Weeks 11-12",
+      "weekStart": 11,
+      "weekEnd": 12,
+      "learningObjectives": [
+        {
+          "id": "LO8",
+          "text": "Troubleshoot robot hardware and software issues (CO4)",
+          "co": "CO4"
+        },
+        {
+          "id": "LO9",
+          "text": "Design robotic solutions for practical applications (CO4)",
+          "co": "CO4"
+        }
+      ],
+      "topics": [
+        "Problem-Based Learning",
+        "Robotics in Manufacturing",
+        "Agriculture",
+        "Healthcare",
+        "Smart Systems"
+      ],
+      "teachingActivities": [
+        "Assignment",
+        "Project Proposal"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Performance Task 1"
+      ],
+      "hours": 4,
+      "type": "laboratory"
+    },
+    {
+      "id": "w13-14",
+      "weeksLabel": "Weeks 13-14",
+      "weekStart": 13,
+      "weekEnd": 14,
+      "learningObjectives": [
+        {
+          "id": "LO8",
+          "text": "Troubleshoot robot hardware and software issues",
+          "co": "CO4"
+        },
+        {
+          "id": "LO9",
+          "text": "Design robotic solutions for practical applications",
+          "co": "CO4"
+        }
+      ],
+      "topics": [
+        "Robot Project Development"
+      ],
+      "teachingActivities": [
+        "Team Project"
+      ],
+      "assessmentTasks": [
+        "Final Project"
+      ],
+      "hours": 4,
+      "type": "laboratory"
+    },
+    {
+      "id": "w15-17",
+      "weeksLabel": "Weeks 15-17",
+      "weekStart": 15,
+      "weekEnd": 17,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [],
+      "hours": 4,
+      "type": "lecture"
+    }
+  ],
+  "exams": [
+    {
+      "name": "Preliminary Examination",
+      "afterBlockId": "w03"
+    },
+    {
+      "name": "Midterm Examination",
+      "afterBlockId": "w09-10"
+    },
+    {
+      "name": "Pre-Final Examination",
+      "afterBlockId": "w13-14"
+    },
+    {
+      "name": "Final Examination",
+      "afterBlockId": "w15-17"
+    }
+  ],
+  "references": [
+    "Arduino Official Documentation.",
+    "Raspberry Pi Foundation Learning Resources.",
+    "Open Robotics Documentation.",
+    "IEEE Robotics and Automation Society Publications.",
+    "Online Robotics Simulation Platforms and Learning Modules.",
+    "Mataric, M. (2022). Introduction to Robotics. MIT Press.",
+    "Siciliano, B., & Khatib, O. (2024). Springer Handbook of Robotics.",
+    "McComb, G. (2021). Robot Builder's Bonanza.",
+    "Monk, S. (2023). Programming Arduino: Getting Started with Sketches.",
+    "Richardson, M. (2022). Beginning Robotics with Raspberry Pi and Arduino."
+  ],
+  "signatories": {
+    "preparedBy": "ANDREW C. BRAZA",
+    "reviewedBy": "ARIEL T. SUMAGAYSAY, MSCS, MAEd",
+    "verifiedBy": "DR. MAE B. LODANA",
+    "approvedBy": "DR. FREDERICK C. BERROYA"
+  },
+  "warnings": [
+    {
+      "field": "courseOutcomes",
+      "issue": "Conflicting Course Outcomes detected: document contains a Communication Systems CO table (page 6) conflicting with course title and Course Evaluation Criteria (page 10). Preserved Robotics COs from Course Evaluation Criteria."
+    },
+    {
+      "field": "assessmentTasks",
+      "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+    }
+  ]
+}

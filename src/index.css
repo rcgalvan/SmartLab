@@ -1,0 +1,23 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  border: 0;
+  text-align: left;
+  display: block
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light
+  }
+}

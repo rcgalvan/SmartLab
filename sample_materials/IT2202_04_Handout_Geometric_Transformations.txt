@@ -1,0 +1,54 @@
+IT2202 - 04 Handout 1
+STI College - Computer Graphics / Game Development (IT Elective)
+
+Geometric Transformations: Scaling, Rotation, and Translation
+
+A geometric transformation refers to a change applied to an object in terms of size, orientation, or position.
+
+The three (3) basic geometric transformations in computer graphics:
+1. Scaling: The object's dimensions are either expanded or compressed to change its size. A scale matrix can also be used to move points towards or away from the origin.
+2. Translation: The object is moved to another position or location on the screen. All coordinates of the points defining an entity are modified by adding the same vector quantity.
+3. Rotation: The object is moved around a fixed point at a given angle. In 2D, a rotation rotates vectors around the origin point. In 3D, rotations are performed around a line (axis) rather than a point.
+
+Scaling:
+The scaling factor is used to determine whether the size of an object will be increased or reduced.
+Matrix form (4x4 homogeneous coordinates):
+[ x ]   [ Sx  0   0   0 ]   [ xi ]
+[ y ] = [  0 Sy   0   0 ] . [ yi ]
+[ z ]   [  0  0  Sz   0 ]   [ zi ]
+[ 1 ]   [  0  0   0   1 ]   [  1 ]
+
+Translation:
+A translation vector [Tx, Ty, Tz] defines displacement:
+[ x ]   [ 1  0  0  Tx ]   [ xi ]
+[ y ] = [ 0  1  0  Ty ] . [ yi ]
+[ z ]   [ 0  0  1  Tz ]   [ zi ]
+[ 1 ]   [ 0  0  0   1 ]   [  1 ]
+
+Rotation:
+In 3D, three types of rotation:
+- X-axis rotation:
+  [ 1    0        0     0 ]
+  [ 0  cos θ   -sin θ   0 ]
+  [ 0  sin θ    cos θ   0 ]
+  [ 0    0        0     1 ]
+- Y-axis rotation:
+  [  cos θ   0   sin θ   0 ]
+  [    0     1     0     0 ]
+  [ -sin θ   0   cos θ   0 ]
+  [    0     0     0     1 ]
+- Z-axis rotation:
+  [ cos θ  -sin θ   0   0 ]
+  [ sin θ   cos θ   0   0 ]
+  [   0       0     1   0 ]
+  [   0       0     0   1 ]
+
+Projections:
+In perspective projection, the viewable region is called a frustum or truncated pyramid.
+The shape of a frustum is defined by four (4) parameters: near distance, far distance, vertical angle of view, and aspect ratio (r = w/h).
+Points in 3D space are mapped to points in the projection window.
+
+References:
+Korites, B. (2018). Python graphics: A reference for creating 2D and 3D images. Apress.
+Marschner, S. & Shirley, P. (2021). Fundamentals of computer graphics (5th ed.). CRC Press.
+Stemkoski, L. & Pascale, M. (2021). Developing graphics frameworks with Python and OpenGL. CRC Press.

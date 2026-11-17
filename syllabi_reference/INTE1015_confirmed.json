@@ -1,0 +1,376 @@
+{
+  "course": {
+    "code": "INTE1015",
+    "title": "COMPUTER SYSTEMS ARCHITECTURE",
+    "units": "2 Units (2 Hours Lecture, 1 Hour Laboratory per Week)",
+    "prerequisite": "COMPUTER PROGRAMMING",
+    "description": "This course includes the study of the evolution of computer architecture and the factors influencing the design of hardware and software elements of computer systems. The focus is on the understanding of the design issues specifically the instruction set architecture and hardware architecture.",
+    "lectureHours": 2,
+    "labHours": 1
+  },
+  "courseOutcomes": [
+    {
+      "id": "CO1",
+      "text": "Categorize the basic hardware and software components of a computer system;"
+    },
+    {
+      "id": "CO2",
+      "text": "Classify the representations of each data types represented in a computer system;"
+    },
+    {
+      "id": "CO3",
+      "text": "Assess the efficiency of each hardware or software implemented in a modern computer system through the use of programs such as benchmarking tools and process managers."
+    }
+  ],
+  "weekBlocks": [
+    {
+      "id": "w01-02",
+      "weeksLabel": "Weeks 1-2",
+      "weekStart": 1,
+      "weekEnd": 2,
+      "learningObjectives": [
+        {
+          "id": "LO1",
+          "text": "Assess the basic knowledge and understanding regarding computer architecture through the use of objects and diagrams",
+          "co": "CO1"
+        },
+        {
+          "id": "LO2",
+          "text": "Interpret the model concepts of Moore’s Law in computer systems",
+          "co": "CO1"
+        }
+      ],
+      "topics": [
+        "Architecture Basics",
+        "Computer Systems",
+        "Computer System Elements",
+        "Classification of Computers",
+        "Computer Operations",
+        "Moore’s Law",
+        "Architecture Complexity"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Digital Learning",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w03-04",
+      "weeksLabel": "Weeks 3-4",
+      "weekStart": 3,
+      "weekEnd": 4,
+      "learningObjectives": [
+        {
+          "id": "LO3",
+          "text": "Compare the data represented in the system stored in registers and in the memory",
+          "co": "CO2"
+        },
+        {
+          "id": "LO4",
+          "text": "Assess the data compression and data conversion using different algorithm techniques and methods",
+          "co": "CO2"
+        }
+      ],
+      "topics": [
+        "Data Formats",
+        "General Considerations",
+        "Classifications of Data",
+        "Internal Computer Data",
+        "Data Compression"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1",
+        "Task Performance 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w05",
+      "weeksLabel": "Week 5",
+      "weekStart": 5,
+      "weekEnd": 5,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "PRELIMINARY EXAMINATION"
+      ],
+      "hours": 1,
+      "type": "lecture"
+    },
+    {
+      "id": "w06-07",
+      "weeksLabel": "Weeks 6-7",
+      "weekStart": 6,
+      "weekEnd": 7,
+      "learningObjectives": [
+        {
+          "id": "LO5",
+          "text": "Classify the common hardware architectures and their processing power",
+          "co": "CO3"
+        },
+        {
+          "id": "LO6",
+          "text": "Analyze the terms 'parallelism' and 'pipelining' in computer hardware",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Hardware Architecture",
+        "Generations & Advancements",
+        "Microprocessor Components",
+        "Registers",
+        "CPU Architecture",
+        "Instruction Set Architecture",
+        "Microprocessor Operations"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w08-09",
+      "weeksLabel": "Weeks 8-9",
+      "weekStart": 8,
+      "weekEnd": 9,
+      "learningObjectives": [
+        {
+          "id": "LO7",
+          "text": "Incorporate the importance using memory with data transfer techniques",
+          "co": "CO1"
+        },
+        {
+          "id": "LO8",
+          "text": "Interpret the use of memory caching in computer systems",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Memory",
+        "Memory Characteristics",
+        "Semiconductor Memory",
+        "RAM & ROM",
+        "Memory Hierarchy",
+        "Memory Partitioning"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1",
+        "Task Performance 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w10",
+      "weeksLabel": "Week 10",
+      "weekStart": 10,
+      "weekEnd": 10,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "MIDTERM EXAMINATION"
+      ],
+      "hours": 1,
+      "type": "lecture"
+    },
+    {
+      "id": "w11-12",
+      "weeksLabel": "Weeks 11-12",
+      "weekStart": 11,
+      "weekEnd": 12,
+      "learningObjectives": [
+        {
+          "id": "LO9",
+          "text": "Compare the methods and techniques used in I/O devices",
+          "co": "CO3"
+        },
+        {
+          "id": "LO10",
+          "text": "Contrast I/O buffering and I/O performance",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "I/O Architecture",
+        "I/O Devices",
+        "I/O Characteristics",
+        "I/O Performance",
+        "Modes of I/O Data Transfer",
+        "I/O Controllers",
+        "Computer Drivers"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1",
+        "Task Performance 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w13-14",
+      "weeksLabel": "Weeks 13-14",
+      "weekStart": 13,
+      "weekEnd": 14,
+      "learningObjectives": [
+        {
+          "id": "LO11",
+          "text": "Differentiate each access algorithm that is used by a storage disk",
+          "co": "CO1"
+        },
+        {
+          "id": "LO12",
+          "text": "Compare the different hardware devices used in implementing storage",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Computer Storage",
+        "Hierarchy of Storage",
+        "Kinds of Storage",
+        "Disk Controllers",
+        "Performance Enhancements",
+        "Storage Access Algorithms",
+        "Disk Arrays",
+        "Cloud Storage Technology"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Digital Learning",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w15",
+      "weeksLabel": "Week 15",
+      "weekStart": 15,
+      "weekEnd": 15,
+      "learningObjectives": [
+        {
+          "id": "LO13",
+          "text": "Classify the different special architectures and interpret their functions",
+          "co": "CO3"
+        }
+      ],
+      "topics": [
+        "Advanced Architectures",
+        "Virtualization",
+        "Parallel Computing",
+        "Multiprocessor and Multicore Systems",
+        "Multithreading",
+        "Vector/Array Processing",
+        "High Performance Computing",
+        "GPU Architecture"
+      ],
+      "teachingActivities": [
+        "Lecture",
+        "Demonstration",
+        "Seatwork"
+      ],
+      "assessmentTasks": [
+        "Quiz 1",
+        "Laboratory Exercise 1",
+        "Task Performance 1"
+      ],
+      "hours": 6,
+      "type": "laboratory"
+    },
+    {
+      "id": "w16",
+      "weeksLabel": "Week 16",
+      "weekStart": 16,
+      "weekEnd": 16,
+      "learningObjectives": [],
+      "topics": [],
+      "teachingActivities": [],
+      "assessmentTasks": [
+        "FINAL EXAMINATION"
+      ],
+      "hours": 1,
+      "type": "lecture"
+    }
+  ],
+  "exams": [
+    {
+      "name": "Preliminary Examination",
+      "afterBlockId": "w04"
+    },
+    {
+      "name": "Midterm Examination",
+      "afterBlockId": "w10"
+    },
+    {
+      "name": "Pre-Final Examination",
+      "afterBlockId": "w14"
+    },
+    {
+      "name": "Final Examination",
+      "afterBlockId": "w16"
+    }
+  ],
+  "references": [
+    "Berekovic, M., Buchty, R., Hamann, H., Koch, D., & Pionteck, T. (2018). Architecture of computing systems – ARCS 2018 proceedings. Switzerland: Springer Nature.",
+    "Elahi, A. (2018). Computer systems - Digital design, fundamentals of computer architecture and assembly language. Switzerland: SpringerNature.",
+    "Englander, I. (2014). The architecture of computer hardware, systems software & networking (5th ed.). New Jersey: Wiley.",
+    "Patterson, D. & Hennessy, J. (2017). Computer organization and design – The hardware/software interface. Massachusetts: Elsevier.",
+    "Yadin, A. (2016). Computer systems architecture. Florida: CRC Press.",
+    "Internet sources (See Instructor’s Guides)"
+  ],
+  "signatories": {
+    "preparedBy": "",
+    "reviewedBy": "Mae B. Lodana, PhD TM",
+    "verifiedBy": "Dr. Nicholas Caballero",
+    "approvedBy": "Dr. Mima M. Villanueva, PhD"
+  },
+  "warnings": [
+    {
+      "field": "assessmentTasks",
+      "issue": "Weeks 13-14 has garbled or merged assessment task text ('06 Quiz 1', '06 Performance Task 1'). Marked for verification."
+    }
+  ],
+  "fileName": "INTE1015-IT-ELECTIVE-1.pdf",
+  "version": 1,
+  "confirmedAt": "2026-10-27T20:38:59.762Z"
+}

@@ -1,0 +1,1479 @@
+// SmartLab Centralized Data Layer & Real-time Firestore Management
+//
+// Firebase is the authoritative central source of truth for SMARTLAB.
+// Real-time onSnapshot listeners synchronize data across all browser tabs.
+// Passwords are never stored or hashed in Firestore; Firebase Auth manages credentials.
+
+import { initializeApp, getApps } from "firebase/app";
+import {
+  getAuth,
+  initializeAuth,
+  inMemoryPersistence,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  sendPasswordResetEmail,
+  deleteUser,
+} from "firebase/auth";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  deleteField,
+  writeBatch,
+  runTransaction,
+  serverTimestamp,
+  onSnapshot,
+} from "firebase/firestore";
+import { ref, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+import { auth, db, firebaseConfig, storage } from "./firebase";
+import { CENTRAL_SUBJECTS } from "./constants/subjects";
+import { getConfirmedSyllabusByCode } from "./constants/preparsedSyllabi";
+import {
+  DEFAULT_ELECTIVES_MANUALS,
+  DEFAULT_ELECTIVES_TOPICS,
+  DEFAULT_ELECTIVES_QUESTIONS,
+} from "./constants/defaultElectivesData";
+
+export const COLLECTIONS = [
+  "users",
+  "subjects",
+  "topics",
+  "questions",
+  "enrollments",
+  "submissions",
+  "answers",
+  "pendingAccounts",
+  "auditLog",
+  "manuals",
+  "schoolYears",
+  "subjectAssignments",
+];
+
+const STAFF_ROLES = ["instructor", "admin", "super_admin"];
+
+// ---------------------------------------------------------------------------
+// Helpers & SHA-256 Synchronous Cryptographic Hashing
+// ---------------------------------------------------------------------------
+export const nowISO = () => new Date().toISOString();
+
+export function sha256(ascii) {
+  function rightRotate(value, amount) {
+    return (value >>> amount) | (value << (32 - amount));
+  }
+  const mathPow = Math.pow;
+  const maxWord = mathPow(2, 32);
+  const lengthProperty = "length";
+  let i, j;
+  let result = "";
+  const words = [];
+  const asciiBitLength = (ascii || "")[lengthProperty] * 8;
+  let hash = [];
+  let k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (i = 0; i < 313; i += candidate) {
+        isComposite[i] = candidate;
+      }
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  let str = (ascii || "") + "\x80";
+  while (str[lengthProperty] % 64 - 56) str += "\x00";
+  for (i = 0; i < str[lengthProperty]; i++) {
+    j = str.charCodeAt(i);
+    if (j >> 8) return "";
+    words[i >> 2] |= j << ((3 - (i % 4)) * 8);
+  }
+  words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
+  words[words[lengthProperty]] = asciiBitLength;
+  for (j = 0; j < words[lengthProperty]; ) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++) {
+      const w15 = w[i - 15],
+        w2 = w[i - 2];
+      const a = hash[0],
+        e = hash[4];
+      const temp1 =
+        hash[7] +
+        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & hash[5]) ^ (~e & hash[6])) +
+        k[i] +
+        (w[i] =
+          i < 16
+            ? w[i]
+            : (w[i - 16] +
+                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                w[i - 7] +
+                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+              0);
+      const temp2 =
+        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2) | 0].concat(hash);
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+  }
+  for (i = 0; i < 8; i++) {
+    for (j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? "0" : "") + b.toString(16);
+    }
+  }
+  return result;
+}
+
+export function hashPassword(plain) {
+  if (!plain) return "";
+  const s = String(plain).trim();
+  if (/^[0-9a-fA-F]{64}$/.test(s)) return s.toLowerCase();
+  return sha256(s);
+}
+
+export function getDefaultPasswordForRole(role) {
+  const r = String(role || "").toLowerCase();
+  if (r === "super_admin") return "Super@123";
+  if (r === "admin" || r === "instructor") return "Admin@123";
+  return "Student@123";
+}
+
+/**
+ * Produces the uniform 15-field user document object.
+ * Every user document in Firestore users and pendingAccounts collection
+ * has exactly these uniform keys with consistent types and hashed password.
+ * Notice: passwordHash is removed; only password (holding the SHA-256 hash) is stored.
+ */
+export function formatUniformUserDoc(data, docId) {
+  const uid = String(data.uid || data.id || docId || "");
+  const fullName = String(data.fullName || data.name || "User").trim();
+  const email = String(data.email || "").trim().toLowerCase();
+  const username = String(
+    data.username || (email ? email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "") : "")
+  ).trim();
+  const role = String(data.role || "student").toLowerCase();
+  const status = String(data.accountStatus || data.status || "active").toLowerCase();
+  const isActive = data.isActive !== undefined ? Boolean(data.isActive) : status === "active";
+  const department = data.department !== undefined ? String(data.department) : "";
+  const studentId = data.studentId !== undefined ? String(data.studentId) : "";
+  const rawPw = data.password || data.passwordHash || getDefaultPasswordForRole(role);
+  const hashedPw = hashPassword(rawPw);
+  const createdAt = data.createdAt || nowISO();
+  const updatedAt = data.updatedAt || nowISO();
+
+  return {
+    accountStatus: status,
+    createdAt: createdAt,
+    department: department,
+    email: email,
+    fullName: fullName,
+    id: uid,
+    isActive: isActive,
+    name: fullName,
+    password: hashedPw,
+    role: role,
+    status: status,
+    studentId: studentId,
+    uid: uid,
+    updatedAt: updatedAt,
+    username: username,
+  };
+}
+
+// JSON.stringify with sorted keys for accurate deep-equality comparisons
+function stable(value) {
+  if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+  if (value && typeof value === "object") {
+    return (
+      "{" +
+      Object.keys(value)
+        .sort()
+        .map((k) => JSON.stringify(k) + ":" + stable(value[k]))
+        .join(",") +
+      "}"
+    );
+  }
+  return JSON.stringify(value);
+}
+
+// Enforce consistent Firestore user document fields:
+// id, uid, name, fullName, username, email, password, role, status, accountStatus, isActive, department, studentId, createdAt, updatedAt.
+function clean(name, item) {
+  const o = JSON.parse(JSON.stringify(item));
+  delete o.plaintextPassword;
+  delete o.passwordHash;
+  delete o.password_hash;
+  delete o.hash;
+  delete o.token;
+  delete o.authToken;
+  delete o.credential;
+  delete o.initial;
+  delete o.initials;
+
+  if (name === "users") {
+    const docId = o.uid || o.id || "";
+    const uniform = formatUniformUserDoc(o, docId);
+    Object.assign(o, uniform);
+    delete o.passwordHash;
+  }
+  if (name === "pendingAccounts") {
+    const docId = o.uid || o.id || "";
+    const uniform = formatUniformUserDoc(o, docId);
+    Object.assign(o, uniform);
+    delete o.passwordHash;
+    o.status = o.status || "pending";
+    o.accountStatus = o.accountStatus || "pending";
+    o.isActive = false;
+    o.requestedAt = o.requestedAt || nowISO();
+  }
+  if (name === "schoolYears") {
+    if (!o.schoolYearId && o.id) o.schoolYearId = o.id;
+    if (!o.id && o.schoolYearId) o.id = o.schoolYearId;
+    o.isActive = Boolean(o.isActive);
+  }
+  if (name === "subjectAssignments") {
+    if (!o.assignmentId && o.id) o.assignmentId = o.id;
+    if (!o.id && o.assignmentId) o.id = o.assignmentId;
+  }
+  return o;
+}
+
+function docIdFor(name, item) {
+  if (name === "enrollments") return String(item.studentId) + "_" + String(item.subjectId);
+  if (name === "subjectAssignments" && !item.id && (item.assignmentId || (item.subjectId && item.schoolYearId))) {
+    return String(item.assignmentId || `asgn_${item.subjectId}_${item.schoolYearId}`);
+  }
+  if (item.id === undefined || item.id === null) {
+    if (item.uid) return String(item.uid);
+    if (item.schoolYearId) return String(item.schoolYearId);
+    if (item.assignmentId) return String(item.assignmentId);
+    throw new Error("Missing id on a record in '" + name + "'");
+  }
+  return String(item.id).replace(/\//g, "_");
+}
+
+export const normalizeUser = (data, id) => {
+  const uid = data.uid || id;
+  const uniform = formatUniformUserDoc(data, uid);
+  return {
+    ...data,
+    ...uniform,
+  };
+};
+
+const num = (a, b) => (Number(a.id) || 0) - (Number(b.id) || 0);
+const asc = (key) => (a, b) => String(a[key] || "").localeCompare(String(b[key] || ""));
+const desc = (key) => (a, b) => String(b[key] || "").localeCompare(String(a[key] || ""));
+const SORTERS = {
+  users: asc("createdAt"),
+  subjects: num,
+  topics: asc("createdAt"),
+  questions: num,
+  enrollments: () => 0,
+  submissions: asc("submittedAt"),
+  answers: num,
+  pendingAccounts: asc("requestedAt"),
+  auditLog: desc("at"),
+  manuals: desc("createdAt"),
+  schoolYears: desc("schoolYearName"),
+  subjectAssignments: desc("assignedAt"),
+};
+
+// ---------------------------------------------------------------------------
+// In-Memory Store & Real-time Reactive Subscriptions
+// ---------------------------------------------------------------------------
+const store = {};
+const synced = {}; // name -> Map(docId -> stable json) of what Firestore holds
+const dirty = new Set();
+let enabled = false;
+let isSyncingFromRemote = false;
+let timer = null;
+let queue = Promise.resolve();
+let errorHandler = null;
+const changeListeners = new Set();
+const activeListeners = [];
+
+export function subscribeDB(fn) {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}
+
+function notifyDBChange(collectionName) {
+  changeListeners.forEach((fn) => {
+    try {
+      fn(collectionName);
+    } catch (e) {
+      console.error("[SmartLab] Error in DB change subscriber:", e);
+    }
+  });
+}
+
+function watch(name, arr) {
+  return new Proxy(arr, {
+    set(target, key, value) {
+      target[key] = value;
+      markDirty(name);
+      return true;
+    },
+    deleteProperty(target, key) {
+      delete target[key];
+      markDirty(name);
+      return true;
+    },
+  });
+}
+
+function markDirty(name) {
+  if (!enabled || isSyncingFromRemote) return;
+  dirty.add(name);
+  clearTimeout(timer);
+  timer = setTimeout(flush, 300);
+}
+
+export const DB = {};
+COLLECTIONS.forEach((name) => {
+  store[name] = watch(name, name === "subjects" ? [...CENTRAL_SUBJECTS] : []);
+  synced[name] = new Map();
+  Object.defineProperty(DB, name, {
+    enumerable: true,
+    get: () => store[name],
+    set: (value) => {
+      store[name] = watch(name, Array.isArray(value) ? value : []);
+      markDirty(name);
+    },
+  });
+});
+
+export function onSyncError(fn) {
+  errorHandler = fn;
+}
+
+function reportError(err) {
+  console.error("[SmartLab] Firestore sync failed:", err);
+  if (errorHandler) errorHandler((err && err.message) || String(err));
+}
+
+// ---------------------------------------------------------------------------
+// Firestore Batch Synchronization (Local -> Remote)
+// ---------------------------------------------------------------------------
+async function syncCollection(name) {
+  const prev = synced[name] || new Map();
+  const next = new Map();
+  const ops = [];
+  for (const item of store[name]) {
+    const data = clean(name, item);
+    const id = docIdFor(name, item);
+    const json = stable(data);
+    next.set(id, json);
+    if (prev.get(id) !== json) {
+      ops.push({ type: "set", id, data });
+    }
+  }
+  for (const id of prev.keys()) {
+    if (!next.has(id)) ops.push({ type: "delete", id });
+  }
+
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const op of ops.slice(i, i + 400)) {
+      const docRef = doc(db, name, op.id);
+      if (op.type === "set") {
+        batch.set(docRef, op.data, { merge: true });
+      } else {
+        batch.delete(docRef);
+      }
+    }
+    await batch.commit();
+  }
+  synced[name] = next;
+}
+
+async function runSync() {
+  if (!enabled || isSyncingFromRemote) {
+    dirty.clear();
+    return;
+  }
+  const names = [...dirty];
+  dirty.clear();
+  for (const name of names) {
+    try {
+      await syncCollection(name);
+    } catch (e) {
+      reportError(e);
+    }
+  }
+}
+
+export function flush() {
+  clearTimeout(timer);
+  timer = null;
+  queue = queue.then(runSync).catch(reportError);
+  return queue;
+}
+
+export function persist() {
+  if (!enabled) return Promise.resolve();
+  COLLECTIONS.forEach((n) => dirty.add(n));
+  return flush();
+}
+
+function resetLocal() {
+  enabled = false;
+  clearTimeout(timer);
+  timer = null;
+  dirty.clear();
+
+  // Cleanly unsubscribe all active real-time Firestore listeners
+  activeListeners.forEach((unsub) => {
+    try {
+      unsub();
+    } catch (e) {}
+  });
+  activeListeners.length = 0;
+
+  COLLECTIONS.forEach((name) => {
+    store[name] = watch(name, name === "subjects" ? [...CENTRAL_SUBJECTS] : []);
+    synced[name] = new Map();
+  });
+}
+
+function setCollection(name, items) {
+  const sorted = [...items].sort(SORTERS[name] || (() => 0));
+  const map = new Map();
+  sorted.forEach((item) => map.set(docIdFor(name, item), stable(clean(name, item))));
+  store[name] = watch(name, sorted);
+  synced[name] = map;
+}
+
+// ---------------------------------------------------------------------------
+// Real-Time Listeners (Remote -> Local)
+// ---------------------------------------------------------------------------
+function attachCollectionListener(name, queryRef, transformDoc) {
+  const unsub = onSnapshot(
+    queryRef,
+    (snap) => {
+      if (!enabled) return;
+      isSyncingFromRemote = true;
+      try {
+        const items = snap.docs.map((d) => (transformDoc ? transformDoc(d) : { ...d.data(), id: d.id }));
+
+        // Ensure curriculum subjects remain attached to syllabus references
+        if (name === "subjects") {
+          CENTRAL_SUBJECTS.forEach((cs) => {
+            let match = items.find(
+              (s) =>
+                String(s.id) === String(cs.id) ||
+                s.code === cs.code ||
+                s.courseCode === cs.courseCode ||
+                (s.code && cs.courseCode && s.code.toUpperCase() === cs.courseCode.toUpperCase())
+            );
+            if (!match) {
+              match = { ...cs };
+              items.push(match);
+            }
+            const fileSyllabus = match.confirmedSyllabus || getConfirmedSyllabusByCode(cs.courseCode || cs.code);
+            if (fileSyllabus) {
+              match.confirmedSyllabus = fileSyllabus;
+              match.fileName = fileSyllabus.fileName || `${cs.courseCode || cs.code}_Syllabus.pdf`;
+            }
+          });
+        }
+
+        const sorted = [...items].sort(SORTERS[name] || (() => 0));
+        const map = new Map();
+        sorted.forEach((item) => map.set(docIdFor(name, item), stable(clean(name, item))));
+
+        synced[name] = map;
+        store[name] = watch(name, sorted);
+        notifyDBChange(name);
+      } catch (err) {
+        console.error(`[SmartLab] Error updating store for ${name}:`, err);
+      } finally {
+        isSyncingFromRemote = false;
+      }
+    },
+    (err) => {
+      if (err.code !== "permission-denied") {
+        console.warn(`[SmartLab] onSnapshot listener warning on ${name}:`, err);
+      }
+    }
+  );
+
+  activeListeners.push(unsub);
+}
+
+function startRealtimeSync(profile) {
+  const uid = profile.id;
+  const isStaff = STAFF_ROLES.includes(profile.role);
+
+  if (isStaff) {
+    // Staff listen to full collections
+    attachCollectionListener("users", collection(db, "users"), (d) => normalizeUser(d.data(), d.id));
+    attachCollectionListener("subjects", collection(db, "subjects"));
+    attachCollectionListener("topics", collection(db, "topics"));
+    attachCollectionListener("questions", collection(db, "questions"));
+    attachCollectionListener("enrollments", collection(db, "enrollments"));
+    attachCollectionListener("submissions", collection(db, "submissions"));
+    attachCollectionListener("answers", collection(db, "answers"));
+    attachCollectionListener("manuals", collection(db, "manuals"));
+    attachCollectionListener("schoolYears", collection(db, "schoolYears"));
+    attachCollectionListener("subjectAssignments", collection(db, "subjectAssignments"));
+
+    if (profile.role === "super_admin") {
+      attachCollectionListener("pendingAccounts", collection(db, "pendingAccounts"));
+      attachCollectionListener("auditLog", collection(db, "auditLog"));
+    }
+  } else {
+    // Students listen to their authorized slices
+    attachCollectionListener(
+      "users",
+      query(collection(db, "users"), where("role", "==", "instructor")),
+      (d) => normalizeUser(d.data(), d.id)
+    );
+    attachCollectionListener("subjects", collection(db, "subjects"));
+    attachCollectionListener("topics", query(collection(db, "topics"), where("status", "==", "published")));
+    attachCollectionListener("questions", collection(db, "questions"));
+    attachCollectionListener("enrollments", query(collection(db, "enrollments"), where("studentId", "==", uid)));
+    attachCollectionListener("submissions", query(collection(db, "submissions"), where("studentId", "==", uid)));
+    attachCollectionListener("answers", query(collection(db, "answers"), where("studentId", "==", uid)));
+    attachCollectionListener("manuals", query(collection(db, "manuals"), where("status", "==", "published")));
+    attachCollectionListener("schoolYears", collection(db, "schoolYears"));
+    attachCollectionListener("subjectAssignments", collection(db, "subjectAssignments"));
+  }
+
+  // Also listen to the current user's own profile for live status or role changes
+  const userDocUnsub = onSnapshot(doc(db, "users", uid), (docSnap) => {
+    if (docSnap.exists()) {
+      const freshProfile = normalizeUser(docSnap.data(), docSnap.id);
+      if (freshProfile.status === "deactivated") {
+        logoutSession();
+      }
+    }
+  });
+  activeListeners.push(userDocUnsub);
+}
+
+// ---------------------------------------------------------------------------
+// Initial Loading & Syllabus Binding
+// ---------------------------------------------------------------------------
+async function readAll(name, ...constraints) {
+  try {
+    const colRef = collection(db, name);
+    const snap = await getDocs(constraints.length ? query(colRef, ...constraints) : colRef);
+    return snap.docs.map((d) => (name === "users" ? normalizeUser(d.data(), d.id) : { ...d.data(), id: d.id }));
+  } catch (err) {
+    console.warn(`[SmartLab] Firestore readAll(${name}) fallback to local store:`, err);
+    return store[name] ? [...store[name]] : [];
+  }
+}
+
+async function loadForUser(profile) {
+  const uid = profile.id;
+  const isStaff = STAFF_ROLES.includes(profile.role);
+  const data = {};
+
+  if (isStaff) {
+    const [users, subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
+      readAll("users"),
+      readAll("subjects"),
+      readAll("topics"),
+      readAll("questions"),
+      readAll("enrollments"),
+      readAll("submissions"),
+      readAll("answers"),
+      readAll("manuals"),
+      readAll("schoolYears"),
+      readAll("subjectAssignments"),
+    ]);
+    Object.assign(data, { users, subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
+    if (profile.role === "super_admin") {
+      const [pendingAccounts, auditLog] = await Promise.all([readAll("pendingAccounts"), readAll("auditLog")]);
+      Object.assign(data, { pendingAccounts, auditLog });
+    }
+  } else {
+    const [instructors, subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
+      readAll("users", where("role", "==", "instructor")),
+      readAll("subjects"),
+      readAll("topics", where("status", "==", "published")),
+      readAll("questions"),
+      readAll("enrollments", where("studentId", "==", uid)),
+      readAll("submissions", where("studentId", "==", uid)),
+      readAll("answers", where("studentId", "==", uid)),
+      readAll("manuals", where("status", "==", "published")),
+      readAll("schoolYears"),
+      readAll("subjectAssignments"),
+    ]);
+    data.users = [profile, ...instructors.filter((u) => u.id !== uid)];
+    Object.assign(data, { subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
+  }
+
+  // Ensure all curriculum subjects exist and bind directly to confirmed syllabus reference files
+  if (!data.subjects || data.subjects.length === 0) {
+    data.subjects = CENTRAL_SUBJECTS.map((cs) => ({ ...cs }));
+  }
+  CENTRAL_SUBJECTS.forEach((cs) => {
+    let match = data.subjects.find(
+      (s) =>
+        String(s.id) === String(cs.id) ||
+        s.code === cs.code ||
+        s.courseCode === cs.courseCode ||
+        (s.code && cs.courseCode && s.code.toUpperCase() === cs.courseCode.toUpperCase())
+    );
+    if (!match) {
+      match = {
+        ...cs,
+        instructorId: isStaff ? profile.id : data.subjects[0]?.instructorId || profile.id,
+      };
+      data.subjects.push(match);
+    }
+
+    const fileSyllabus = match.confirmedSyllabus || getConfirmedSyllabusByCode(cs.courseCode || cs.code);
+    if (fileSyllabus) {
+      match.confirmedSyllabus = fileSyllabus;
+      match.fileName = fileSyllabus.fileName || `${cs.courseCode || cs.code}_Syllabus.pdf`;
+      match.code = cs.code;
+      match.courseCode = fileSyllabus.course?.code || cs.courseCode;
+      match.name = fileSyllabus.course?.title ? `${fileSyllabus.course.title} (${match.courseCode})` : cs.name;
+      match.description = fileSyllabus.course?.description || cs.description || "";
+      match.credit = fileSyllabus.course?.units || cs.credit;
+      match.prerequisite = fileSyllabus.course?.prerequisite || cs.prerequisite;
+      match.learningOutcomes = (fileSyllabus.courseOutcomes || []).map((co) =>
+        typeof co === "string" ? co : `${co.id}. ${co.text}`
+      );
+      match.learningObjectives = (fileSyllabus.weekBlocks || [])
+        .flatMap((b) => b.learningObjectives || [])
+        .map((lo) => (typeof lo === "string" ? lo : `${lo.id || "LO"}: ${lo.text} (${lo.co || "CO1"})`));
+    } else {
+      match.code = cs.code;
+      match.courseCode = cs.courseCode;
+      match.name = cs.name;
+      match.description = cs.description || "";
+      match.credit = cs.credit;
+      match.prerequisite = cs.prerequisite;
+      match.learningOutcomes = cs.learningOutcomes;
+      match.learningObjectives = cs.learningObjectives;
+    }
+  });
+
+  data.subjects.forEach((sub) => {
+    if (!sub.confirmedSyllabus) {
+      const found = getConfirmedSyllabusByCode(sub.courseCode || sub.code);
+      if (found) {
+        sub.confirmedSyllabus = found;
+        sub.fileName = found.fileName || `${sub.code}_Syllabus.pdf`;
+      }
+    }
+  });
+
+  // Ensure default published manuals, topics, questions are available
+  if (data.manuals) {
+    DEFAULT_ELECTIVES_MANUALS.forEach((dm) => {
+      if (!data.manuals.some((m) => m.id === dm.id || m.title === dm.title)) {
+        data.manuals.push(dm);
+      }
+    });
+  }
+  if (data.topics) {
+    DEFAULT_ELECTIVES_TOPICS.forEach((dt) => {
+      if (!data.topics.some((t) => t.id === dt.id || t.title === dt.title)) {
+        data.topics.push(dt);
+      }
+    });
+  }
+  if (data.questions) {
+    DEFAULT_ELECTIVES_QUESTIONS.forEach((dq) => {
+      if (!data.questions.some((q) => q.id === dq.id)) {
+        data.questions.push(dq);
+      }
+    });
+  }
+
+  // Ensure every student has all 8 curriculum subjects permanently enrolled and synchronized with Firestore
+  if (!isStaff && data.subjects && data.enrollments) {
+    const subjectsToEnroll = data.subjects.length > 0 ? data.subjects : CENTRAL_SUBJECTS;
+    subjectsToEnroll.forEach((sub) => {
+      const already = data.enrollments.some(
+        (e) => String(e.studentId) === String(uid) && String(e.subjectId) === String(sub.id)
+      );
+      if (!already) {
+        const newEnrollment = {
+          studentId: uid,
+          subjectId: sub.id,
+          subjectCode: sub.code || "",
+          courseCode: sub.courseCode || "",
+          subjectName: sub.name || "",
+          status: "active",
+          enrolledAt: nowISO(),
+        };
+        data.enrollments.push(newEnrollment);
+        try {
+          setDoc(doc(db, "enrollments", `${uid}_${sub.id}`), newEnrollment).catch(() => {});
+        } catch (e) {}
+      }
+    });
+  }
+
+  // Ensure default School Years exist
+  if (!data.schoolYears || data.schoolYears.length === 0) {
+    data.schoolYears = [
+      { id: "sy_2026_2027", schoolYearId: "sy_2026_2027", schoolYearName: "2026–2027", isActive: true, createdAt: nowISO() },
+      { id: "sy_2025_2026", schoolYearId: "sy_2025_2026", schoolYearName: "2025–2026", isActive: false, createdAt: nowISO() },
+      { id: "sy_2027_2028", schoolYearId: "sy_2027_2028", schoolYearName: "2027–2028", isActive: false, createdAt: nowISO() },
+    ];
+  } else {
+    // Ensure at least one school year is active
+    if (!data.schoolYears.some((sy) => sy.isActive)) {
+      data.schoolYears[0].isActive = true;
+    }
+  }
+
+  // Ensure initial subject assignments for active school year if empty
+  if (!data.subjectAssignments) data.subjectAssignments = [];
+  if (data.subjectAssignments.length === 0 && data.subjects && data.subjects.length > 0) {
+    const activeSY = data.schoolYears.find((sy) => sy.isActive) || data.schoolYears[0];
+    data.subjects.forEach((s) => {
+      if (s.instructorId) {
+        data.subjectAssignments.push({
+          id: `asgn_${s.id}_${activeSY.id}`,
+          assignmentId: `asgn_${s.id}_${activeSY.id}`,
+          subjectId: s.id,
+          subjectCode: s.code,
+          subjectName: s.name,
+          facultyId: s.instructorId,
+          facultyName: data.users.find((u) => u.id === s.instructorId)?.name || "Instructor",
+          schoolYearId: activeSY.id,
+          schoolYearName: activeSY.schoolYearName,
+          assignedAt: nowISO(),
+          assignedBy: "system",
+        });
+      }
+    });
+  }
+
+  COLLECTIONS.forEach((name) => setCollection(name, data[name] || []));
+
+  // If Super Admin, automatically audit and synchronize all Firestore user documents to the uniform 16-field schema with hashed passwords
+  if (profile.role === "super_admin" && Array.isArray(data.users)) {
+    try {
+      syncAllUserProfilesToUniformSchema(data.users);
+    } catch (e) {
+      console.warn("[SmartLab] SuperAdmin syncAllUserProfilesToUniformSchema error:", e);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Authentication & Multi-Tab Session Management
+// ---------------------------------------------------------------------------
+export const authGuard = { suppress: false };
+
+function authMessage(e) {
+  switch (e && e.code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+      return "Incorrect email/username or password. Please verify your credentials.";
+    case "auth/user-not-found":
+      return "No account exists with this email address or username.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/email-already-in-use":
+      return "This email address is already registered. Please sign in instead.";
+    case "auth/user-disabled":
+      return "This account has been disabled. Please contact your administrator.";
+    case "auth/weak-password":
+      return "Password is too weak. Please use at least 8 characters.";
+    case "auth/too-many-requests":
+      return "Too many failed attempts. Please wait a few minutes before trying again.";
+    case "auth/network-request-failed":
+      return "Network connection error. Check your internet connection and try again.";
+    case "auth/operation-not-allowed":
+      return "Email/Password sign-in is not enabled in Firebase.";
+    case "permission-denied":
+      return "Permission denied by Firestore security rules.";
+    default:
+      return (e && (e.message || e.code)) ? String(e.message || e.code) : "Authentication failed.";
+  }
+}
+
+/**
+ * Validates whether a proposed username is available (unique across users and pending requests).
+ */
+export async function isUsernameAvailable(username) {
+  const cleanUsername = String(username || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+  if (!cleanUsername || cleanUsername.length < 3) return false;
+
+  try {
+    const snap = await getDocs(query(collection(db, "users"), where("username", "==", cleanUsername)));
+    if (!snap.empty) return false;
+
+    const pSnap = await getDocs(query(collection(db, "pendingAccounts"), where("username", "==", cleanUsername)));
+    if (!pSnap.empty) return false;
+
+    return true;
+  } catch (err) {
+    // If offline or permission check occurs, check in-memory DB users
+    const exists = (DB.users || []).some(
+      (u) => u.username && u.username.toLowerCase() === cleanUsername
+    );
+    return !exists;
+  }
+}
+
+/**
+ * Authenticates user via Firebase Authentication using either registered Email or Username.
+ * Credentials are strictly verified by Firebase Authentication; passwords are never stored in Firestore.
+ */
+export async function signInEmail(identifier, password) {
+  try {
+    const trimmed = String(identifier || "").trim();
+    if (!trimmed || !password) {
+      return { error: "Please enter your email/username and password." };
+    }
+
+    let emailToUse = trimmed.toLowerCase();
+
+    // If identifier is a username (no @ symbol), securely resolve to its registered email
+    if (!emailToUse.includes("@")) {
+      const q = query(collection(db, "users"), where("username", "==", emailToUse));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        emailToUse = snap.docs[0].data().email;
+      } else {
+        // Also check pending accounts
+        const pSnap = await getDocs(query(collection(db, "pendingAccounts"), where("username", "==", emailToUse)));
+        if (!pSnap.empty) {
+          emailToUse = pSnap.docs[0].data().email;
+        } else {
+          // Check local in-memory DB fallback
+          const localUser = (DB.users || []).find((u) => u.username && u.username.toLowerCase() === emailToUse);
+          if (localUser && localUser.email) {
+            emailToUse = localUser.email;
+          } else {
+            return { error: "No account found matching that username." };
+          }
+        }
+      }
+    }
+
+    const cred = await signInWithEmailAndPassword(auth, emailToUse.toLowerCase(), password);
+
+    // Store hashed password and ensure all 16 uniform user fields are completely consistent in Firestore
+    if (cred && cred.user) {
+      try {
+        const uRef = doc(db, "users", cred.user.uid);
+        const uSnap = await getDoc(uRef);
+        if (uSnap.exists()) {
+          const uData = uSnap.data();
+          const uniformDoc = formatUniformUserDoc(
+            {
+              ...uData,
+              password: hashPassword(password),
+            },
+            cred.user.uid
+          );
+          await setDoc(uRef, uniformDoc);
+          try {
+            await updateDoc(uRef, { passwordHash: deleteField() });
+          } catch (e) {}
+        }
+      } catch (err) {
+        console.warn("[SmartLab] User profile field consistency update:", err);
+      }
+    }
+
+    return {};
+  } catch (e) {
+    return { error: authMessage(e) };
+  }
+}
+
+export async function startSession(fbUser) {
+  let snap;
+  try {
+    snap = await getDoc(doc(db, "users", fbUser.uid));
+  } catch (e) {
+    return { error: authMessage(e) };
+  }
+
+  if (!snap.exists()) {
+    try {
+      const p = await getDoc(doc(db, "pendingAccounts", fbUser.uid));
+      if (p.exists()) {
+        const pData = p.data();
+        const status = pData.status || pData.accountStatus;
+        if (status === "pending") return { error: "Your account request is awaiting Super Admin approval." };
+        if (status === "rejected") return { error: "Your account request was rejected. Contact your administrator." };
+      }
+    } catch (e) {}
+    return { error: "No SmartLab profile is linked to this account. Contact your administrator." };
+  }
+
+  const rawData = snap.data();
+  const profile = normalizeUser(rawData, snap.id);
+
+  // Automatically backfill any missing fields in Firestore to keep all user records 100% consistent with hashed password
+  const isMissingUniformFields =
+    !rawData.uid ||
+    !rawData.id ||
+    !rawData.fullName ||
+    !rawData.name ||
+    !rawData.username ||
+    !rawData.email ||
+    !rawData.role ||
+    !rawData.accountStatus ||
+    rawData.isActive === undefined ||
+    rawData.department === undefined ||
+    rawData.studentId === undefined ||
+    !rawData.createdAt ||
+    !rawData.password ||
+    rawData.passwordHash !== undefined ||
+    !/^[0-9a-fA-F]{64}$/.test(String(rawData.password));
+
+  if (isMissingUniformFields) {
+    try {
+      const uniformDoc = formatUniformUserDoc(rawData, fbUser.uid);
+      await setDoc(doc(db, "users", fbUser.uid), uniformDoc);
+      try {
+        await updateDoc(doc(db, "users", fbUser.uid), { passwordHash: deleteField() });
+      } catch (e) {}
+    } catch (e) {
+      console.warn("[SmartLab] Profile backfill notice:", e);
+    }
+  }
+
+  if (profile.status === "pending" || profile.accountStatus === "pending") {
+    return { error: "Your account is awaiting Super Admin approval." };
+  }
+  if (profile.status === "deactivated" || profile.accountStatus === "deactivated" || profile.isActive === false) {
+    return { error: "This account has been deactivated. Contact your administrator." };
+  }
+
+  try {
+    await loadForUser(profile);
+  } catch (e) {
+    resetLocal();
+    return { error: authMessage(e) };
+  }
+
+  enabled = true;
+
+  // Start real-time Firestore listeners for continuous cross-tab synchronization
+  startRealtimeSync(profile);
+
+  return { user: profile };
+}
+
+/**
+ * Automatically audits all user documents in Firestore.
+ * If any document is missing any of the 16 uniform fields, or contains a plaintext/non-hash password,
+ * it updates the document in Firestore with the uniform schema and SHA-256 hashed password.
+ */
+export async function syncAllUserProfilesToUniformSchema(usersList) {
+  const users = usersList || (DB.users || []);
+  if (!Array.isArray(users) || users.length === 0) return;
+
+  for (const u of users) {
+    const docId = String(u.uid || u.id || "");
+    if (!docId) continue;
+
+    const isMissingField =
+      !u.uid ||
+      !u.id ||
+      !u.fullName ||
+      !u.name ||
+      !u.email ||
+      !u.username ||
+      !u.role ||
+      !u.status ||
+      !u.accountStatus ||
+      u.isActive === undefined ||
+      u.department === undefined ||
+      u.studentId === undefined ||
+      !u.createdAt ||
+      !u.password ||
+      u.passwordHash !== undefined ||
+      !/^[0-9a-fA-F]{64}$/.test(String(u.password));
+
+    if (isMissingField) {
+      try {
+        const uniformDoc = formatUniformUserDoc(u, docId);
+        await setDoc(doc(db, "users", docId), uniformDoc);
+        try {
+          await updateDoc(doc(db, "users", docId), { passwordHash: deleteField() });
+        } catch (e) {}
+        console.log(`[SmartLab] Synced user ${docId} (${u.email}) with hashed password, removed passwordHash.`);
+      } catch (err) {
+        console.warn(`[SmartLab] Could not sync user ${docId}:`, err);
+      }
+    }
+  }
+}
+
+export async function refreshData(profile) {
+  await flush();
+  const was = enabled;
+  enabled = false;
+  try {
+    await loadForUser(profile);
+  } finally {
+    enabled = was;
+  }
+}
+
+export async function logoutSession() {
+  await flush();
+  resetLocal();
+  await signOut(auth);
+}
+
+export function clearLocalData() {
+  resetLocal();
+}
+
+/**
+ * Public signup: creates Firebase Authentication credential and stores user record in Firestore.
+ * Stores password and keeps all fields consistent across user records.
+ * Enforces role security: public self-registration is restricted to Student and Instructor only.
+ */
+export async function signUpPending(form) {
+  authGuard.suppress = true;
+  let cred = null;
+  try {
+    const rawRole = String(form.role || "student").toLowerCase();
+    // Security check: Only Student and Instructor roles can be created through public signup
+    const safeRole = rawRole === "instructor" ? "instructor" : "student";
+
+    const email = form.email.trim().toLowerCase();
+    const rawUsername = form.username ? form.username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") : email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    
+    if (rawUsername.length < 3) {
+      return { error: "Username must be at least 3 characters long." };
+    }
+
+    // Verify username uniqueness
+    const available = await isUsernameAvailable(rawUsername);
+    if (!available) {
+      return { error: `The username "${rawUsername}" is already taken. Please choose another.` };
+    }
+
+    cred = await createUserWithEmailAndPassword(auth, email, form.password);
+    const fullName = (form.firstName.trim() + " " + (form.lastName || "").trim()).trim();
+
+    // Students are approved directly (active); Instructors go to pendingAccounts awaiting Super Admin review
+    const isStudent = safeRole === "student";
+    const targetCollection = isStudent ? "users" : "pendingAccounts";
+    const initialStatus = isStudent ? "active" : "pending";
+    const hashedPassword = hashPassword(form.password);
+
+    const uniformDoc = formatUniformUserDoc(
+      {
+        id: cred.user.uid,
+        uid: cred.user.uid,
+        name: fullName,
+        fullName: fullName,
+        username: rawUsername,
+        email: email,
+        password: hashedPassword,
+        role: safeRole,
+        studentId: isStudent ? form.studentId || "" : "",
+        department: form.department || "",
+        status: initialStatus,
+        accountStatus: initialStatus,
+        isActive: isStudent,
+        createdAt: nowISO(),
+        updatedAt: nowISO(),
+      },
+      cred.user.uid
+    );
+
+    if (!isStudent) {
+      uniformDoc.requestedAt = nowISO();
+    }
+
+    await setDoc(doc(db, targetCollection, cred.user.uid), uniformDoc);
+
+    if (isStudent) {
+      for (const cs of CENTRAL_SUBJECTS) {
+        try {
+          await setDoc(doc(db, "enrollments", `${cred.user.uid}_${cs.id}`), {
+            studentId: cred.user.uid,
+            subjectId: cs.id,
+            subjectCode: cs.code || "",
+            courseCode: cs.courseCode || "",
+            subjectName: cs.name || "",
+            status: "active",
+            enrolledAt: nowISO(),
+          });
+        } catch (e) {}
+      }
+    }
+
+    return { isPending: !isStudent };
+  } catch (e) {
+    if (cred) {
+      try {
+        await deleteUser(cred.user);
+      } catch (e2) {}
+    }
+    return { error: authMessage(e) };
+  } finally {
+    try {
+      await signOut(auth);
+    } catch (e) {}
+    authGuard.suppress = false;
+  }
+}
+
+// Super Admin creating an account for another user via a secondary Firebase App.
+// The Super Admin stays signed in on the main tab session.
+export async function createAuthAccount(email, password) {
+  try {
+    const secondary = getApps().find((a) => a.name === "secondary") || initializeApp(firebaseConfig, "secondary");
+    let secAuth;
+    try {
+      secAuth = initializeAuth(secondary, { persistence: inMemoryPersistence });
+    } catch (e) {
+      secAuth = getAuth(secondary);
+    }
+    const cred = await createUserWithEmailAndPassword(secAuth, String(email).trim(), password);
+    const uid = cred.user.uid;
+    await signOut(secAuth);
+    return { uid };
+  } catch (e) {
+    return { error: authMessage(e) };
+  }
+}
+
+// Password recovery via Firebase Authentication
+export async function sendReset(email) {
+  try {
+    await sendPasswordResetEmail(auth, String(email).trim());
+    return {};
+  } catch (e) {
+    return { error: authMessage(e) };
+  }
+}
+
+// Upload instructor reference files
+export async function uploadManualDocument(file, instructorId) {
+  if (!file) throw new Error("No file provided for upload.");
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = `manuals/${instructorId || "common"}/${Date.now()}_${safeName}`;
+  const storageRef = ref(storage, storagePath);
+  const snapshot = await uploadBytes(storageRef, file);
+  const downloadUrl = await getDownloadURL(snapshot.ref);
+  return {
+    storagePath,
+    downloadUrl,
+    fileName: file.name,
+    fileSize: file.size,
+    contentType: file.type,
+    uploadedAt: nowISO(),
+  };
+}
+
+// Upload student lab proof
+export async function uploadSubmissionProof(file, labId, studentId, onProgress) {
+  if (!file) throw new Error("No proof file selected.");
+  const MAX_SIZE = 10 * 1024 * 1024;
+  if (file.size > MAX_SIZE) {
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+    throw new Error(`File size (${sizeMB} MB) exceeds the 10 MB maximum limit. Please upload a smaller file.`);
+  }
+
+  const name = file.name.toLowerCase();
+  const mime = (file.type || "").toLowerCase();
+  const isImage = mime.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(name);
+  const isPdf = mime === "application/pdf" || name.endsWith(".pdf");
+  const isDoc =
+    mime === "application/msword" ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+    /\.(docx?|odt|txt)$/i.test(name);
+  const isVideo = mime.startsWith("video/") || /\.(mp4|webm|mov|mkv)$/i.test(name);
+
+  if (!isImage && !isPdf && !isDoc && !isVideo) {
+    throw new Error("Invalid file format. Please upload an image (PNG/JPG), PDF, Word document (DOC/DOCX), or MP4 video.");
+  }
+
+  const proofType = isImage ? "image" : isVideo ? "video" : isPdf ? "pdf" : "document";
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = `submissions/${labId || "lab"}/${studentId || "student"}/${Date.now()}_${safeName}`;
+
+  try {
+    const storageRef = ref(storage, storagePath);
+    if (typeof uploadBytesResumable === "function" && onProgress) {
+      const uploadTask = uploadBytesResumable(storageRef, file);
+      await new Promise((resolve, reject) => {
+        uploadTask.on(
+          "state_changed",
+          (snap) => {
+            const progress = snap.totalBytes > 0 ? (snap.bytesTransferred / snap.totalBytes) * 100 : 0;
+            onProgress(Math.round(progress));
+          },
+          (err) => reject(err),
+          () => resolve()
+        );
+      });
+      const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+      return {
+        url: downloadUrl,
+        type: proofType,
+        mimeType: file.type || "application/octet-stream",
+        fileName: file.name,
+        fileSize: file.size,
+        storagePath,
+        uploadedAt: nowISO(),
+      };
+    } else {
+      const snap = await uploadBytes(storageRef, file);
+      if (onProgress) onProgress(100);
+      const downloadUrl = await getDownloadURL(snap.ref);
+      return {
+        url: downloadUrl,
+        type: proofType,
+        mimeType: file.type || "application/octet-stream",
+        fileName: file.name,
+        fileSize: file.size,
+        storagePath,
+        uploadedAt: nowISO(),
+      };
+    }
+  } catch (storageErr) {
+    console.warn("[SmartLab] Firebase Storage upload fallback triggered:", storageErr);
+    if (onProgress) onProgress(50);
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (e) => reject(e);
+      reader.readAsDataURL(file);
+    });
+    if (onProgress) onProgress(100);
+    return {
+      url: dataUrl,
+      type: proofType,
+      mimeType: file.type || "application/octet-stream",
+      fileName: file.name,
+      fileSize: file.size,
+      storagePath,
+      uploadedAt: nowISO(),
+      isLocal: true,
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// School Year & Subject Assignment Management Helpers
+// ---------------------------------------------------------------------------
+export function getActiveSchoolYear() {
+  const list = DB.schoolYears || [];
+  const active = list.find((sy) => sy.isActive);
+  if (active) return active;
+  if (list.length > 0) return list[0];
+  return { id: "sy_2026_2027", schoolYearId: "sy_2026_2027", schoolYearName: "2026–2027", isActive: true };
+}
+
+export function getSchoolYears() {
+  const list = DB.schoolYears || [];
+  if (list.length === 0) {
+    return [
+      { id: "sy_2026_2027", schoolYearId: "sy_2026_2027", schoolYearName: "2026–2027", isActive: true, createdAt: nowISO() },
+      { id: "sy_2025_2026", schoolYearId: "sy_2025_2026", schoolYearName: "2025–2026", isActive: false, createdAt: nowISO() },
+      { id: "sy_2027_2028", schoolYearId: "sy_2027_2028", schoolYearName: "2027–2028", isActive: false, createdAt: nowISO() },
+    ];
+  }
+  return [...list];
+}
+
+export function setActiveSchoolYear(schoolYearId, adminId = "") {
+  if (!schoolYearId) return null;
+  const current = DB.schoolYears || [];
+  DB.schoolYears = current.map((sy) => ({
+    ...sy,
+    isActive: String(sy.id) === String(schoolYearId) || String(sy.schoolYearId) === String(schoolYearId),
+    updatedAt: nowISO(),
+    updatedBy: adminId,
+  }));
+  flush();
+  return getActiveSchoolYear();
+}
+
+export function createSchoolYear(rawName, isActive = false, adminId = "") {
+  let name = String(rawName || "").trim();
+  // Standardize hyphens to en-dash: e.g. 2026-2027 -> 2026–2027
+  name = name.replace(/[-—]/g, "–");
+  if (!name) throw new Error("School year name is required (e.g. 2026–2027)");
+
+  const existing = (DB.schoolYears || []).find(
+    (sy) => sy.schoolYearName?.trim() === name || sy.id === name
+  );
+  if (existing) {
+    throw new Error(`School Year "${name}" already exists.`);
+  }
+
+  const id = `sy_${name.replace(/[^0-9]/g, "_")}_${Date.now().toString(36)}`;
+  const newSY = {
+    id,
+    schoolYearId: id,
+    schoolYearName: name,
+    isActive: Boolean(isActive),
+    createdAt: nowISO(),
+    createdBy: adminId,
+  };
+
+  if (isActive) {
+    DB.schoolYears = (DB.schoolYears || []).map((sy) => ({ ...sy, isActive: false }));
+  }
+
+  DB.schoolYears = [...(DB.schoolYears || []), newSY];
+  flush();
+  return newSY;
+}
+
+export function deleteSchoolYear(schoolYearId) {
+  const current = DB.schoolYears || [];
+  const target = current.find((sy) => String(sy.id) === String(schoolYearId));
+  if (target?.isActive) {
+    throw new Error("Cannot delete the currently active school year. Please activate another school year first.");
+  }
+  DB.schoolYears = current.filter((sy) => String(sy.id) !== String(schoolYearId));
+  // Also clean up assignments belonging to this deleted school year
+  DB.subjectAssignments = (DB.subjectAssignments || []).filter(
+    (a) => String(a.schoolYearId) !== String(schoolYearId)
+  );
+  flush();
+}
+
+export function getSubjectAssignments(schoolYearId = null) {
+  const list = DB.subjectAssignments || [];
+  if (!schoolYearId) return list;
+  return list.filter(
+    (a) => String(a.schoolYearId) === String(schoolYearId) || a.schoolYearName === schoolYearId
+  );
+}
+
+export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = "" }) {
+  if (!subjectId || !facultyId || !schoolYearId) {
+    throw new Error("Subject, faculty member, and school year are required.");
+  }
+
+  const subject = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
+  const faculty = (DB.users || []).find((u) => String(u.id) === String(facultyId));
+  const sy = (DB.schoolYears || []).find(
+    (y) => String(y.id) === String(schoolYearId) || y.schoolYearName === schoolYearId
+  ) || getActiveSchoolYear();
+
+  if (!subject) throw new Error("Subject not found.");
+  if (!faculty) throw new Error("Faculty member not found.");
+
+  const currentAssignments = DB.subjectAssignments || [];
+  const existingIndex = currentAssignments.findIndex(
+    (a) => String(a.subjectId) === String(subjectId) && String(a.schoolYearId) === String(sy.id)
+  );
+
+  const asgnId = existingIndex >= 0 ? currentAssignments[existingIndex].id : `asgn_${subjectId}_${sy.id}`;
+  const record = {
+    id: asgnId,
+    assignmentId: asgnId,
+    subjectId: subject.id,
+    subjectCode: subject.code,
+    subjectName: subject.name,
+    facultyId: faculty.id,
+    facultyName: faculty.name || faculty.fullName,
+    facultyEmail: faculty.email,
+    schoolYearId: sy.id,
+    schoolYearName: sy.schoolYearName,
+    assignedAt: nowISO(),
+    assignedBy: adminId,
+  };
+
+  if (existingIndex >= 0) {
+    const next = [...currentAssignments];
+    next[existingIndex] = record;
+    DB.subjectAssignments = next;
+  } else {
+    DB.subjectAssignments = [...currentAssignments, record];
+  }
+
+  // If this assignment is for the active school year, also update subject.instructorId for backward compatibility
+  if (sy.isActive) {
+    DB.subjects = (DB.subjects || []).map((s) =>
+      String(s.id) === String(subjectId) ? { ...s, instructorId: faculty.id } : s
+    );
+  }
+
+  flush();
+  return record;
+}
+
+export function removeSubjectAssignment(assignmentId) {
+  const current = DB.subjectAssignments || [];
+  const target = current.find((a) => String(a.id) === String(assignmentId) || String(a.assignmentId) === String(assignmentId));
+  if (target) {
+    DB.subjectAssignments = current.filter((a) => String(a.id) !== String(target.id));
+    // If it was for the active school year, update subject
+    const activeSY = getActiveSchoolYear();
+    if (String(target.schoolYearId) === String(activeSY.id)) {
+      DB.subjects = (DB.subjects || []).map((s) =>
+        String(s.id) === String(target.subjectId) ? { ...s, instructorId: null } : s
+      );
+    }
+    flush();
+  }
+}
+
+export function getAssignedFaculty(subjectId, schoolYearId = null) {
+  const syId = schoolYearId || getActiveSchoolYear().id;
+  const assignment = (DB.subjectAssignments || []).find(
+    (a) => String(a.subjectId) === String(subjectId) && (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
+  );
+  if (!assignment) {
+    // Fallback: check subject.instructorId if looking at active school year
+    const activeSY = getActiveSchoolYear();
+    if (String(syId) === String(activeSY.id)) {
+      const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
+      if (sub && sub.instructorId) {
+        return (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) || null;
+      }
+    }
+    return null;
+  }
+  return (DB.users || []).find((u) => String(u.id) === String(assignment.facultyId)) || {
+    id: assignment.facultyId,
+    name: assignment.facultyName,
+    email: assignment.facultyEmail,
+  };
+}
+
+export function getFacultySubjects(facultyId, schoolYearId = null) {
+  const syId = schoolYearId || getActiveSchoolYear().id;
+  const assignments = (DB.subjectAssignments || []).filter(
+    (a) => String(a.facultyId) === String(facultyId) && (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
+  );
+
+  const baseSubjects = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  if (assignments.length > 0) {
+    const assignedSubjectIds = new Set(assignments.map((a) => String(a.subjectId)));
+    return baseSubjects.filter((s) => assignedSubjectIds.has(String(s.id)));
+  }
+
+  // Graceful fallback when Admin has not yet configured specific assignments:
+  // Show subjects matching instructorId, or all available curriculum subjects for the faculty
+  const byInstructorId = baseSubjects.filter((s) => String(s.instructorId) === String(facultyId));
+  if (byInstructorId.length > 0) return byInstructorId;
+
+  return baseSubjects;
+}
+

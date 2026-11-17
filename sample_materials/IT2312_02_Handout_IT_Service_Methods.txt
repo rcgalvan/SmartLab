@@ -1,0 +1,51 @@
+IT2312 - 02 Handout 1
+STI College - Information Technology
+Course: IT Service Management (IT2312 / IT Elective)
+
+IT Service Methods
+
+The Virtual Value Chain (Johnston, Shulver, Slack, & Clark, 2021)
+Business organizations now compete in two worlds: the marketplace, the physical world for people and things, and the marketspace, a virtual world of information.
+
+Both can be maximized by IT service providers simultaneously, just like how PLDT has a physical location where users go for installation requests, bill payments, and plan upgrades and a website where users can request the same services. The significance of a marketspace allows providers to collect useful information that is difficult to get onsite, such as a survey, to improve service delivery processes and create customer value.
+
+Virtual Value Chain
+Creating value has been described as stages linked together to form a value chain. There is a traditional physical value chain and a virtual value chain. A physical value chain includes acquiring raw materials, operations, delivery, sales and marketing, and service. In contrast, a virtual value chain comprises the digital and virtual realms of information to create value.
+
+The objectives of the virtual value chain include:
+• Creating direct, cost-effective interactions between value chain members and users.
+• Giving end-users with specific value services advantages such as performance looks, aesthetics, security, and reliability.
+• Ensuring that the value is created and delivered continuously.
+
+There are five (5) components of the virtual value chain (Gather, Organize, Select, Synthesize, Distribute) that need to be applied to each stage to create a virtual value:
+
+Stage 1: New Processes
+It involves envisioning physical operations more effectively with information such as PLDT employing "paperless billing" to their customers and moving the process from a manual paper-based filing system to a central computerized database. It is an essential step to utilize the benefits of the marketspace fully.
+
+Stage 2: New Knowledge
+In this stage, digital and virtual alternatives substitute for physical information. PLDT would gather much more information using their website than their physical locations as they can easily market and link their websites to social media posts. It would help IT services gather and organize information at a larger and faster rate.
+
+Stage 3: New Services
+This stage analyzes new information to discover new service needs and methods to deliver value. For PLDT, they started a Home Rewards program wherein customers earn crystal that they could use to exchange for exciting treats, bill rebates, and discounts. PLDT saw how customers would rather pay online than onsite and took this opportunity to create a system that would keep customers visiting and paying directly on their website.
+
+Stage 4: New Relationships
+In this last stage, opportunities for collaboration with customers to create values are explored. PLDT could assign brand ambassadors to promote their new promo and deals or create testimonials about their experience with the organization. This stage opens possibilities for better and prolonged loyalty of the customers.
+
+Limits in the Use of Information:
+• Invasion of Privacy: With technology as an enabler for easier data gathering, it can still be misused by third parties with malicious motives. Massive data storage capabilities in a cloud put the users' personal information at risk of being searched and exposed.
+• Data Security: An organization is responsible for taking the best care and having the best intention for their user's information. It could prevent possible lawsuits and federal charges that might arise.
+• Reliability: There are instances that information from users cannot be fully trusted as some do surveys and randomly click on any option available without any thought.
+• Fairness: The users must always know where their information will go after every website cookie they accept or every filled-up form they submit.
+
+ITSM Processes (ClydeBank, 2022)
+IT Service Management (ITSM) has five (5) stages based on the ITIL framework:
+1. Service Strategy: Defines services to be offered, strategic planning, identifying risks. Sub-units: Strategy Management, Service Portfolio Management, Demand Management, Business Relationship Management.
+2. Service Design: Proposed IT solution fitting objectives. Sub-units: Service Level Management, Risk Management, Capacity Management, Availability Management, Compliance Management, Supplier Management.
+3. Service Transition: Implementing proposed services, minimizing disruption. Sub-units: Change Management, Release & Deployment Management, Service & Validation Testing, Service Assets & Configuration Management, Knowledge Management.
+4. Service Operation: Day-to-day delivery of organization services. Sub-units: Event Management, Incident Management, Request Fulfillment, Access Management, Problem Management, IT Operations Control.
+5. Continual Service Improvement (CSI): Feedback loop evaluating and improving processes. Aspects: Service Review, Process Evaluation, Definition of CSI Initiatives.
+
+References:
+Bordoloi, S. & Fitzsimmons, J. (2022). Service management: Operations, strategy, information technology. McGraw Hill.
+ClydeBank Technology. (2022). ITSM: The simplified beginner's guide to IT service management. ClydeBank Media LLC.
+ManageEngine (2023). What is ITSM? [Web Article]. Retrieved from ManageEngine.

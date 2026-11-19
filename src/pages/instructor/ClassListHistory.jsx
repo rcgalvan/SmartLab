@@ -1,13 +1,40 @@
-import { useState } from "react";
-import { DB } from "../../dataLayer";
+import { useState, useEffect } from "react";
+import {
+  DB,
+  getSchoolYears,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
+} from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
-export default function ClassListHistory({ user, setPage, sidebar }) {
+export default function ClassListHistory({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+
+  const schoolYears = getSchoolYears();
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  );
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
 
   const handleNav = (target) => {
     if (setPage) {
@@ -21,8 +48,14 @@ export default function ClassListHistory({ user, setPage, sidebar }) {
 
   const isStaffAdmin = user?.role === "admin" || user?.role === "super_admin";
   const allImports = (DB.classListImports || []).filter((imp) => {
-    if (isStaffAdmin) return true;
-    return String(imp.instructorId) === String(user?.id || user?.uid);
+    if (!isStaffAdmin && String(imp.instructorId) !== String(user?.id || user?.uid)) {
+      return false;
+    }
+    // Filter by academic year
+    if (imp.academicYear && currentSY?.schoolYearName) {
+      return imp.academicYear === currentSY.schoolYearName || String(imp.schoolYearId) === String(currentSY.id);
+    }
+    return true;
   });
 
   const filtered = allImports.filter((imp) => {
@@ -47,15 +80,22 @@ export default function ClassListHistory({ user, setPage, sidebar }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
               <h1>Class List Import History 📜</h1>
-              <p>Audit trail of all student roster imports, account generation batches, and subject enrollments.</p>
+              <p>Audit trail of all student roster imports, account generation batches, and subject enrollments for <strong>{currentSY.schoolYearName}</strong>.</p>
             </div>
-            <button
-              className="btn btn-primary"
-              onClick={() => handleNav("import-classlist")}
-              style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999 }}
-            >
-              + Import New Class List
-            </button>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SchoolYearFilter
+                selectedYearId={selectedSyId}
+                onChange={handleSchoolYearChange}
+                showManageButton={false}
+              />
+              <button
+                className="btn btn-primary"
+                onClick={() => handleNav("import-classlist")}
+                style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999 }}
+              >
+                + Import New Class List
+              </button>
+            </div>
           </div>
         </div>
 

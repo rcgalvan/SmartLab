@@ -4,6 +4,8 @@ import {
   flush,
   getActiveSchoolYear,
   getSchoolYears,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
   getFacultySubjects,
   subscribeDB,
 } from "../../dataLayer";
@@ -18,10 +20,10 @@ import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
-export default function InstructorSubjects({ user, setPage, sidebar, selectedSchoolYear }) {
+export default function InstructorSubjects({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
   const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getActiveSchoolYear().id
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
   );
   const [msg, setMsg] = useState("");
   const [copiedId, setCopiedId] = useState(null);
@@ -39,9 +41,21 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
   const [parsedSyllabusData, setParsedSyllabusData] = useState(null);
   const [auditMap, setAuditMap] = useState({});
 
-  const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || selectedSchoolYear || getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+    forceUpdate((n) => n + 1);
+  };
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -188,10 +202,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
 
           <SchoolYearFilter
             selectedYearId={selectedSyId}
-            onChange={(sy) => {
-              setSelectedSyId(sy.id);
-              forceUpdate((n) => n + 1);
-            }}
+            onChange={handleSchoolYearChange}
             showManageButton={false}
           />
         </div>

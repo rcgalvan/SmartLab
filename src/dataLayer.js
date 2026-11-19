@@ -1903,6 +1903,36 @@ export function getActiveSchoolYear() {
   return { id: "sy_2026_2027", schoolYearId: "sy_2026_2027", schoolYearName: "2026–2027", isActive: true };
 }
 
+let _inMemorySelectedSyId = null;
+
+export function getSelectedSchoolYear() {
+  const list = getSchoolYears();
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.sessionStorage.getItem("smartlab_selected_sy_id");
+      if (stored) {
+        const found = list.find((sy) => String(sy.id) === String(stored) || sy.schoolYearName === stored);
+        if (found) return found;
+      }
+    } catch (e) {}
+  }
+  if (_inMemorySelectedSyId) {
+    const found = list.find((sy) => String(sy.id) === String(_inMemorySelectedSyId) || sy.schoolYearName === _inMemorySelectedSyId);
+    if (found) return found;
+  }
+  return getActiveSchoolYear();
+}
+
+export function setSelectedSchoolYear(schoolYearId) {
+  if (!schoolYearId) return;
+  _inMemorySelectedSyId = String(schoolYearId);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem("smartlab_selected_sy_id", String(schoolYearId));
+    } catch (e) {}
+  }
+}
+
 export function getSchoolYears() {
   const list = DB.schoolYears || [];
   if (list.length === 0) {
@@ -2076,22 +2106,164 @@ export function getAssignedFaculty(subjectId, schoolYearId = null) {
 }
 
 export function getFacultySubjects(facultyId, schoolYearId = null) {
-  const syId = schoolYearId || getActiveSchoolYear().id;
+  if (!facultyId) return [];
+
+  const allSY = getSchoolYears();
+  const syObj =
+    allSY.find((y) => String(y.id) === String(schoolYearId) || y.schoolYearName === schoolYearId) ||
+    getActiveSchoolYear();
+  const syId = syObj.id;
+
+  const facultyUser = (DB.users || []).find(
+    (u) => String(u.id) === String(facultyId) || String(u.uid) === String(facultyId)
+  );
+
   const assignments = (DB.subjectAssignments || []).filter(
-    (a) => String(a.facultyId) === String(facultyId) && (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
+    (a) =>
+      (String(a.facultyId) === String(facultyId) || (facultyUser?.email && a.facultyEmail === facultyUser.email)) &&
+      (String(a.schoolYearId) === String(syId) || a.schoolYearName === syObj.schoolYearName)
   );
 
   const baseSubjects = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  let matchedSubjects = [];
+
   if (assignments.length > 0) {
     const assignedSubjectIds = new Set(assignments.map((a) => String(a.subjectId)));
-    return baseSubjects.filter((s) => assignedSubjectIds.has(String(s.id)));
+    const assignedSubjectCodes = new Set(
+      assignments.map((a) => String(a.subjectCode || "").trim().toUpperCase()).filter(Boolean)
+    );
+
+    // 1. Primary match: subjects matching the assigned subjectId
+    const idMatches = baseSubjects.filter((s) => assignedSubjectIds.has(String(s.id)));
+    const matchedSubjectIds = new Set(idMatches.map((s) => String(s.id)));
+    const matchedSubjectCodes = new Set(
+      idMatches.map((s) => (s.courseCode || s.code || "").trim().toUpperCase()).filter(Boolean)
+    );
+
+    // 2. Secondary match: for assignments where no subject matched by ID, match by code (avoiding duplicates)
+    const codeMatches = baseSubjects.filter(
+      (s) =>
+        !matchedSubjectIds.has(String(s.id)) &&
+        ((s.code &&
+          assignedSubjectCodes.has(String(s.code).trim().toUpperCase()) &&
+          !matchedSubjectCodes.has(String(s.code).trim().toUpperCase())) ||
+          (s.courseCode &&
+            assignedSubjectCodes.has(String(s.courseCode).trim().toUpperCase()) &&
+            !matchedSubjectCodes.has(String(s.courseCode).trim().toUpperCase())))
+    );
+
+    matchedSubjects = [...idMatches, ...codeMatches];
+
+    // 3. If an assignment still has no corresponding subject record, reconstruct it from assignment data
+    assignments.forEach((a) => {
+      const aCode = String(a.subjectCode || "").trim().toUpperCase();
+      const found = matchedSubjects.find(
+        (s) =>
+          String(s.id) === String(a.subjectId) ||
+          (aCode && (String(s.code).trim().toUpperCase() === aCode || String(s.courseCode).trim().toUpperCase() === aCode))
+      );
+      if (!found) {
+        matchedSubjects.push({
+          id: a.subjectId || `sub_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+          code: a.subjectCode,
+          courseCode: a.subjectCode,
+          name: a.subjectName || a.subjectCode,
+          description: "",
+          credit: "3 Units",
+          units: "3 Units",
+          instructorId: facultyId,
+          instructorName: a.facultyName || facultyUser?.name,
+          semester: a.semester || "1st Semester",
+          schoolYearId: syId,
+          schoolYear: syObj.schoolYearName,
+        });
+      }
+    });
+  } else {
+    // When the subject assignment system is in use, only show subjects assigned for this specific school year
+    const systemHasAssignments = (DB.subjectAssignments || []).length > 0;
+    if (systemHasAssignments) {
+      matchedSubjects = [];
+    } else if (syObj.isActive) {
+      // Fallback only if no assignments exist system-wide: check direct instructorId for active school year only
+      matchedSubjects = baseSubjects.filter((s) => String(s.instructorId) === String(facultyId));
+    } else {
+      matchedSubjects = [];
+    }
   }
 
-  // Graceful fallback when Admin has not yet configured specific assignments:
-  // Show subjects matching instructorId, or all available curriculum subjects for the faculty
-  const byInstructorId = baseSubjects.filter((s) => String(s.instructorId) === String(facultyId));
-  if (byInstructorId.length > 0) return byInstructorId;
+  // Deduplicate matched subjects by normalized code/id
+  const seen = new Set();
+  const uniqueSubjects = [];
+  matchedSubjects.forEach((s) => {
+    const key = (s.code || s.courseCode || String(s.id)).trim().toUpperCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueSubjects.push(s);
+    }
+  });
 
-  return baseSubjects;
+  // Enrich each subject record with complete, uniform metadata across all instructor modules
+  return uniqueSubjects.map((s) => {
+    const cs = CENTRAL_SUBJECTS.find(
+      (c) => String(c.id) === String(s.id) || c.code === s.code || c.courseCode === s.code
+    );
+    const confirmed = s.confirmedSyllabus || getConfirmedSyllabusByCode(s.courseCode || s.code);
+    const relatedAssignment = assignments.find(
+      (a) => String(a.subjectId) === String(s.id) || a.subjectCode === s.code
+    );
+
+    const code = s.code || s.courseCode || cs?.code || "—";
+    const courseCode = s.courseCode || s.code || cs?.courseCode || "—";
+    const name = s.name || s.subjectName || confirmed?.course?.title || cs?.name || code;
+    const desc =
+      s.description ||
+      confirmed?.course?.description ||
+      cs?.description ||
+      "Structured laboratory coursework and syllabus-aligned activities.";
+    const instructorName =
+      facultyUser?.name ||
+      facultyUser?.fullName ||
+      relatedAssignment?.facultyName ||
+      s.instructorName ||
+      "Assigned Faculty";
+    const units = s.units || s.credit || confirmed?.course?.units || cs?.credit || "3 Units";
+    const sem = s.semester || relatedAssignment?.semester || "1st Semester";
+
+    return {
+      ...s,
+      id: String(s.id),
+      code,
+      courseCode,
+      subjectCode: code,
+      name,
+      subjectName: name,
+      title: name,
+      description: desc,
+      subjectDescription: desc,
+      assignedInstructor: instructorName,
+      instructorId: String(facultyId),
+      instructorName,
+      academicYear: syObj.schoolYearName || "2026–2027",
+      schoolYear: syObj.schoolYearName || "2026–2027",
+      schoolYearId: syId,
+      schoolYearName: syObj.schoolYearName || "2026–2027",
+      semester: sem,
+      credit: units,
+      units,
+      prerequisite: s.prerequisite || confirmed?.course?.prerequisite || cs?.prerequisite || "None",
+      confirmedSyllabus: confirmed || null,
+      learningOutcomes:
+        s.learningOutcomes && s.learningOutcomes.length
+          ? s.learningOutcomes
+          : cs?.learningOutcomes || [],
+      learningObjectives:
+        s.learningObjectives && s.learningObjectives.length
+          ? s.learningObjectives
+          : cs?.learningObjectives || [],
+      status: s.status || "active",
+      accessCode: s.accessCode || "—",
+    };
+  });
 }
 

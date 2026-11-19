@@ -1,18 +1,46 @@
-import { useState } from "react";
-import { DB, getActiveSchoolYear, getFacultySubjects } from "../../dataLayer";
+import { useState, useEffect } from "react";
+import {
+  DB,
+  getSchoolYears,
+  getActiveSchoolYear,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
+  getFacultySubjects,
+} from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
-export default function InstructorStudents({ user, setPage, sidebar }) {
+export default function InstructorStudents({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
   const [filterSection, setFilterSection] = useState("");
 
-  const activeSY = getActiveSchoolYear();
-  const mySubjects = getFacultySubjects(user.id, activeSY.id);
+  const schoolYears = getSchoolYears();
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  );
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
+
+  const mySubjects = getFacultySubjects(user.id, currentSY.id);
   const mySubjectIds = new Set(mySubjects.map((s) => String(s.id)));
 
   const handleNav = (target) => {
@@ -74,15 +102,22 @@ export default function InstructorStudents({ user, setPage, sidebar }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
               <h1>My Students 👥</h1>
-              <p>Roster of students enrolled in your assigned subjects across sections.</p>
+              <p>Roster of students enrolled in your assigned subjects for <strong>{currentSY.schoolYearName}</strong>.</p>
             </div>
-            <button
-              className="btn btn-primary"
-              onClick={() => handleNav("import-classlist")}
-              style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999 }}
-            >
-              + Import Class List
-            </button>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SchoolYearFilter
+                selectedYearId={selectedSyId}
+                onChange={handleSchoolYearChange}
+                showManageButton={false}
+              />
+              <button
+                className="btn btn-primary"
+                onClick={() => handleNav("import-classlist")}
+                style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999 }}
+              >
+                + Import Class List
+              </button>
+            </div>
           </div>
         </div>
 

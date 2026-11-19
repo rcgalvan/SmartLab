@@ -10,14 +10,45 @@ import {
   orderBy,
   onSnapshot,
 } from "firebase/firestore";
-import { COURSES_DATA, getCourseByCode } from "../constants/courseSyllabusData";
-import { getConfirmedSyllabusByCode } from "../constants/preparsedSyllabi";
-import { DB } from "../dataLayer";
+import { COURSES_DATA, getCourseByCode } from "../constants/courseSyllabusData.js";
+import { getConfirmedSyllabusByCode } from "../constants/preparsedSyllabi.js";
+import { DB, getFacultySubjects } from "../dataLayer.js";
 
 /**
- * Fetches all courses, merging canonical COURSES_DATA, DB.subjects (uploaded/custom syllabi), and Firestore.
+ * Fetches all courses.
+ * When instructorId is provided, returns ONLY that instructor's assigned subjects
+ * for the specified school year from the database as the single source of truth.
  */
-export async function fetchCourses() {
+export async function fetchCourses(instructorId = null, schoolYearId = null) {
+  // Single source of truth for faculty/instructor courses
+  if (instructorId) {
+    const assignedSubjects = getFacultySubjects(instructorId, schoolYearId);
+    return assignedSubjects.map((s) => ({
+      id: s.id,
+      code: s.code || s.courseCode,
+      courseCode: s.courseCode || s.code,
+      title: s.name || s.title || s.code,
+      name: s.name || s.title || s.code,
+      units: s.units || s.credit || "3 Units",
+      credit: s.credit || s.units || "3 Units",
+      prerequisite: s.prerequisite || "None",
+      description: s.description || "",
+      assignedInstructor: s.assignedInstructor || s.instructorName || "Assigned Faculty",
+      instructorId: s.instructorId || instructorId,
+      instructorName: s.instructorName || s.assignedInstructor || "Assigned Faculty",
+      academicYear: s.academicYear || s.schoolYear || s.schoolYearName || "2026–2027",
+      schoolYear: s.schoolYear || s.academicYear || "2026–2027",
+      schoolYearId: s.schoolYearId,
+      schoolYearName: s.schoolYearName || s.academicYear || "2026–2027",
+      semester: s.semester || "1st Semester",
+      confirmedSyllabus: s.confirmedSyllabus || null,
+      learningOutcomes: s.learningOutcomes || [],
+      learningObjectives: s.learningObjectives || [],
+      accessCode: s.accessCode || "—",
+      status: s.status || "active",
+    }));
+  }
+
   const coursesMap = new Map();
 
   // 1. Foundational COURSES_DATA

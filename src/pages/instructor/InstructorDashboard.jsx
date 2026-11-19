@@ -3,6 +3,8 @@ import {
   DB,
   getSchoolYears,
   getActiveSchoolYear,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
   getFacultySubjects,
   subscribeDB,
 } from "../../dataLayer";
@@ -23,17 +25,22 @@ import { ROUTES } from "../../routes/routeConfig";
 export default function InstructorDashboard({ user, page = "dashboard", setPage }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
+  const [selectedSyId, setSelectedSyId] = useState(() => getSelectedSchoolYear().id);
 
-  const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || getSelectedSchoolYear();
 
   useEffect(() => {
     return subscribeDB(() => {
       forceUpdate((n) => n + 1);
     });
   }, []);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    forceUpdate((n) => n + 1);
+  };
 
   const handleNav = (target) => {
     if (setPage) {
@@ -93,19 +100,19 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
   ];
 
   if (page === "subjects")
-    return <InstructorSubjects user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+    return <InstructorSubjects user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "students")
-    return <InstructorStudents user={user} setPage={handleNav} sidebar={sidebarItems} />;
+    return <InstructorStudents user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "import-classlist")
-    return <ImportClassList user={user} setPage={handleNav} sidebar={sidebarItems} />;
+    return <ImportClassList user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "import-history")
-    return <ClassListHistory user={user} setPage={handleNav} sidebar={sidebarItems} />;
+    return <ClassListHistory user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "topics")
-    return <InstructorTopics user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+    return <InstructorTopics user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "manuals" || (page && page.startsWith("manual:")))
-    return <InstructorManuals user={user} page={page} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+    return <InstructorManuals user={user} page={page} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page === "submissions")
-    return <InstructorSubmissions user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+    return <InstructorSubmissions user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page && page.startsWith("generate:"))
     return <GenerateQuestions user={user} topicId={Number(page.split(":")[1])} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
   if (page && page.startsWith("view_sub:"))
@@ -136,10 +143,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
             </button>
             <SchoolYearFilter
               selectedYearId={selectedSyId}
-              onChange={(sy) => {
-                setSelectedSyId(sy.id);
-                forceUpdate((n) => n + 1);
-              }}
+              onChange={handleSchoolYearChange}
               showManageButton={false}
             />
           </div>

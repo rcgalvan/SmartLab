@@ -6,7 +6,7 @@ import { ROUTES, getHomeRouteForRole } from "./routeConfig";
 import RoleBasedRoute from "./RoleBasedRoute";
 import ProtectedRoute from "./ProtectedRoute";
 import Spinner from "../components/common/Spinner";
-import { logoutSession, subscribeDB } from "../dataLayer";
+import { logoutSession, subscribeDB, getSelectedSchoolYear } from "../dataLayer";
 
 // Landing page
 import LandingPage from "../pages/LandingPage";
@@ -322,49 +322,49 @@ export default function AppRoutes() {
   if (pathname === ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <ImportClassList user={user} setPage={handleSetPage} />
+        <ImportClassList user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.IMPORT_HISTORY) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <ClassListHistory user={user} setPage={handleSetPage} />
+        <ClassListHistory user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.STUDENTS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorStudents user={user} setPage={handleSetPage} />
+        <InstructorStudents user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.SUBJECTS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorSubjects user={user} setPage={handleSetPage} />
+        <InstructorSubjects user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.TOPICS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorTopics user={user} setPage={handleSetPage} />
+        <InstructorTopics user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.MANUALS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorManuals user={user} page="manuals" setPage={handleSetPage} />
+        <InstructorManuals user={user} page="manuals" setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.SUBMISSIONS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorSubmissions user={user} setPage={handleSetPage} />
+        <InstructorSubmissions user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
       </RoleBasedRoute>
     );
   }

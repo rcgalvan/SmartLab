@@ -17,6 +17,8 @@ import BackButton from "./common/BackButton";
 import { useRouter } from "../hooks/useRouter";
 import { ROUTES } from "../routes/routeConfig";
 import InstructorManualEditor from "./manual/InstructorManualEditor";
+import SchoolYearFilter from "./common/SchoolYearFilter";
+import { getSchoolYears, getSelectedSchoolYear, setSelectedSchoolYear, DB } from "../dataLayer";
 
 /* ── colour palette icons for courses without a cover ── */
 const COVER_PALETTES = [
@@ -353,9 +355,38 @@ function ProgressRing({ pct = 0, size = 26, stroke = 3 }) {
 /* ================================================================ */
 /* ==================  MAIN COMPONENT  ============================ */
 /* ================================================================ */
-export default function InstructorManuals({ user, page, setPage, sidebar }) {
+export default function InstructorManuals({
+  user,
+  page,
+  setPage,
+  sidebar,
+  selectedSchoolYear,
+  onSchoolYearChange,
+}) {
   const router = useRouter();
   useEffect(() => { injectStyle(); }, []);
+
+  /* ── School Year Synchronization ── */
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  );
+  const schoolYears = getSchoolYears();
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
 
   /* ── state ── */
   const [courses, setCourses] = useState([]);
@@ -375,15 +406,33 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
 
   const [courseTab, setCourseTab] = useState("enrolled"); // "enrolled" | "completed"
 
-  /* ── load courses ── */
+  /* ── load courses: single source of truth for instructor ── */
   useEffect(() => {
+    let active = true;
     (async () => {
       setLoading(true);
-      const list = await fetchCourses();
-      setCourses(list);
-      setLoading(false);
+      const instructorId = user?.role === "instructor" ? (user.id || user.uid) : null;
+      const list = await fetchCourses(instructorId, currentSY.id);
+      if (active) {
+        setCourses(list);
+        setLoading(false);
+      }
     })();
-  }, []);
+    return () => { active = false; };
+  }, [user?.id, user?.uid, user?.role, currentSY.id]);
+
+  /* ── access guard: ensure instructor only opens assigned courses ── */
+  useEffect(() => {
+    if (detailCourseCode && courses.length > 0) {
+      const isAssigned = courses.some(
+        (c) => c.code === detailCourseCode || c.courseCode === detailCourseCode || c.id === detailCourseCode
+      );
+      if (!isAssigned) {
+        setDetailCourseCode(null);
+        setErrorMsg(`Access restricted: ${detailCourseCode} is not assigned to you for ${currentSY.schoolYearName}.`);
+      }
+    }
+  }, [detailCourseCode, courses, currentSY.schoolYearName]);
 
   /* ── load week blocks when course changes ── */
   useEffect(() => {
@@ -397,17 +446,35 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
     })();
   }, [detailCourseCode]);
 
-  /* ── derived ── */
-  const activeCourse = courses.find(c => c.code === detailCourseCode) || getCourseByCode(detailCourseCode);
+  /* ── derived active course ── */
+  const activeCourse =
+    courses.find((c) => c.code === detailCourseCode || c.courseCode === detailCourseCode || c.id === detailCourseCode) ||
+    getCourseByCode(detailCourseCode);
 
-  /* compute per-course progress */
-  const courseProgress = useMemo(() => {
+  /* compute per-course progress from DB.manuals and syllabus blocks */
+  const courseProgressMap = useMemo(() => {
     const map = {};
-    // We'll compute lazily per-course as weekBlocks are only loaded for the selected course.
-    // For the grid, use a simple placeholder: we'll need to fetch status for each course.
-    // For now we'll show "0% Start" and update for the selected course.
+    courses.forEach((c) => {
+      const code = c.code;
+      const confirmed = c.confirmedSyllabus || getCourseByCode(code);
+      const totalBlocks = (confirmed?.weekBlocks || []).filter(
+        (b) => b.type !== "exam" && !String(b.weeksLabel || b.weekLabel || "").toLowerCase().includes("exam")
+      ).length;
+
+      const genCount = (DB.manuals || []).filter(
+        (m) =>
+          ((m.courseCode && m.courseCode.toUpperCase() === code.toUpperCase()) ||
+           (m.subjectCode && m.subjectCode.toUpperCase() === code.toUpperCase()) ||
+           (m.subject && m.subject.toUpperCase().includes(code.toUpperCase()))) &&
+          (m.status === "draft" || m.status === "published")
+      ).length;
+
+      const effectiveGen = totalBlocks > 0 ? Math.min(genCount, totalBlocks) : genCount;
+      const pct = totalBlocks > 0 ? Math.round((effectiveGen / totalBlocks) * 100) : 0;
+      map[code] = { pct, generated: effectiveGen, total: totalBlocks };
+    });
     return map;
-  }, []);
+  }, [courses, DB.manuals]);
 
   /* progress for detail course */
   const detailCourseProgress = useMemo(() => {
@@ -418,11 +485,11 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
     return { pct, generated, total };
   }, [weekBlocks]);
 
-  /* split courses into enrolled / completed (completed = need all blocks generated) */
-  /* Since we can't cheaply check all courses, we treat the selected one's status accurately
-     and show all as "enrolled" for now, moving to completed when user generates 100% */
+  /* split courses into enrolled / completed */
   const enrolledCourses = courses;
-  const completedCourses = []; // placeholder
+  const completedCourses = courses.filter(
+    (c) => (courseProgressMap[c.code]?.pct ?? 0) === 100 && (courseProgressMap[c.code]?.total ?? 0) > 0
+  );
 
   const visibleCourses = courseTab === "enrolled" ? enrolledCourses : completedCourses;
 
@@ -596,20 +663,32 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
       )}
 
       <main className="main fade-in" style={{ paddingBottom: 60, fontFamily: "var(--sl-font, 'Poppins', sans-serif)" }}>
-        {/* Back to Dashboard */}
-        {!detailCourseCode && !activeManual && (
-          <BackButton
-            label="Back to Dashboard"
-            fallback={ROUTES.INSTRUCTOR.DASHBOARD}
-            onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)}
-          />
-        )}
+        {/* Header with Title and School Year Filter */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
+          <div>
+            {!detailCourseCode && !activeManual && (
+              <BackButton
+                label="Back to Dashboard"
+                fallback={ROUTES.INSTRUCTOR.DASHBOARD}
+                onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)}
+              />
+            )}
+            <h1 className="sl-page-heading" style={{ margin: "6px 0 4px 0" }}>📑 Lab Manuals</h1>
+            <p className="sl-page-sub" style={{ margin: 0 }}>
+              Structured weekly lab manuals for your assigned courses in <strong>{currentSY.schoolYearName}</strong>. Select a course, then author or generate block-by-block.
+            </p>
+          </div>
 
-        {/* ── Page Title ── */}
-        <h1 className="sl-page-heading">📑 Lab Manuals</h1>
-        <p className="sl-page-sub">
-          Every syllabus course has its own weekly lab manuals. Select a course, then generate block-by-block.
-        </p>
+          {!detailCourseCode && !activeManual && (
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SchoolYearFilter
+                selectedYearId={selectedSyId}
+                onChange={handleSchoolYearChange}
+                showManageButton={false}
+              />
+            </div>
+          )}
+        </div>
 
         {/* ── Notifications ── */}
         {saveStatus && <div className="alert al-info mb16 fac gap8"><span>✅</span><span>{saveStatus}</span></div>}
@@ -634,6 +713,17 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
               <div className="sl-detail-info">
                 <div className="sl-detail-code">{activeCourse.code}</div>
                 <h2 className="sl-detail-title">{activeCourse.title}</h2>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4, marginBottom: 6 }}>
+                  <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>🗓️ {activeCourse.academicYear || currentSY.schoolYearName}</span>
+                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>📌 {activeCourse.semester || "1st Semester"}</span>
+                  <span className="badge b-green" style={{ fontSize: "0.72rem" }}>👤 {activeCourse.assignedInstructor || activeCourse.instructorName || user?.name}</span>
+                  <span className="badge b-sky" style={{ fontSize: "0.72rem" }}>📄 {activeCourse.units || activeCourse.credit || "3 Units"}</span>
+                </div>
+                {activeCourse.description && (
+                  <p style={{ margin: "4px 0 6px 0", fontSize: "0.85rem", color: "var(--sl-text-muted)", maxWidth: 700 }}>
+                    {activeCourse.description}
+                  </p>
+                )}
                 <div className="sl-detail-sub">
                   {detailCourseProgress.generated} of {detailCourseProgress.total} weekly manuals generated
                 </div>
@@ -745,52 +835,114 @@ export default function InstructorManuals({ user, page, setPage, sidebar }) {
               </button>
             </div>
 
-            {/* ── Course Cards Grid ── */}
-            <div className="sl-cards-grid">
-              {visibleCourses.map((c, idx) => {
-                const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
-                return (
-                  <div
-                    key={c.code}
-                    className="sl-course-card"
-                    onClick={() => setDetailCourseCode(c.code)}
-                  >
-                    {/* Cover */}
-                    <div className="sl-course-cover" style={{ background: c.coverUrl ? undefined : palette.bg }}>
-                      {c.coverUrl ? (
-                        <img src={c.coverUrl} alt={c.code} />
-                      ) : (
-                        <div className="sl-course-cover-placeholder">{palette.icon}</div>
-                      )}
-                      <span className="sl-cover-code">{c.code}</span>
-                    </div>
+            {loading ? (
+              <div style={{ textAlign: "center", padding: 48, color: "var(--sl-text-muted)" }}>
+                Loading assigned courses...
+              </div>
+            ) : visibleCourses.length === 0 ? (
+              <div className="card" style={{ padding: "48px 24px", textAlign: "center", borderRadius: 16 }}>
+                <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
+                <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
+                  {courseTab === "completed"
+                    ? "No Completed Courses Yet"
+                    : `No Assigned Subjects for ${currentSY.schoolYearName}`}
+                </h3>
+                <p style={{ color: "#64748b", maxWidth: 500, margin: "0 auto" }}>
+                  {courseTab === "completed"
+                    ? "Generate all weekly manuals for an assigned course to mark it as completed."
+                    : `You do not have any subjects assigned for ${currentSY.schoolYearName}. Select another academic year above or consult your administrator.`}
+                </p>
+              </div>
+            ) : (
+              /* ── Course Cards Grid ── */
+              <div className="sl-cards-grid">
+                {visibleCourses.map((c, idx) => {
+                  const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
+                  const prog = courseProgressMap[c.code] || { pct: 0, generated: 0, total: 0 };
+                  return (
+                    <div
+                      key={c.code}
+                      className="sl-course-card"
+                      onClick={() => setDetailCourseCode(c.code)}
+                    >
+                      {/* Cover */}
+                      <div className="sl-course-cover" style={{ background: c.coverUrl ? undefined : palette.bg }}>
+                        {c.coverUrl ? (
+                          <img src={c.coverUrl} alt={c.code} />
+                        ) : (
+                          <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                        )}
+                        <span className="sl-cover-code">{c.code}</span>
+                      </div>
 
-                    {/* Body */}
-                    <div className="sl-course-body">
-                      <h3 className="sl-course-title">{c.title}</h3>
+                      {/* Body */}
+                      <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                          <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            🗓️ {c.academicYear || currentSY.schoolYearName}
+                          </span>
+                          <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            📌 {c.semester || "1st Semester"}
+                          </span>
+                          <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            📄 {c.units || c.credit || "3 Units"}
+                          </span>
+                        </div>
 
-                      {/* Progress Pill Button */}
-                      <div className="sl-progress-btn">
-                        <ProgressRing pct={0} />
-                        <span className="sl-progress-label">0% Start</span>
-                        <span className="sl-play-icon">▶</span>
+                        <h3 className="sl-course-title" style={{ fontSize: "1.05rem", fontWeight: 700, margin: "0 0 6px 0", color: "var(--sl-text)" }}>
+                          {c.title}
+                        </h3>
+
+                        {c.description && (
+                          <p style={{
+                            fontSize: "0.78rem",
+                            color: "var(--sl-text-muted)",
+                            margin: "0 0 12px 0",
+                            lineHeight: 1.45,
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}>
+                            {c.description}
+                          </p>
+                        )}
+
+                        {/* Progress Pill Button */}
+                        <div className="sl-progress-btn" style={{ marginTop: "auto" }}>
+                          <ProgressRing pct={prog.pct} />
+                          <span className="sl-progress-label">
+                            {prog.pct === 100 ? "100% Complete" : prog.pct > 0 ? `${prog.pct}% In Progress` : "0% Start"}
+                          </span>
+                          <span className="sl-play-icon">▶</span>
+                        </div>
+                      </div>
+
+                      {/* Footer */}
+                      <div className="sl-card-footer" style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "10px 16px",
+                        borderTop: "1px solid var(--sl-border)",
+                        background: "#fafbfc",
+                        fontSize: "0.78rem"
+                      }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", maxWidth: "60%" }}>
+                          <span style={{ fontSize: "0.95rem" }}>👤</span>
+                          <span style={{ color: "var(--sl-text)", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={c.assignedInstructor || c.instructorName || user?.name}>
+                            {c.assignedInstructor || c.instructorName || user?.name || "Assigned Faculty"}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--sl-blue)", whiteSpace: "nowrap" }}>
+                          {prog.generated} of {prog.total} Manuals
+                        </span>
                       </div>
                     </div>
-
-                    {/* Footer */}
-                    <div className="sl-card-footer">
-                      <div className="sl-avatar-sm" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                          <circle cx="12" cy="7" r="4" />
-                        </svg>
-                      </div>
-                      <span>—</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
       </main>

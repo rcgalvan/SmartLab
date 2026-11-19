@@ -1,14 +1,17 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   DB,
   getActiveSchoolYear,
   getSchoolYears,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
   getFacultySubjects,
   createStudentBatch,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import Spinner from "../../components/common/Spinner";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import {
   downloadClassListTemplate,
   parseClassListFile,
@@ -18,19 +21,36 @@ import {
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
-export default function ImportClassList({ user, setPage, sidebar }) {
+export default function ImportClassList({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
 
-  const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  );
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
 
-  // Instructor's assigned subjects
-  const mySubjects = getFacultySubjects(user.id, activeSY.id);
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
+
+  // Instructor's assigned subjects for the synchronized academic year
+  const mySubjects = getFacultySubjects(user.id, currentSY.id);
 
   // Form State
   const [selectedSubjectId, setSelectedSubjectId] = useState(() => (mySubjects[0]?.id ? String(mySubjects[0].id) : ""));
-  const [selectedSyId, setSelectedSyId] = useState(() => activeSY.id);
   const [semester, setSemester] = useState("1st Semester");
   const [section, setSection] = useState("IT3A");
 
@@ -47,7 +67,6 @@ export default function ImportClassList({ user, setPage, sidebar }) {
   const [revealedPasswords, setRevealedPasswords] = useState({});
 
   const selectedSubject = mySubjects.find((s) => String(s.id) === String(selectedSubjectId)) || mySubjects[0] || {};
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
 
   const handleNav = (target) => {
     if (setPage) {
@@ -154,9 +173,14 @@ export default function ImportClassList({ user, setPage, sidebar }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
               <h1>Import Class List 📑</h1>
-              <p>Upload your official student class list (.xlsx or .csv) to automatically generate student accounts and enroll them into your subject.</p>
+              <p>Upload your official student class list (.xlsx or .csv) for <strong>{currentSY.schoolYearName}</strong> to automatically generate accounts and enroll students.</p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SchoolYearFilter
+                selectedYearId={selectedSyId}
+                onChange={handleSchoolYearChange}
+                showManageButton={false}
+              />
               <button
                 className="btn btn-outline btn-sm"
                 onClick={() => downloadClassListTemplate("xlsx")}
@@ -204,7 +228,10 @@ export default function ImportClassList({ user, setPage, sidebar }) {
                   <select
                     className="fc"
                     value={selectedSyId}
-                    onChange={(e) => setSelectedSyId(e.target.value)}
+                    onChange={(e) => {
+                      const found = schoolYears.find((y) => String(y.id) === String(e.target.value));
+                      if (found) handleSchoolYearChange(found);
+                    }}
                   >
                     {schoolYears.map((sy) => (
                       <option key={sy.id} value={sy.id}>

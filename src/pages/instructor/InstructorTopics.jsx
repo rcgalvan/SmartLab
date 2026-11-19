@@ -1,8 +1,16 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { DB, flush } from "../../dataLayer";
+import {
+  DB,
+  flush,
+  getFacultySubjects,
+  getSchoolYears,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
+} from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import Spinner from "../../components/common/Spinner";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { genId } from "../../utils/constants";
 import { getConfirmedSyllabusByCode } from "../../constants/preparsedSyllabi";
@@ -10,8 +18,29 @@ import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
-export default function InstructorTopics({ user, setPage, sidebar }) {
+export default function InstructorTopics({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  );
+  const schoolYears = getSchoolYears();
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
+
   const [showForm, setShowForm] = useState(false);
   const [msg, setMsg] = useState("");
   const [inputMode, setInputMode] = useState("manual"); // "manual" | "file"
@@ -25,23 +54,11 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
   const [, forceUpdate] = useState(0);
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
 
-  const availableSubjects = [
-    ...CENTRAL_SUBJECTS.map(cs => {
-      const match = DB.subjects.find(s => s.id === cs.id || s.code === cs.code);
-      if (match) {
-        return {
-          ...cs,
-          ...match,
-          learningOutcomes: (match.learningOutcomes && match.learningOutcomes.length) ? match.learningOutcomes : cs.learningOutcomes,
-          learningObjectives: (match.learningObjectives && match.learningObjectives.length) ? match.learningObjectives : cs.learningObjectives,
-        };
-      }
-      return { ...cs, instructorId: user.id };
-    }),
-    ...DB.subjects.filter(s => !CENTRAL_SUBJECTS.some(cs => cs.id === s.id || cs.code === cs.code) && (s.instructorId === user.id)),
-  ];
-  const mySubjects = availableSubjects;
-  const myTopics = DB.topics.filter(t => availableSubjects.some(s => String(s.id) === String(t.subjectId)) || DB.subjects.some(s => String(s.id) === String(t.subjectId) && String(s.instructorId) === String(user.id)));
+  // Single source of truth: assigned subjects for the selected school year
+  const mySubjects = getFacultySubjects(user.id, currentSY.id);
+  const availableSubjects = mySubjects;
+  const mySubjectIds = new Set(mySubjects.map((s) => String(s.id)));
+  const myTopics = DB.topics.filter((t) => mySubjectIds.has(String(t.subjectId)));
 
   const getSubjectCOs = (sub) => {
     if (!sub) return [];
@@ -304,12 +321,19 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
       <Sidebar items={sidebar} active="topics" onNav={setPage} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)} />
-        <div className="fb mb24">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
           <div className="ph" style={{ margin: 0 }}>
             <h1>Lab Topics</h1>
-            <p>Create and manage laboratory activities aligned to STI WNU Course Learning Outcomes and Objectives.</p>
+            <p>
+              Laboratory topics and activities for your assigned courses in <strong>{currentSY.schoolYearName}</strong>.
+            </p>
           </div>
-          <div className="fac gap8">
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <SchoolYearFilter
+              selectedYearId={selectedSyId}
+              onChange={handleSchoolYearChange}
+              showManageButton={false}
+            />
             <button className="btn btn-primary" onClick={() => { setShowForm(!showForm); if (!showForm) setActiveTab("topics"); }}>
               {showForm ? "✕ Close Form" : "+ New Lab Topic"}
             </button>

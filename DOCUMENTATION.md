@@ -221,3 +221,67 @@ No syllabus data is saved or usable for generation until confirmed by an instruc
 - Flags cross-contaminated subjects (e.g. `IT1919 Robot Dynamics` containing Web Systems topics or EA LOs) and unconfirmed subjects with `⚠️ Needs syllabus re-import`.
 - Retains instructor oversight without destructive auto-modifications.
 
+---
+
+## Hierarchical Account Management & Automated Student Generation
+
+### 1. Administrative Hierarchy
+
+```
++--------------------------------------------------------------------------+
+|                               SUPER ADMIN                                |
+|  - Creates & provisions Admin accounts                                   |
+|  - Manages Admin lifecycle (Active, Suspended, Inactive, Password Reset) |
+|  - Global oversight across all Admins, Instructors, Students, & Audits   |
++------------------------------------+-------------------------------------+
+                                     |
+                                     v
++------------------------------------+-------------------------------------+
+|                                   ADMIN                                  |
+|  - Creates & provisions Faculty / Instructor accounts                    |
+|  - Assigns Instructors to Academic Departments                           |
+|  - Manages Faculty lifecycle (Active, Inactive, Password Reset)          |
+|  - Monitors student accounts & class list imports across departments     |
++------------------------------------+-------------------------------------+
+                                     |
+                                     v
++------------------------------------+-------------------------------------+
+|                            FACULTY / INSTRUCTOR                          |
+|  - Manages subjects, syllabi, and laboratory activities                  |
+|  - Imports Class Lists (.xlsx / .csv) for assigned subjects & sections   |
+|  - Distributes one-time credentials to students                          |
+|  - Monitors student enrollment status & activity submissions             |
++------------------------------------+-------------------------------------+
+                                     |
+                                     v
++------------------------------------+-------------------------------------+
+|                                   STUDENT                                |
+|  - Authenticates via Email or Student ID                                 |
+|  - Enforced first-login password change (mustChangePassword flag)        |
+|  - Multi-subject enrollment under a single unified student identity      |
+|  - Accesses published laboratory manuals and submits outputs             |
++--------------------------------------------------------------------------+
+```
+
+### 2. Class List Import & Student Account Generation Engine
+- **Supported Formats**: Excel (`.xlsx`) and Comma-Separated Values (`.csv`).
+- **Standard Columns**: `Student ID`, `First Name`, `Last Name`, `Middle Name`, `Email Address`, `Course / Program`, `Year Level`, `Section`, `Subject`.
+- **Pre-Import Validation**:
+  - Checks for missing required fields (Student ID, First Name, Last Name, Email).
+  - Detects duplicate student IDs within the uploaded batch.
+  - Checks against existing Firestore user records to differentiate between new registrations and existing student enrollments.
+- **Account Generation & Password Security**:
+  - For new students: Generates a high-entropy temporary password (e.g. `SL@...#...`).
+  - Passwords are encrypted with SHA-256 before storing in Firestore (`passwordHash`). Plaintext passwords are never persisted.
+  - Accounts are initialized with `mustChangePassword: true`.
+  - For existing students: Preserves their current account and password, and automatically registers a new entry in `enrollments`.
+- **Credential Export**:
+  - Faculty can view temporary passwords via a one-time toggle on the import summary screen.
+  - Generates a downloadable Excel credential distribution sheet (`.xlsx`) containing student identifiers and temporary credentials.
+
+### 3. First-Login Password Change Guard
+- A non-dismissible modal (`ForcePasswordChangeModal.jsx`) intercepts any student session where `currentUser.mustChangePassword === true`.
+- Enforces an 8+ character minimum with strength validation.
+- Updates Firebase Authentication and the Firestore user profile, setting `mustChangePassword: false` and logging the action in `auditLog`.
+
+

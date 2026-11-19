@@ -11,6 +11,9 @@ import InstructorSubjects from "./InstructorSubjects";
 import InstructorTopics from "./InstructorTopics";
 import InstructorManuals from "../../components/InstructorManuals";
 import InstructorSubmissions from "./InstructorSubmissions";
+import ImportClassList from "./ImportClassList";
+import ClassListHistory from "./ClassListHistory";
+import InstructorStudents from "./InstructorStudents";
 import GenerateQuestions from "./GenerateQuestions";
 import ViewSubmission from "./ViewSubmission";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
@@ -40,6 +43,9 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
       else if (target === "subjects") router.navigate(ROUTES.INSTRUCTOR.SUBJECTS);
       else if (target === "topics") router.navigate(ROUTES.INSTRUCTOR.TOPICS);
       else if (target === "manuals" || (target && target.startsWith("manual:"))) router.navigate(ROUTES.INSTRUCTOR.MANUALS);
+      else if (target === "import-classlist") router.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST);
+      else if (target === "import-history") router.navigate(ROUTES.INSTRUCTOR.IMPORT_HISTORY);
+      else if (target === "students") router.navigate(ROUTES.INSTRUCTOR.STUDENTS);
       else if (target === "submissions") router.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS);
       else if (target && target.startsWith("generate:")) router.navigate(ROUTES.INSTRUCTOR.GENERATE_QUESTIONS.replace(":topicId", target.split(":")[1]));
       else if (target && target.startsWith("view_sub:")) router.navigate(ROUTES.INSTRUCTOR.VIEW_SUBMISSION.replace(":subId", target.replace("view_sub:", "")));
@@ -70,9 +76,17 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
       label: null,
       items: [
         { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "subjects", icon: "📚", label: "Subjects" },
+        { key: "subjects", icon: "📚", label: "My Subjects" },
+        { key: "students", icon: "👥", label: "My Students" },
         { key: "topics", icon: "🔬", label: "Lab Topics" },
         { key: "manuals", icon: "📑", label: "Lab Manuals" },
+      ],
+    },
+    {
+      label: "Class Management",
+      items: [
+        { key: "import-classlist", icon: "📥", label: "Import Class List" },
+        { key: "import-history", icon: "📜", label: "Import History" },
       ],
     },
     { label: "Reports", items: [{ key: "submissions", icon: "📋", label: "Submissions" }] },
@@ -80,6 +94,12 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
 
   if (page === "subjects")
     return <InstructorSubjects user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+  if (page === "students")
+    return <InstructorStudents user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "import-classlist")
+    return <ImportClassList user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "import-history")
+    return <ClassListHistory user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "topics")
     return <InstructorTopics user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
   if (page === "manuals" || (page && page.startsWith("manual:")))
@@ -106,14 +126,23 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
             <p>Welcome to your SmartLab faculty portal. Managing classes for <strong>{currentSY.schoolYearName}</strong>.</p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            onChange={(sy) => {
-              setSelectedSyId(sy.id);
-              forceUpdate((n) => n + 1);
-            }}
-            showManageButton={false}
-          />
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              className="btn btn-primary"
+              onClick={() => handleNav("import-classlist")}
+              style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999, fontWeight: 700, padding: "8px 18px" }}
+            >
+              📥 Import Class List
+            </button>
+            <SchoolYearFilter
+              selectedYearId={selectedSyId}
+              onChange={(sy) => {
+                setSelectedSyId(sy.id);
+                forceUpdate((n) => n + 1);
+              }}
+              showManageButton={false}
+            />
+          </div>
         </div>
 
         {/* Stat Grid */}

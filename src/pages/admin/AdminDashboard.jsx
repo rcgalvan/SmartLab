@@ -9,6 +9,9 @@ import {
 import Sidebar from "../../components/Sidebar";
 import AdminSubjects from "./AdminSubjects";
 import AdminTopics from "./AdminTopics";
+import AdminInstructors from "./AdminInstructors";
+import AdminStudents from "./AdminStudents";
+import ClassListHistory from "../instructor/ClassListHistory";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
@@ -39,12 +42,18 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
   const totalTopics = (DB.topics || []).length;
   const publishedTopics = (DB.topics || []).filter((t) => t.status === "published").length;
 
+  const totalStudents = (DB.users || []).filter((u) => u.role === "student").length;
+  const totalImports = (DB.classListImports || []).length;
+
   const handleNav = (target) => {
     if (setPage) {
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
+      else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
       else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
+      else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
       else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
@@ -55,13 +64,19 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
       label: null,
       items: [
         { key: "dashboard", icon: "🏠", label: "Dashboard" },
+        { key: "instructors", icon: "👨‍🏫", label: "Faculty Management" },
         { key: "subjects", icon: "📚", label: "All Subjects" },
+        { key: "students", icon: "🎓", label: "Student Accounts" },
+        { key: "imports", icon: "📜", label: "Class List Imports" },
         { key: "topics", icon: "🔬", label: "All Topics" },
       ],
     },
     { label: "Account", items: [{ key: "logout", icon: "🚪", label: "Logout" }] },
   ];
 
+  if (page === "instructors") return <AdminInstructors user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "students") return <AdminStudents user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "imports") return <ClassListHistory user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "subjects") return <AdminSubjects user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "topics") return <AdminTopics user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
@@ -119,7 +134,14 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              onClick={() => handleNav("instructors")}
+              className="btn btn-primary"
+              style={{ background: "#059669", borderColor: "#059669", padding: "10px 18px", borderRadius: 999 }}
+            >
+              👨‍🏫 Manage Faculty →
+            </button>
             <button
               onClick={() => handleNav("subjects")}
               className="btn btn-primary"
@@ -132,7 +154,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
               className="btn btn-outline"
               style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.4)", borderRadius: 999 }}
             >
-              ⚙️ Manage School Years
+              ⚙️ School Years
             </button>
           </div>
         </div>
@@ -140,13 +162,18 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
         {/* Stat Cards */}
         <div className="stat-grid">
           {[
-            ["📚", "si-blue", totalSubjects, "Total Subjects"],
-            ["👨‍🏫", "si-green", assignedCount, `Assigned (${currentSY.schoolYearName})`],
-            ["⚠️", "si-amber", unassignedCount, `Unassigned (${currentSY.schoolYearName})`],
-            ["👥", "si-purple", instructors, "Registered Faculty"],
-            ["🔬", "si-sky", publishedTopics, "Published Topics"],
-          ].map(([ic, cls, v, l]) => (
-            <div key={l} className="stat-card">
+            ["👨‍🏫", "si-green", instructors, "Registered Faculty", "instructors"],
+            ["🎓", "si-sky", totalStudents, "Total Students", "students"],
+            ["📚", "si-blue", totalSubjects, "Total Subjects", "subjects"],
+            ["📜", "si-purple", totalImports, "Class List Imports", "imports"],
+            ["🔬", "si-amber", publishedTopics, "Published Topics", "topics"],
+          ].map(([ic, cls, v, l, navKey]) => (
+            <div
+              key={l}
+              className="stat-card"
+              onClick={() => handleNav(navKey)}
+              style={{ cursor: "pointer" }}
+            >
               <div className={"stat-icon " + cls}>{ic}</div>
               <div>
                 <div className="sv">{v}</div>

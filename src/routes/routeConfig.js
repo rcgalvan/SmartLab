@@ -8,7 +8,10 @@ export const ROUTES = {
   // Admin routes
   ADMIN: {
     DASHBOARD: "/admin/dashboard",
+    INSTRUCTORS: "/admin/instructors",
     SUBJECTS: "/admin/subjects",
+    STUDENTS: "/admin/students",
+    IMPORTS: "/admin/imports",
     TOPICS: "/admin/topics",
   },
 
@@ -24,8 +27,11 @@ export const ROUTES = {
   INSTRUCTOR: {
     DASHBOARD: "/instructor/dashboard",
     SUBJECTS: "/instructor/subjects",
+    STUDENTS: "/instructor/students",
     TOPICS: "/instructor/topics",
     MANUALS: "/instructor/manuals",
+    IMPORT_CLASS_LIST: "/instructor/import-class-list",
+    IMPORT_HISTORY: "/instructor/import-history",
     SUBMISSIONS: "/instructor/submissions",
     VIEW_SUBMISSION: "/instructor/submissions/:subId",
     GENERATE_QUESTIONS: "/instructor/generate-questions/:topicId",

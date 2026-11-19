@@ -21,6 +21,8 @@ import NotFoundPage from "../pages/errors/NotFoundPage";
 
 // Admin pages
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminInstructors from "../pages/admin/AdminInstructors";
+import AdminStudents from "../pages/admin/AdminStudents";
 import AdminSubjects from "../pages/admin/AdminSubjects";
 import AdminTopics from "../pages/admin/AdminTopics";
 
@@ -35,6 +37,9 @@ import InstructorDashboard from "../pages/instructor/InstructorDashboard";
 import InstructorSubjects from "../pages/instructor/InstructorSubjects";
 import InstructorTopics from "../pages/instructor/InstructorTopics";
 import InstructorManuals from "../components/InstructorManuals";
+import ImportClassList from "../pages/instructor/ImportClassList";
+import ClassListHistory from "../pages/instructor/ClassListHistory";
+import InstructorStudents from "../pages/instructor/InstructorStudents";
 import InstructorSubmissions from "../pages/instructor/InstructorSubmissions";
 import ViewSubmission from "../pages/instructor/ViewSubmission";
 import GenerateQuestions from "../pages/instructor/GenerateQuestions";
@@ -93,6 +98,26 @@ export default function AppRoutes() {
       }
       if (target === "history") {
         navigate(ROUTES.SUPER_ADMIN.AUDIT);
+        return;
+      }
+      if (target === "instructors") {
+        navigate(ROUTES.ADMIN.INSTRUCTORS);
+        return;
+      }
+      if (target === "students") {
+        navigate(role === "admin" ? ROUTES.ADMIN.STUDENTS : ROUTES.INSTRUCTOR.STUDENTS);
+        return;
+      }
+      if (target === "imports") {
+        navigate(ROUTES.ADMIN.IMPORTS);
+        return;
+      }
+      if (target === "import-classlist") {
+        navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST);
+        return;
+      }
+      if (target === "import-history") {
+        navigate(ROUTES.INSTRUCTOR.IMPORT_HISTORY);
         return;
       }
 
@@ -220,6 +245,27 @@ export default function AppRoutes() {
       </RoleBasedRoute>
     );
   }
+  if (pathname === ROUTES.ADMIN.INSTRUCTORS) {
+    return (
+      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
+        <AdminInstructors user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.ADMIN.STUDENTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
+        <AdminStudents user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.ADMIN.IMPORTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
+        <ClassListHistory user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
   if (pathname === ROUTES.ADMIN.SUBJECTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
@@ -270,6 +316,27 @@ export default function AppRoutes() {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
         <InstructorDashboard user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST) {
+    return (
+      <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
+        <ImportClassList user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.INSTRUCTOR.IMPORT_HISTORY) {
+    return (
+      <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
+        <ClassListHistory user={user} setPage={handleSetPage} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.INSTRUCTOR.STUDENTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
+        <InstructorStudents user={user} setPage={handleSetPage} />
       </RoleBasedRoute>
     );
   }

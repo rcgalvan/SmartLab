@@ -27,19 +27,13 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
       label: null,
       items: [
         { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        {
-          key: "pending",
-          icon: "⏰",
-          label: "Pending Approvals",
-          count: DB.pendingAccounts.filter(p => p.status === "pending").length,
-        },
         { key: "accounts", icon: "👥", label: "Account Management" },
       ],
     },
     {
       label: "System",
       items: [
-        { key: "history", icon: "📜", label: "History" },
+        { key: "history", icon: "📜", label: "Audit Logs" },
         { key: "logout", icon: "🚪", label: "Logout" },
       ],
     },
@@ -49,37 +43,43 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
   if (page === "accounts") return <SuperAdminAccounts user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "history") return <SuperAdminAudit user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
-  const activeUsers = DB.users.filter(u => u.status === "active").length;
-  const instructors = DB.users.filter(u => u.role === "instructor").length;
-  const students = DB.users.filter(u => u.role === "student").length;
-  const admins = DB.users.filter(u => u.role === "admin").length;
-  const pendingCount = DB.pendingAccounts.filter(p => p.status === "pending").length;
+  const admins = (DB.users || []).filter((u) => u.role === "admin");
+  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const students = (DB.users || []).filter((u) => u.role === "student");
+  const recentAudit = (DB.auditLog || []).slice(0, 6);
 
   return (
     <div className="layout">
       <Sidebar items={sidebarItems} active="dashboard" onNav={handleNav} />
       <main className="main fade-in">
-        <div className="ph">
-          <h1>Super Admin Panel 🔑</h1>
-          <p>Full system oversight — users, content, and platform security.</p>
-        </div>
-        {pendingCount > 0 && (
-          <div className="alert al-warn">
-            ⏰ {pendingCount} account{pendingCount > 1 ? "s" : ""} waiting for your approval.{" "}
-            <a onClick={() => handleNav("pending")} style={{ cursor: "pointer", fontWeight: 600 }}>
-              Review Now →
-            </a>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
+          <div className="ph" style={{ margin: 0 }}>
+            <h1>Super Admin Panel 🔑</h1>
+            <p>System hierarchy management: Provision administrators and maintain full institutional audit oversight.</p>
           </div>
-        )}
+          <button
+            className="btn btn-primary"
+            onClick={() => handleNav("accounts")}
+            style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999, fontWeight: 700 }}
+          >
+            + Manage & Create Admins
+          </button>
+        </div>
+
+        {/* Top Metric Cards */}
         <div className="stat-grid">
           {[
-            ["👥", "si-blue", activeUsers, "Active Users"],
-            ["👨‍🏫", "si-green", instructors, "Instructors"],
-            ["🎓", "si-sky", students, "Students"],
-            ["🛡️", "si-amber", admins, "Admins"],
-            ["⏰", "si-red", pendingCount, "Pending Approvals"],
-          ].map(([ic, cls, v, l]) => (
-            <div key={l} className="stat-card">
+            ["🛡️", "si-amber", admins.length, "Total Admins", "accounts"],
+            ["👨‍🏫", "si-green", instructors.length, "Total Instructors", "accounts"],
+            ["🎓", "si-sky", students.length, "Total Students", "accounts"],
+            ["📋", "si-blue", (DB.subjects || []).length, "Total Subjects", "accounts"],
+          ].map(([ic, cls, v, l, navKey]) => (
+            <div
+              key={l}
+              className="stat-card"
+              onClick={() => handleNav(navKey)}
+              style={{ cursor: "pointer" }}
+            >
               <div className={"stat-icon " + cls}>{ic}</div>
               <div>
                 <div className="sv">{v}</div>
@@ -88,85 +88,107 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
             </div>
           ))}
         </div>
-        <div className="stat-grid">
-          {[
-            ["📋", "si-blue", DB.subjects.length, "Subjects"],
-            ["🧪", "si-green", DB.topics.length, "Lab Topics"],
-            ["❓", "si-sky", DB.questions.length, "Questions"],
-            ["📨", "si-amber", DB.submissions.length, "Submissions"],
-          ].map(([ic, cls, v, l]) => (
-            <div key={l} className="stat-card">
-              <div className={"stat-icon " + cls}>{ic}</div>
-              <div>
-                <div className="sv">{v}</div>
-                <div className="sl">{l}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+
+        {/* 2-Column Overview: Registered Admins & Recent Activities */}
         <div className="grid2">
+          {/* Registered Admins Table */}
           <div className="card">
-            <div className="card-h">
-              <h3 style={{ margin: 0 }}>Recent Active Users</h3>
-              <button className="btn btn-primary btn-sm" onClick={() => handleNav("accounts")}>
-                Manage Accounts
+            <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>System Administrators ({admins.length})</h3>
+              <button className="btn btn-outline btn-sm" onClick={() => handleNav("accounts")}>
+                All Accounts →
               </button>
             </div>
             <div className="card-b" style={{ padding: 0 }}>
-              <div className="tbl-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {DB.users.slice(0, 5).map(u => (
-                      <tr key={u.id}>
-                        <td className="fw7">{u.name}</td>
-                        <td><span className={"badge " + roleBadge[u.role]}>{roleLabel[u.role]}</span></td>
-                        <td>
-                          <span className={"badge " + (u.status === "active" ? "b-green" : "b-gray")}>
-                            {u.status === "active" ? "● Active" : u.status}
-                          </span>
-                        </td>
+              {admins.length === 0 ? (
+                <div className="empty" style={{ padding: 28 }}>
+                  <div className="ei">🛡️</div>
+                  <h4>No Admins Registered</h4>
+                  <p style={{ color: "#64748b", fontSize: "0.82rem" }}>Create your first administrator to delegate faculty management.</p>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Admin Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {admins.slice(0, 5).map((a) => {
+                        const isActive = a.isActive !== false && a.status !== "deactivated";
+                        return (
+                          <tr key={a.id || a.uid}>
+                            <td className="fw7">🛡️ {a.name || a.fullName}</td>
+                            <td style={{ fontSize: "0.82rem", color: "#475569" }}>{a.email}</td>
+                            <td>
+                              <span style={{ fontSize: "0.8rem", color: "#334155" }}>
+                                {a.department || "Administration"}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem" }}>
+                                {isActive ? "Active" : "Inactive"}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Recent Audit Activities */}
           <div className="card">
-            <div className="card-h">
-              <h3 style={{ margin: 0 }}>Recent Subjects</h3>
+            <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>Recent Activity Audit</h3>
+              <button className="btn btn-ghost btn-sm" onClick={() => handleNav("history")}>
+                View Full Logs →
+              </button>
             </div>
             <div className="card-b" style={{ padding: 0 }}>
-              <div className="tbl-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Code</th>
-                      <th>Subject</th>
-                      <th>Instructor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {DB.subjects.slice(0, 5).map(s => {
-                      const instr = DB.users.find(u => u.id === s.instructorId);
-                      return (
-                        <tr key={s.id}>
-                          <td><span className="badge b-blue">{s.code}</span></td>
-                          <td className="fw7">{s.name}</td>
-                          <td>{instr ? instr.name : "—"}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              {recentAudit.length === 0 ? (
+                <div className="empty" style={{ padding: 28 }}>
+                  <div className="ei">📜</div>
+                  <h4>No Audit Logs Yet</h4>
+                  <p style={{ color: "#64748b", fontSize: "0.82rem" }}>System events and account activities will be recorded here.</p>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Action</th>
+                        <th>Actor</th>
+                        <th>Target</th>
+                        <th>Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentAudit.map((log) => {
+                        const dt = new Date(log.at || Date.now());
+                        const timeStr = dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+                        return (
+                          <tr key={log.id}>
+                            <td className="fw7" style={{ fontSize: "0.84rem" }}>{log.action}</td>
+                            <td style={{ fontSize: "0.82rem", color: "#1e40af" }}>{log.actorName}</td>
+                            <td style={{ fontSize: "0.82rem", color: "#475569", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {log.target}
+                            </td>
+                            <td style={{ fontSize: "0.75rem", color: "#64748b" }}>{timeStr}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -174,4 +196,3 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
     </div>
   );
 }
-

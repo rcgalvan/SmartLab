@@ -14,6 +14,7 @@ import {
   signOut,
   sendPasswordResetEmail,
   deleteUser,
+  updatePassword,
 } from "firebase/auth";
 import {
   collection,
@@ -32,14 +33,14 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 import { ref, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { auth, db, firebaseConfig, storage } from "./firebase";
-import { CENTRAL_SUBJECTS } from "./constants/subjects";
-import { getConfirmedSyllabusByCode } from "./constants/preparsedSyllabi";
+import { auth, db, firebaseConfig, storage } from "./firebase.js";
+import { CENTRAL_SUBJECTS } from "./constants/subjects.js";
+import { getConfirmedSyllabusByCode } from "./constants/preparsedSyllabi.js";
 import {
   DEFAULT_ELECTIVES_MANUALS,
   DEFAULT_ELECTIVES_TOPICS,
   DEFAULT_ELECTIVES_QUESTIONS,
-} from "./constants/defaultElectivesData";
+} from "./constants/defaultElectivesData.js";
 
 export const COLLECTIONS = [
   "users",
@@ -54,6 +55,7 @@ export const COLLECTIONS = [
   "manuals",
   "schoolYears",
   "subjectAssignments",
+  "classListImports",
 ];
 
 const STAFF_ROLES = ["instructor", "admin", "super_admin"];
@@ -169,12 +171,13 @@ export function formatUniformUserDoc(data, docId) {
   const isActive = data.isActive !== undefined ? Boolean(data.isActive) : status === "active";
   const department = data.department !== undefined ? String(data.department) : "";
   const studentId = data.studentId !== undefined ? String(data.studentId) : "";
+  const employeeId = data.employeeId !== undefined ? String(data.employeeId) : "";
   const rawPw = data.password || data.passwordHash || getDefaultPasswordForRole(role);
   const hashedPw = hashPassword(rawPw);
   const createdAt = data.createdAt || nowISO();
   const updatedAt = data.updatedAt || nowISO();
 
-  return {
+  const doc = {
     accountStatus: status,
     createdAt: createdAt,
     department: department,
@@ -191,6 +194,17 @@ export function formatUniformUserDoc(data, docId) {
     updatedAt: updatedAt,
     username: username,
   };
+
+  if (employeeId) doc.employeeId = employeeId;
+  if (data.createdBy) doc.createdBy = String(data.createdBy);
+  if (data.createdByName) doc.createdByName = String(data.createdByName);
+  if (data.mustChangePassword !== undefined) doc.mustChangePassword = Boolean(data.mustChangePassword);
+  if (data.temporaryPasswordIssued !== undefined) doc.temporaryPasswordIssued = Boolean(data.temporaryPasswordIssued);
+  if (data.course) doc.course = String(data.course);
+  if (data.yearLevel) doc.yearLevel = String(data.yearLevel);
+  if (data.section) doc.section = String(data.section);
+
+  return doc;
 }
 
 // JSON.stringify with sorted keys for accurate deep-equality comparisons
@@ -247,6 +261,10 @@ function clean(name, item) {
   if (name === "subjectAssignments") {
     if (!o.assignmentId && o.id) o.assignmentId = o.id;
     if (!o.id && o.assignmentId) o.id = o.assignmentId;
+  }
+  if (name === "classListImports") {
+    if (!o.importId && o.id) o.importId = o.id;
+    if (!o.id && o.importId) o.id = o.importId;
   }
   return o;
 }
@@ -845,24 +863,35 @@ export async function signInEmail(identifier, password) {
 
     let emailToUse = trimmed.toLowerCase();
 
-    // If identifier is a username (no @ symbol), securely resolve to its registered email
+    // If identifier is a username or student ID (no @ symbol), securely resolve to registered email
     if (!emailToUse.includes("@")) {
       const q = query(collection(db, "users"), where("username", "==", emailToUse));
       const snap = await getDocs(q);
       if (!snap.empty) {
         emailToUse = snap.docs[0].data().email;
       } else {
-        // Also check pending accounts
-        const pSnap = await getDocs(query(collection(db, "pendingAccounts"), where("username", "==", emailToUse)));
-        if (!pSnap.empty) {
-          emailToUse = pSnap.docs[0].data().email;
+        // Check studentId query in Firestore
+        const qStu = query(collection(db, "users"), where("studentId", "==", trimmed));
+        const snapStu = await getDocs(qStu);
+        if (!snapStu.empty) {
+          emailToUse = snapStu.docs[0].data().email;
         } else {
-          // Check local in-memory DB fallback
-          const localUser = (DB.users || []).find((u) => u.username && u.username.toLowerCase() === emailToUse);
-          if (localUser && localUser.email) {
-            emailToUse = localUser.email;
+          // Also check pending accounts
+          const pSnap = await getDocs(query(collection(db, "pendingAccounts"), where("username", "==", emailToUse)));
+          if (!pSnap.empty) {
+            emailToUse = pSnap.docs[0].data().email;
           } else {
-            return { error: "No account found matching that username." };
+            // Check local in-memory DB fallback by username or studentId
+            const localUser = (DB.users || []).find(
+              (u) =>
+                (u.username && u.username.toLowerCase() === emailToUse) ||
+                (u.studentId && String(u.studentId).trim().toLowerCase() === emailToUse)
+            );
+            if (localUser && localUser.email) {
+              emailToUse = localUser.email;
+            } else {
+              return { error: "No account found matching that username or Student ID." };
+            }
           }
         }
       }
@@ -1164,6 +1193,595 @@ export async function sendReset(email) {
     return {};
   } catch (e) {
     return { error: authMessage(e) };
+  }
+}
+
+/**
+ * Creates a new Admin account (invoked by Super Admin)
+ */
+export async function createAdminAccount({
+  firstName,
+  lastName,
+  fullName,
+  email,
+  department = "",
+  username = "",
+  password,
+  createdBy = "",
+  createdByName = "",
+}) {
+  try {
+    const em = String(email || "").trim().toLowerCase();
+    if (!em) return { error: "Email address is required." };
+    if (!password || password.length < 8) return { error: "Password must be at least 8 characters." };
+
+    const name = fullName || `${firstName || ""} ${lastName || ""}`.trim() || "Admin";
+    const uname = (username || em.split("@")[0]).toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+    // 1. Create in Firebase Auth
+    const res = await createAuthAccount(em, password);
+    if (res.error) return { error: res.error };
+    const uid = res.uid;
+
+    // 2. Format uniform document
+    const userDoc = formatUniformUserDoc(
+      {
+        id: uid,
+        uid: uid,
+        name: name,
+        fullName: name,
+        firstName: firstName || name,
+        lastName: lastName || "",
+        email: em,
+        username: uname,
+        role: "admin",
+        department: department || "",
+        password: hashPassword(password),
+        status: "active",
+        accountStatus: "active",
+        isActive: true,
+        createdBy: createdBy || "super_admin",
+        createdByName: createdByName || "Super Admin",
+        createdAt: nowISO(),
+        updatedAt: nowISO(),
+      },
+      uid
+    );
+
+    // 3. Save to Firestore
+    await setDoc(doc(db, "users", uid), userDoc);
+
+    // 4. Update in-memory DB
+    if (!DB.users) DB.users = [];
+    const existingIdx = DB.users.findIndex((u) => u.id === uid || u.uid === uid);
+    if (existingIdx >= 0) {
+      DB.users[existingIdx] = userDoc;
+    } else {
+      DB.users.push(userDoc);
+    }
+    flush();
+
+    // 5. Audit log
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName: createdByName || "Super Admin",
+        action: "Created Admin Account",
+        target: `${name} (${em})`,
+        at: nowISO(),
+      });
+    }
+
+    return { user: userDoc, tempPassword: password };
+  } catch (err) {
+    return { error: err.message || "Failed to create Admin account." };
+  }
+}
+
+/**
+ * Creates a new Faculty / Instructor account (invoked by Admin)
+ */
+export async function createInstructorAccount({
+  firstName,
+  lastName,
+  fullName,
+  employeeId = "",
+  email,
+  department = "",
+  username = "",
+  password,
+  createdBy = "",
+  createdByName = "",
+}) {
+  try {
+    const em = String(email || "").trim().toLowerCase();
+    if (!em) return { error: "Email address is required." };
+    if (!password || password.length < 8) return { error: "Password must be at least 8 characters." };
+
+    const name = fullName || `${firstName || ""} ${lastName || ""}`.trim() || "Instructor";
+    const uname = (username || em.split("@")[0]).toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+    // 1. Create in Firebase Auth
+    const res = await createAuthAccount(em, password);
+    if (res.error) return { error: res.error };
+    const uid = res.uid;
+
+    // 2. Format uniform document
+    const userDoc = formatUniformUserDoc(
+      {
+        id: uid,
+        uid: uid,
+        name: name,
+        fullName: name,
+        firstName: firstName || name,
+        lastName: lastName || "",
+        employeeId: employeeId || "",
+        email: em,
+        username: uname,
+        role: "instructor",
+        department: department || "",
+        password: hashPassword(password),
+        status: "active",
+        accountStatus: "active",
+        isActive: true,
+        createdBy: createdBy || "admin",
+        createdByName: createdByName || "Admin",
+        createdAt: nowISO(),
+        updatedAt: nowISO(),
+      },
+      uid
+    );
+
+    // 3. Save to Firestore
+    await setDoc(doc(db, "users", uid), userDoc);
+
+    // 4. Update in-memory DB
+    if (!DB.users) DB.users = [];
+    const existingIdx = DB.users.findIndex((u) => u.id === uid || u.uid === uid);
+    if (existingIdx >= 0) {
+      DB.users[existingIdx] = userDoc;
+    } else {
+      DB.users.push(userDoc);
+    }
+    flush();
+
+    // 5. Audit log
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName: createdByName || "Admin",
+        action: "Created Faculty Account",
+        target: `${name} (${em}) - Dept: ${department || "N/A"}`,
+        at: nowISO(),
+      });
+    }
+
+    return { user: userDoc, tempPassword: password };
+  } catch (err) {
+    return { error: err.message || "Failed to create Faculty account." };
+  }
+}
+
+/**
+ * Generates a memorable, unique student temporary password
+ */
+export function genStudentTempPassword(studentId) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let rand = "";
+  for (let i = 0; i < 6; i++) {
+    rand += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  const cleanId = String(studentId || "").replace(/[^0-9]/g, "").slice(-3) || "99";
+  return `SL@${rand}#${cleanId}`;
+}
+
+/**
+ * Automated Student Account Batch Generation & Enrollment (invoked by Instructor)
+ */
+export async function createStudentBatch(records, meta = {}) {
+  const results = [];
+  let createdCount = 0;
+  let enrolledExistingCount = 0;
+  let skippedCount = 0;
+
+  const subjectId = String(meta.subjectId || "");
+  const subjectCode = String(meta.subjectCode || "");
+  const subjectName = String(meta.subjectName || "");
+  const instructorId = String(meta.instructorId || "");
+  const instructorName = String(meta.instructorName || "Instructor");
+  const schoolYearId = String(meta.schoolYearId || "");
+  const semester = String(meta.semester || "1st Semester");
+  const section = String(meta.section || "A");
+
+  if (!DB.users) DB.users = [];
+  if (!DB.enrollments) DB.enrollments = [];
+  if (!DB.classListImports) DB.classListImports = [];
+
+  for (const r of records) {
+    try {
+      const studentIdClean = String(r.studentId || "").trim();
+      if (!studentIdClean) {
+        skippedCount++;
+        continue;
+      }
+
+      // Check if user already exists by studentId or email
+      const existingUser = DB.users.find(
+        (u) =>
+          (u.studentId && u.studentId.trim().toLowerCase() === studentIdClean.toLowerCase()) ||
+          (r.email && u.email && u.email.trim().toLowerCase() === r.email.trim().toLowerCase())
+      );
+
+      if (existingUser) {
+        // Associate existing student with subject enrollment (avoid duplicate enrollment)
+        const uid = existingUser.id || existingUser.uid;
+        const enrollmentId = `${uid}_${subjectId}`;
+        const alreadyEnrolled = DB.enrollments.some(
+          (e) => String(e.studentId) === String(uid) && String(e.subjectId) === subjectId
+        );
+
+        if (!alreadyEnrolled) {
+          const enrollDoc = {
+            id: enrollmentId,
+            studentId: uid,
+            studentNumber: studentIdClean,
+            studentName: existingUser.name || existingUser.fullName,
+            subjectId: subjectId,
+            subjectCode: subjectCode,
+            subjectName: subjectName,
+            courseCode: subjectCode,
+            instructorId: instructorId,
+            instructorName: instructorName,
+            section: section,
+            schoolYearId: schoolYearId,
+            semester: semester,
+            status: "active",
+            enrolledAt: nowISO(),
+          };
+          DB.enrollments.push(enrollDoc);
+          try {
+            await setDoc(doc(db, "enrollments", enrollmentId), enrollDoc);
+          } catch (e) {
+            console.warn("[SmartLab] Save enrollment error:", e);
+          }
+        }
+
+        enrolledExistingCount++;
+        results.push({
+          studentId: studentIdClean,
+          name: existingUser.name || existingUser.fullName,
+          email: existingUser.email,
+          username: existingUser.username || studentIdClean,
+          subject: subjectCode,
+          section: section,
+          tempPassword: "(Existing Account Active)",
+          status: alreadyEnrolled ? "Already Enrolled" : "Enrolled (Existing Student)",
+          mustChangePassword: Boolean(existingUser.mustChangePassword),
+          isNew: false,
+        });
+      } else {
+        // Create NEW student account with unique temporary password
+        const tempPassword = genStudentTempPassword(studentIdClean);
+        const fullName = r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim() || `Student ${studentIdClean}`;
+        const email =
+          r.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim())
+            ? r.email.trim().toLowerCase()
+            : `${studentIdClean.toLowerCase().replace(/[^a-z0-9]/g, "")}@student.smartlab.edu`;
+
+        let uid = null;
+        // Try creating in secondary Firebase Auth app
+        try {
+          const authRes = await createAuthAccount(email, tempPassword);
+          if (authRes && authRes.uid) {
+            uid = authRes.uid;
+          }
+        } catch (e) {
+          console.warn("[SmartLab] Auth creation for student fallback:", e);
+        }
+
+        if (!uid) {
+          uid = `stu_${studentIdClean.replace(/[^a-zA-Z0-9]/g, "_")}_${Date.now().toString(36)}`;
+        }
+
+        const studentDoc = formatUniformUserDoc(
+          {
+            id: uid,
+            uid: uid,
+            name: fullName,
+            fullName: fullName,
+            firstName: r.firstName || fullName,
+            lastName: r.lastName || "",
+            middleName: r.middleName || "",
+            email: email,
+            username: studentIdClean,
+            studentId: studentIdClean,
+            role: "student",
+            course: r.course || "BSIT",
+            yearLevel: r.yearLevel || "1st Year",
+            section: section,
+            department: meta.department || "CICT",
+            password: hashPassword(tempPassword),
+            status: "active",
+            accountStatus: "active",
+            isActive: true,
+            mustChangePassword: true,
+            temporaryPasswordIssued: true,
+            createdBy: instructorId,
+            createdByName: instructorName,
+            createdAt: nowISO(),
+            updatedAt: nowISO(),
+          },
+          uid
+        );
+
+        // Save student user
+        DB.users.push(studentDoc);
+        try {
+          await setDoc(doc(db, "users", uid), studentDoc);
+        } catch (e) {
+          console.warn("[SmartLab] Save student doc error:", e);
+        }
+
+        // Save student enrollment
+        const enrollmentId = `${uid}_${subjectId}`;
+        const enrollDoc = {
+          id: enrollmentId,
+          studentId: uid,
+          studentNumber: studentIdClean,
+          studentName: fullName,
+          subjectId: subjectId,
+          subjectCode: subjectCode,
+          subjectName: subjectName,
+          courseCode: subjectCode,
+          instructorId: instructorId,
+          instructorName: instructorName,
+          section: section,
+          schoolYearId: schoolYearId,
+          semester: semester,
+          status: "active",
+          enrolledAt: nowISO(),
+        };
+        DB.enrollments.push(enrollDoc);
+        try {
+          await setDoc(doc(db, "enrollments", enrollmentId), enrollDoc);
+        } catch (e) {
+          console.warn("[SmartLab] Save enrollment doc error:", e);
+        }
+
+        createdCount++;
+        results.push({
+          studentId: studentIdClean,
+          name: fullName,
+          email: email,
+          username: studentIdClean,
+          subject: subjectCode,
+          section: section,
+          tempPassword: tempPassword,
+          status: "Account Generated",
+          mustChangePassword: true,
+          isNew: true,
+        });
+      }
+    } catch (rowErr) {
+      console.error("[SmartLab] Process student row error:", rowErr);
+      skippedCount++;
+    }
+  }
+
+  // Record Class List Import History
+  const importId = `imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const importRecord = {
+    id: importId,
+    importId: importId,
+    instructorId: instructorId,
+    instructorName: instructorName,
+    subjectId: subjectId,
+    subjectCode: subjectCode,
+    subjectName: subjectName,
+    schoolYearId: schoolYearId,
+    semester: semester,
+    section: section,
+    totalRecords: records.length,
+    createdCount: createdCount,
+    enrolledCount: enrolledExistingCount,
+    invalidCount: skippedCount,
+    fileName: meta.fileName || "class_list.xlsx",
+    importedAt: nowISO(),
+  };
+
+  DB.classListImports.unshift(importRecord);
+  try {
+    await setDoc(doc(db, "classListImports", importId), importRecord);
+  } catch (e) {
+    console.warn("[SmartLab] Save import record error:", e);
+  }
+
+  // Audit log
+  if (DB.auditLog) {
+    DB.auditLog.unshift({
+      id: Date.now() + Math.random(),
+      actorName: instructorName,
+      action: "Imported Class List",
+      target: `${subjectCode} (${section}) — ${createdCount} created, ${enrolledExistingCount} enrolled`,
+      at: nowISO(),
+    });
+  }
+
+  flush();
+
+  return {
+    results,
+    summary: {
+      total: records.length,
+      createdCount,
+      enrolledExistingCount,
+      skippedCount,
+      importId,
+    },
+  };
+}
+
+/**
+ * Changes student's temporary password on first login
+ */
+export async function changeStudentPassword(userId, newPassword) {
+  try {
+    if (!newPassword || newPassword.length < 8) {
+      return { error: "New password must be at least 8 characters long." };
+    }
+    // Update Firebase Auth if logged in
+    if (auth.currentUser) {
+      try {
+        await updatePassword(auth.currentUser, newPassword);
+      } catch (authErr) {
+        console.warn("[SmartLab] updatePassword in Auth:", authErr);
+      }
+    }
+
+    const hashed = hashPassword(newPassword);
+    const uRef = doc(db, "users", userId);
+    await updateDoc(uRef, {
+      password: hashed,
+      mustChangePassword: false,
+      temporaryPasswordIssued: false,
+      updatedAt: nowISO(),
+    });
+
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      u.password = hashed;
+      u.mustChangePassword = false;
+      u.temporaryPasswordIssued = false;
+      u.updatedAt = nowISO();
+    }
+    flush();
+
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName: u?.name || "Student",
+        action: "Changed Initial Password",
+        target: `${u?.name || "Student"} (${u?.email || userId})`,
+        at: nowISO(),
+      });
+    }
+
+    return { success: true };
+  } catch (err) {
+    return { error: err.message || "Failed to update password." };
+  }
+}
+
+/**
+ * Activates, deactivates, or suspends a user account
+ */
+export async function updateUserStatus(userId, status, isActive, actorName = "Admin") {
+  try {
+    const act = isActive !== undefined ? Boolean(isActive) : status === "active";
+    const uRef = doc(db, "users", userId);
+    await updateDoc(uRef, {
+      accountStatus: status,
+      status: status,
+      isActive: act,
+      updatedAt: nowISO(),
+    });
+
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      u.accountStatus = status;
+      u.status = status;
+      u.isActive = act;
+      u.updatedAt = nowISO();
+    }
+    flush();
+
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName,
+        action: act ? "Activated Account" : "Deactivated/Suspended Account",
+        target: `${u?.name || userId} [${status}]`,
+        at: nowISO(),
+      });
+    }
+    return { success: true };
+  } catch (err) {
+    return { error: err.message || "Failed to update user status." };
+  }
+}
+
+/**
+ * Resets user password and sets temporary password
+ */
+export async function resetUserPassword(userId, newTempPassword, actorName = "Admin") {
+  try {
+    const hashed = hashPassword(newTempPassword);
+    const uRef = doc(db, "users", userId);
+    await updateDoc(uRef, {
+      password: hashed,
+      mustChangePassword: true,
+      temporaryPasswordIssued: true,
+      updatedAt: nowISO(),
+    });
+
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      u.password = hashed;
+      u.mustChangePassword = true;
+      u.temporaryPasswordIssued = true;
+      u.updatedAt = nowISO();
+    }
+    flush();
+
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName,
+        action: "Reset Password",
+        target: `${u?.name || userId}`,
+        at: nowISO(),
+      });
+    }
+    return { success: true, tempPassword: newTempPassword };
+  } catch (err) {
+    return { error: err.message || "Failed to reset password." };
+  }
+}
+
+/**
+ * Updates user profile information
+ */
+export async function updateUserProfile(userId, updates = {}, actorName = "Admin") {
+  try {
+    const uRef = doc(db, "users", userId);
+    const safeUpdates = {
+      ...updates,
+      updatedAt: nowISO(),
+    };
+    delete safeUpdates.id;
+    delete safeUpdates.uid;
+    delete safeUpdates.role; // Prevent privilege escalation
+
+    await updateDoc(uRef, safeUpdates);
+
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      Object.assign(u, safeUpdates);
+    }
+    flush();
+
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName,
+        action: "Updated User Profile",
+        target: `${u?.name || userId}`,
+        at: nowISO(),
+      });
+    }
+    return { success: true };
+  } catch (err) {
+    return { error: err.message || "Failed to update profile." };
   }
 }
 

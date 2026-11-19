@@ -1,32 +1,45 @@
 import { useState, useEffect } from "react";
-import { DB, createAuthAccount, sendReset, flush, hashPassword, syncAllUserProfilesToUniformSchema } from "../../dataLayer";
+import {
+  DB,
+  createAdminAccount,
+  updateUserStatus,
+  resetUserPassword,
+  updateUserProfile,
+  sendReset,
+  flush,
+  syncAllUserProfilesToUniformSchema,
+} from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import BackButton from "../../components/common/BackButton";
-import { genTempPassword, nowISO, logAudit, roleBadge, roleLabel } from "../../utils/constants";
+import Spinner from "../../components/common/Spinner";
+import { genTempPassword, roleBadge, roleLabel } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
 export default function SuperAdminAccounts({ user, setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [msg, setMsg] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({
+  const [msg, setMsg] = useState(null);
+  const [activeTab, setActiveTab] = useState("admin"); // 'admin' | 'instructor' | 'student'
+  const [search, setSearch] = useState("");
+
+  // Modal States
+  const [showCreateAdmin, setShowCreateAdmin] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [adminForm, setAdminForm] = useState({
     firstName: "",
     lastName: "",
     email: "",
-    role: "admin",
-    studentId: "",
-    department: "",
+    department: "Administration",
+    username: "",
+    password: "",
   });
+
   const [tempPwModal, setTempPwModal] = useState(null);
-  const [deactivateConfirm, setDeactivateConfirm] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [editAdmin, setEditAdmin] = useState(null);
+  const [statusConfirm, setStatusConfirm] = useState(null);
   const [resetConfirm, setResetConfirm] = useState(null);
-  const [filterRole, setFilterRole] = useState("");
-  const [search, setSearch] = useState("");
-  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     syncAllUserProfilesToUniformSchema(DB.users);
@@ -49,308 +62,488 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
       label: null,
       items: [
         { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        {
-          key: "pending",
-          icon: "⏰",
-          label: "Pending Approvals",
-          count: DB.pendingAccounts.filter(p => p.status === "pending").length,
-        },
         { key: "accounts", icon: "👥", label: "Account Management" },
       ],
     },
     {
       label: "System",
       items: [
-        { key: "history", icon: "📜", label: "History" },
+        { key: "history", icon: "📜", label: "Audit Logs" },
         { key: "logout", icon: "🚪", label: "Logout" },
       ],
     },
   ];
 
-  const set = (k) => (e) => setCreateForm(f => ({ ...f, [k]: e.target.value }));
+  const admins = (DB.users || []).filter((u) => u.role === "admin");
+  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const students = (DB.users || []).filter((u) => u.role === "student");
 
-  const createAccount = async (e) => {
-    e.preventDefault();
-    if (!createForm.firstName || !createForm.email) return;
-    const em = createForm.email.trim().toLowerCase();
-    if (DB.users.find(u => u.email.toLowerCase() === em)) {
-      setMsg("That email is already registered.");
-      return;
-    }
-    const tempPw = genTempPassword();
-    const res = await createAuthAccount(em, tempPw);
-    if (res.error) {
-      setMsg("Failed to create Firebase Auth user: " + res.error);
-      return;
-    }
-    const uid = res.uid;
-    const fullName = (createForm.firstName.trim() + " " + (createForm.lastName || "").trim()).trim();
-    const username = em.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
-    const hashedPassword = hashPassword(tempPw);
-    const newUser = {
-      accountStatus: "active",
-      createdAt: nowISO(),
-      department: createForm.department || "",
-      email: em,
-      fullName: fullName,
-      id: uid,
-      isActive: true,
-      name: fullName,
-      password: hashedPassword,
-      role: createForm.role,
-      status: "active",
-      studentId: createForm.role === "student" ? createForm.studentId || "" : "",
-      uid: uid,
-      updatedAt: nowISO(),
-      username: username,
-    };
-    DB.users.push(newUser);
-    await flush();
-    logAudit(user.name, "Created account", newUser.name + " (" + newUser.email + ") as " + roleLabel[newUser.role]);
-    setShowCreate(false);
-    setCreateForm({ firstName: "", lastName: "", email: "", role: "admin", studentId: "", department: "" });
-    setTempPwModal({ name: newUser.name, email: newUser.email, password: tempPw });
-    forceUpdate(n => n + 1);
-  };
+  const currentList = activeTab === "admin" ? admins : activeTab === "instructor" ? instructors : students;
 
-  const forceReset = async (u) => {
-    const res = await sendReset(u.email);
-    if (res.error) {
-      setMsg("Password reset email failed: " + res.error);
-    } else {
-      setMsg("Secure password reset link has been dispatched to " + u.email + " via Firebase Authentication.");
-      logAudit(user.name, "Sent password reset email", u.name + " (" + u.email + ")");
-    }
-    setResetConfirm(null);
-    forceUpdate(n => n + 1);
-  };
-
-  const toggleDeactivate = async (u) => {
-    const newStatus = u.status === "active" ? "deactivated" : "active";
-    DB.users = DB.users.map(x => (x.id === u.id ? {
-      ...x,
-      status: newStatus,
-      accountStatus: newStatus,
-      isActive: newStatus === "active",
-      updatedAt: nowISO(),
-    } : x));
-    await flush();
-    logAudit(user.name, (newStatus === "active" ? "Reactivated" : "Deactivated") + " account", u.name + " (" + u.email + ")");
-    setMsg(u.name + " was " + (newStatus === "active" ? "reactivated." : "deactivated."));
-    setDeactivateConfirm(null);
-    forceUpdate(n => n + 1);
-  };
-
-  const deleteUser = (u) => {
-    DB.users = DB.users.filter(x => x.id !== u.id);
-    DB.enrollments = DB.enrollments.filter(e => e.studentId !== u.id);
-    logAudit(user.name, "Deleted account", u.name + " (" + u.email + ")");
-    setMsg(u.name + "'s account was permanently deleted.");
-    setDeleteConfirm(null);
-    forceUpdate(n => n + 1);
-  };
-
-  const filtered = DB.users.filter(u => {
-    if (filterRole && u.role !== filterRole) return false;
-    if (search && !u.name.toLowerCase().includes(search.toLowerCase()) && !u.email.toLowerCase().includes(search.toLowerCase()))
-      return false;
-    return true;
+  const filtered = currentList.filter((u) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.name || u.fullName || "").toLowerCase().includes(q) ||
+      (u.email || "").toLowerCase().includes(q) ||
+      (u.username || "").toLowerCase().includes(q) ||
+      (u.department || "").toLowerCase().includes(q) ||
+      (u.studentId || "").toLowerCase().includes(q)
+    );
   });
+
+  const handleOpenCreateAdmin = () => {
+    const pw = genTempPassword();
+    setAdminForm({
+      firstName: "",
+      lastName: "",
+      email: "",
+      department: "Administration",
+      username: "",
+      password: pw,
+    });
+    setShowCreateAdmin(true);
+  };
+
+  const handleCreateAdminSubmit = async (e) => {
+    e.preventDefault();
+    if (!adminForm.firstName || !adminForm.email) return;
+
+    setCreateLoading(true);
+    const fullName = `${adminForm.firstName} ${adminForm.lastName}`.trim();
+    const uname = adminForm.username.trim() || adminForm.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+    const res = await createAdminAccount({
+      firstName: adminForm.firstName,
+      lastName: adminForm.lastName,
+      fullName,
+      email: adminForm.email,
+      department: adminForm.department,
+      username: uname,
+      password: adminForm.password || genTempPassword(),
+      createdBy: user.id || user.uid,
+      createdByName: user.name || user.fullName,
+    });
+
+    setCreateLoading(false);
+
+    if (res.error) {
+      setMsg({ type: "err", text: res.error });
+    } else {
+      setShowCreateAdmin(false);
+      setTempPwModal({
+        name: fullName,
+        email: adminForm.email,
+        username: uname,
+        password: res.tempPassword,
+      });
+      setMsg({ type: "ok", text: `Successfully created Admin account for ${fullName}!` });
+      forceUpdate((n) => n + 1);
+    }
+  };
+
+  const handleToggleStatus = async () => {
+    if (!statusConfirm) return;
+    const newActive = !statusConfirm.isActive;
+    const newStatus = newActive ? "active" : "deactivated";
+
+    await updateUserStatus(statusConfirm.id || statusConfirm.uid, newStatus, newActive, user.name || "Super Admin");
+    setStatusConfirm(null);
+    setMsg({ type: "ok", text: `Account status updated to ${newStatus}.` });
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleResetPassword = async () => {
+    if (!resetConfirm) return;
+    const newTemp = genTempPassword();
+    await resetUserPassword(resetConfirm.id || resetConfirm.uid, newTemp, user.name || "Super Admin");
+
+    // Also send reset email
+    if (resetConfirm.email) {
+      sendReset(resetConfirm.email).catch(() => {});
+    }
+
+    setResetConfirm(null);
+    setTempPwModal({
+      name: resetConfirm.name || resetConfirm.fullName,
+      email: resetConfirm.email,
+      username: resetConfirm.username,
+      password: newTemp,
+      isReset: true,
+    });
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleEditAdminSubmit = async (e) => {
+    e.preventDefault();
+    if (!editAdmin) return;
+
+    await updateUserProfile(
+      editAdmin.id || editAdmin.uid,
+      {
+        name: editAdmin.name,
+        fullName: editAdmin.name,
+        department: editAdmin.department,
+      },
+      user.name || "Super Admin"
+    );
+
+    setEditAdmin(null);
+    setMsg({ type: "ok", text: `Successfully updated profile for ${editAdmin.name}.` });
+    forceUpdate((n) => n + 1);
+  };
 
   return (
     <div className="layout">
       <Sidebar items={defaultSidebar} active="accounts" onNav={handleNav} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.SUPER_ADMIN.DASHBOARD} onBack={() => handleNav("dashboard")} />
-        <div className="fb mb24">
-          <div className="ph" style={{ margin: 0 }}>
-            <h1>Account Management</h1>
-            <p>Create accounts, manage roles, and handle password & security actions in one place.</p>
-          </div>
-          <div className="fac gap8">
-            <button
-              className="btn btn-outline"
-              onClick={async () => {
-                setSyncing(true);
-                try {
-                  await syncAllUserProfilesToUniformSchema(DB.users);
-                  setMsg("All user records in Firestore have been synchronized to the uniform 15-field schema with SHA-256 hashed password (passwordHash removed).");
-                } catch (e) {
-                  setMsg("Sync error: " + (e.message || String(e)));
-                } finally {
-                  setSyncing(false);
-                }
-              }}
-              disabled={syncing}
-            >
-              {syncing ? "🔄 Syncing..." : "⚡ Sync Uniform Schema & Hashes"}
-            </button>
-            <button className="btn btn-primary" onClick={() => setShowCreate(!showCreate)}>
-              + Create Account
-            </button>
-          </div>
-        </div>
-        {msg && <div className="alert al-ok">✅ {msg}</div>}
-        <div className="alert al-info">
-          🔒 Passwords are never displayed in plain text — not even to a Super Admin. Use <strong>Force Reset</strong> to issue a new one-time temporary password instead.
-        </div>
-        {showCreate && (
-          <div className="card mb20">
-            <div className="card-h">
-              <h3 style={{ margin: 0 }}>👤 Create New Account</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}>✕</button>
+
+        <div className="ph" style={{ marginBottom: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <h1>Account Management 👥</h1>
+              <p>Super Admin hierarchy: Create and manage system administrators, with full audit oversight across all roles.</p>
             </div>
-            <div className="card-b">
-              <div className="alert al-info">
-                🔐 A temporary password is generated automatically and shown once — share it securely with the user.
+            {activeTab === "admin" && (
+              <button
+                className="btn btn-primary"
+                onClick={handleOpenCreateAdmin}
+                style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999, fontWeight: 700 }}
+              >
+                + Create Admin Account
+              </button>
+            )}
+          </div>
+        </div>
+
+        {msg && (
+          <div className={"alert mb20 " + (msg.type === "ok" ? "al-ok" : "al-err")}>
+            {msg.type === "ok" ? "✅" : "❌"} {msg.text}
+          </div>
+        )}
+
+        {/* ROLE TABS */}
+        <div style={{ display: "flex", gap: 10, borderBottom: "1px solid #e2e8f0", marginBottom: 20, paddingBottom: 10 }}>
+          {[
+            { key: "admin", label: `System Admins (${admins.length})`, icon: "🛡️" },
+            { key: "instructor", label: `Faculty / Instructors (${instructors.length})`, icon: "👨‍🏫" },
+            { key: "student", label: `Students (${students.length})`, icon: "🎓" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              className={`btn btn-sm ${activeTab === tab.key ? "btn-primary" : "btn-ghost"}`}
+              onClick={() => {
+                setActiveTab(tab.key);
+                setSearch("");
+              }}
+              style={{
+                borderRadius: 999,
+                fontWeight: activeTab === tab.key ? 800 : 600,
+              }}
+            >
+              {tab.icon} {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* SEARCH BAR */}
+        <div className="card mb20">
+          <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 12, alignItems: "center" }}>
+            <span>🔍</span>
+            <input
+              className="fc"
+              style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
+              placeholder={`Search in ${roleLabel[activeTab]} accounts...`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button className="btn btn-ghost btn-xs" onClick={() => setSearch("")}>
+                ✕ Clear
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ACCOUNTS TABLE */}
+        <div className="card">
+          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3 style={{ margin: 0 }}>
+              {activeTab === "admin"
+                ? `Admin Accounts (${filtered.length})`
+                : activeTab === "instructor"
+                ? `Faculty Accounts (Managed by Admin) (${filtered.length})`
+                : `Student Accounts (Generated via Class Imports) (${filtered.length})`}
+            </h3>
+          </div>
+          <div className="card-b" style={{ padding: 0 }}>
+            {filtered.length === 0 ? (
+              <div className="empty" style={{ padding: 36 }}>
+                <div className="ei">👥</div>
+                <h3>No Accounts Found</h3>
+                <p style={{ color: "#64748b" }}>
+                  {activeTab === "admin"
+                    ? "Click '+ Create Admin Account' to add a new administrator."
+                    : "No accounts match the current filter."}
+                </p>
               </div>
-              <form onSubmit={createAccount}>
-                <div className="grid2">
-                  <div className="fg">
-                    <label className="fl">First Name *</label>
-                    <input className="fc" value={createForm.firstName} onChange={set("firstName")} required />
+            ) : (
+              <div className="tbl-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Account Name</th>
+                      <th>Email & Username</th>
+                      {activeTab === "student" && <th>Student ID</th>}
+                      <th>Department / Role</th>
+                      <th>Status</th>
+                      <th>Created</th>
+                      {activeTab === "admin" && <th style={{ textAlign: "right" }}>Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((u) => {
+                      const isActive = u.isActive !== false && u.status !== "deactivated" && u.status !== "inactive";
+                      return (
+                        <tr key={u.id || u.uid}>
+                          <td className="fw7">
+                            {activeTab === "admin" ? "🛡️ " : activeTab === "instructor" ? "👨‍🏫 " : "🎓 "}
+                            {u.name || u.fullName}
+                          </td>
+                          <td>
+                            <div style={{ fontSize: "0.84rem", color: "#1e293b" }}>{u.email}</div>
+                            <div style={{ fontSize: "0.74rem", color: "#64748b" }}>@{u.username || "—"}</div>
+                          </td>
+                          {activeTab === "student" && (
+                            <td>
+                              <span className="code-pill" style={{ fontSize: "0.78rem" }}>
+                                {u.studentId || "—"}
+                              </span>
+                            </td>
+                          )}
+                          <td>
+                            <span style={{ fontSize: "0.82rem", color: "#334155" }}>
+                              {u.department || roleLabel[u.role] || "CICT"}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem" }}>
+                              {isActive ? "Active" : "Deactivated"}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
+                            </span>
+                          </td>
+                          {activeTab === "admin" && (
+                            <td style={{ textAlign: "right" }}>
+                              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                                <button className="btn btn-outline btn-xs" onClick={() => setEditAdmin({ ...u })}>
+                                  ✏️ Edit
+                                </button>
+                                <button className="btn btn-outline btn-xs" onClick={() => setResetConfirm(u)}>
+                                  🔑 Reset PW
+                                </button>
+                                <button
+                                  className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
+                                  onClick={() => setStatusConfirm(u)}
+                                  style={{ fontSize: "0.74rem" }}
+                                >
+                                  {isActive ? "Deactivate" : "Activate"}
+                                </button>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* CREATE ADMIN MODAL */}
+        {showCreateAdmin && (
+          <div className="modal-bg" onClick={() => setShowCreateAdmin(false)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+              <div className="modal-h">
+                <h3 style={{ margin: 0 }}>Create System Admin Account</h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)}>✕</button>
+              </div>
+              <form onSubmit={handleCreateAdminSubmit}>
+                <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div className="fg">
+                      <label className="fl">First Name *</label>
+                      <input
+                        className="fc"
+                        placeholder="e.g. John"
+                        value={adminForm.firstName}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, firstName: e.target.value }))}
+                        required
+                        autoFocus
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">Last Name *</label>
+                      <input
+                        className="fc"
+                        placeholder="e.g. Admin"
+                        value={adminForm.lastName}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, lastName: e.target.value }))}
+                        required
+                      />
+                    </div>
                   </div>
+
                   <div className="fg">
-                    <label className="fl">Last Name</label>
-                    <input className="fc" value={createForm.lastName} onChange={set("lastName")} />
+                    <label className="fl">Admin Email Address *</label>
+                    <input
+                      className="fc"
+                      type="email"
+                      placeholder="admin@smartlab.edu"
+                      value={adminForm.email}
+                      onChange={(e) => setAdminForm((f) => ({ ...f, email: e.target.value }))}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div className="fg">
+                      <label className="fl">Department / Office</label>
+                      <input
+                        className="fc"
+                        placeholder="Administration / CICT"
+                        value={adminForm.department}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, department: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">Username</label>
+                      <input
+                        className="fc"
+                        placeholder="Auto-generated if blank"
+                        value={adminForm.username}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, username: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="fg">
+                    <label className="fl">Initial Password *</label>
+                    <input
+                      className="fc"
+                      type="text"
+                      value={adminForm.password}
+                      onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
+                      required
+                    />
+                    <div className="fhint">Strong password generated. Share securely with the administrator.</div>
                   </div>
                 </div>
-                <div className="grid2">
-                  <div className="fg">
-                    <label className="fl">Email *</label>
-                    <input className="fc" type="email" value={createForm.email} onChange={set("email")} required />
-                  </div>
-                  <div className="fg">
-                    <label className="fl">Role *</label>
-                    <select className="fc" value={createForm.role} onChange={set("role")}>
-                      <option value="admin">Admin</option>
-                      <option value="instructor">Instructor</option>
-                      <option value="student">Student</option>
-                      <option value="super_admin">Super Admin</option>
-                    </select>
-                  </div>
-                </div>
-                {createForm.role === "student" && (
-                  <div className="fg">
-                    <label className="fl">Student ID</label>
-                    <input className="fc" value={createForm.studentId} onChange={set("studentId")} />
-                  </div>
-                )}
-                <div className="fac gap8">
-                  <button type="submit" className="btn btn-primary">Create Account</button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setShowCreate(false)}>Cancel</button>
+
+                <div className="modal-f" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => setShowCreateAdmin(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary" disabled={createLoading}>
+                    {createLoading ? (
+                      <span className="fac gap8">
+                        <Spinner size={16} /> Creating Admin...
+                      </span>
+                    ) : (
+                      "Create Admin Account →"
+                    )}
+                  </button>
                 </div>
               </form>
             </div>
           </div>
         )}
-        <div className="card mb20">
-          <div className="card-b" style={{ padding: "14px 18px" }}>
-            <div className="grid2">
-              <div className="fg" style={{ margin: 0 }}>
-                <label className="fl">Search by Name or Email</label>
-                <input className="fc" placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} />
-              </div>
-              <div className="fg" style={{ margin: 0 }}>
-                <label className="fl">Filter by Role</label>
-                <select className="fc" value={filterRole} onChange={e => setFilterRole(e.target.value)}>
-                  <option value="">All Roles</option>
-                  <option value="student">Student</option>
-                  <option value="instructor">Instructor</option>
-                  <option value="admin">Admin</option>
-                  <option value="super_admin">Super Admin</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="card">
-          <div className="card-b" style={{ padding: 0 }}>
-            <div className="tbl-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Security</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map(u => (
-                    <tr key={u.id}>
-                      <td className="fac gap9">
-                        <div className="avatar" style={{ background: "var(--pl)", color: "var(--p)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                            <circle cx="12" cy="7" r="4" />
-                          </svg>
-                        </div>
-                        <strong>{u.name}</strong>
-                      </td>
-                      <td className="ts tl">{u.email}</td>
-                      <td><span className={"badge " + roleBadge[u.role]}>{roleLabel[u.role]}</span></td>
-                      <td><span className="badge b-blue" style={{ fontSize: ".72rem" }}>Firebase Auth 🔒</span></td>
-                      <td>
-                        <span className={"badge " + (u.status === "active" ? "b-green" : "b-gray")}>
-                          {u.status === "active" ? "● Active" : "○ " + u.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="fac gap7" style={{ flexWrap: "wrap" }}>
-                          <button className="btn btn-outline btn-sm" onClick={() => setResetConfirm(u)}>
-                            Force Reset Password
-                          </button>
-                          <button className="btn btn-warn btn-sm" onClick={() => setDeactivateConfirm(u)}>
-                            {u.status === "active" ? "Deactivate" : "Reactivate"}
-                          </button>
-                          {u.id !== user.id && (
-                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(u)}>
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
 
+        {/* EDIT ADMIN MODAL */}
+        {editAdmin && (
+          <div className="modal-bg" onClick={() => setEditAdmin(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+              <div className="modal-h">
+                <h3 style={{ margin: 0 }}>Edit Admin Profile</h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)}>✕</button>
+              </div>
+              <form onSubmit={handleEditAdminSubmit}>
+                <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  <div className="fg">
+                    <label className="fl">Full Name</label>
+                    <input
+                      className="fc"
+                      value={editAdmin.name || editAdmin.fullName}
+                      onChange={(e) => setEditAdmin((u) => ({ ...u, name: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Department / Office</label>
+                    <input
+                      className="fc"
+                      value={editAdmin.department || ""}
+                      onChange={(e) => setEditAdmin((u) => ({ ...u, department: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="modal-f" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => setEditAdmin(null)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* CREDENTIALS VIEW MODAL */}
         {tempPwModal && (
           <div className="modal-bg" onClick={() => setTempPwModal(null)}>
-            <div className="modal modal-sm" onClick={e => e.stopPropagation()}>
+            <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
               <div className="modal-h">
-                <h3 style={{ margin: 0 }}>🔐 Temporary Password</h3>
+                <h3 style={{ margin: 0 }}>🔐 Admin Credentials</h3>
                 <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)}>✕</button>
               </div>
               <div className="modal-b">
-                <div className="alert al-warn">
-                  ⚠️ This password is shown once and is not stored anywhere else. Copy it now and share it securely with {tempPwModal.name}.
+                <div className="alert al-ok mb16">
+                  {tempPwModal.isReset
+                    ? `Password reset successful for ${tempPwModal.name}!`
+                    : `Admin account provisioned for ${tempPwModal.name}!`}
                 </div>
-                <div className="fg">
-                  <label className="fl">Email</label>
+                <div className="fg mb12">
+                  <label className="fl">Login Email / Username</label>
                   <div className="ts fw7">{tempPwModal.email}</div>
                 </div>
-                <div className="fg">
+                <div className="fg mb16">
                   <label className="fl">Temporary Password</label>
                   <div className="code-pill" style={{ width: "100%", justifyContent: "center", fontSize: "1.05rem" }}>
                     {tempPwModal.password}
                   </div>
                 </div>
                 <button
+                  type="button"
                   className="btn btn-primary btn-full"
                   onClick={() => {
-                    navigator.clipboard?.writeText(tempPwModal.password).catch(() => { });
+                    navigator.clipboard?.writeText(tempPwModal.password).catch(() => {});
                   }}
                 >
-                  Copy Password
+                  📋 Copy Password
                 </button>
-                <button className="btn btn-ghost btn-full mt8" onClick={() => setTempPwModal(null)}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-full mt8"
+                  onClick={() => setTempPwModal(null)}
+                >
                   Done
                 </button>
               </div>
@@ -358,51 +551,28 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
           </div>
         )}
 
+        {/* ACTIVATE / DEACTIVATE CONFIRM MODAL */}
+        <ConfirmModal
+          open={!!statusConfirm}
+          onClose={() => setStatusConfirm(null)}
+          onConfirm={handleToggleStatus}
+          title={statusConfirm?.isActive !== false ? "Deactivate Admin Account" : "Activate Admin Account"}
+          message={`Are you sure you want to ${statusConfirm?.isActive !== false ? "deactivate" : "activate"} administrator ${statusConfirm?.name}?`}
+          confirmLabel={statusConfirm?.isActive !== false ? "Deactivate Account" : "Activate Account"}
+          danger={statusConfirm?.isActive !== false}
+        />
+
+        {/* RESET PASSWORD CONFIRM MODAL */}
         <ConfirmModal
           open={!!resetConfirm}
           onClose={() => setResetConfirm(null)}
-          onConfirm={() => forceReset(resetConfirm)}
-          title="Send Password Reset Email?"
-          message={
-            "A secure password reset link will be sent to " +
-            (resetConfirm && resetConfirm.email) +
-            " via Firebase Authentication. They will be able to choose a new password directly."
-          }
-          confirmLabel="Send Reset Link"
-          icon="🔐"
-        />
-        <ConfirmModal
-          open={!!deactivateConfirm}
-          onClose={() => setDeactivateConfirm(null)}
-          onConfirm={() => toggleDeactivate(deactivateConfirm)}
-          title={deactivateConfirm && deactivateConfirm.status === "active" ? "Deactivate Account?" : "Reactivate Account?"}
-          message={
-            deactivateConfirm && deactivateConfirm.status === "active"
-              ? (deactivateConfirm && deactivateConfirm.name) +
-              " will be immediately signed out and unable to log back in until reactivated."
-              : (deactivateConfirm && deactivateConfirm.name) + " will be able to sign in again."
-          }
-          confirmLabel={deactivateConfirm && deactivateConfirm.status === "active" ? "Deactivate" : "Reactivate"}
-          danger={deactivateConfirm && deactivateConfirm.status === "active"}
-        />
-        <ConfirmModal
-          open={!!deleteConfirm}
-          onClose={() => setDeleteConfirm(null)}
-          onConfirm={() => deleteUser(deleteConfirm)}
-          title="Permanently Delete Account?"
-          message={
-            'This permanently removes "' +
-            (deleteConfirm && deleteConfirm.name) +
-            '" (' +
-            (deleteConfirm && deleteConfirm.email) +
-            ") and cannot be undone. Their submissions and enrollments tied to this account will be orphaned."
-          }
-          requireTextMatch={deleteConfirm ? deleteConfirm.email : ""}
-          confirmLabel="Delete Account"
-          danger
+          onConfirm={handleResetPassword}
+          title="Reset Admin Password"
+          message={`Generate a new temporary password for administrator ${resetConfirm?.name}?`}
+          confirmLabel="Reset Password"
+          danger={false}
         />
       </main>
     </div>
   );
 }
-

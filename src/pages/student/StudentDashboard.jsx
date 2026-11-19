@@ -15,6 +15,7 @@ import StudentSubjectView from "./StudentSubjectView";
 import StudentActivities from "./StudentActivities";
 import StudentResults from "./StudentResults";
 import StudentEnroll from "./StudentEnroll";
+import ForcePasswordChangeModal from "../../components/auth/ForcePasswordChangeModal";
 import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
@@ -48,6 +49,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
   const [quickCode, setQuickCode] = useState("");
   const [quickMsg, setQuickMsg] = useState(null);
+  const [mustChangePw, setMustChangePw] = useState(() => Boolean(user?.mustChangePassword));
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -143,6 +145,16 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
   return (
     <div className="layout">
+      {mustChangePw && (
+        <ForcePasswordChangeModal
+          user={user}
+          onPasswordChanged={() => {
+            setMustChangePw(false);
+            if (user) user.mustChangePassword = false;
+            forceUpdate((n) => n + 1);
+          }}
+        />
+      )}
       <Sidebar items={STUDENT_SIDEBAR_ITEMS} active={isSubjectsView ? "subjects" : "dashboard"} onNav={setPage} />
       <main className="main fade-in">
         {isSubjectsView && (

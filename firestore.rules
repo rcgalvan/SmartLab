@@ -34,21 +34,42 @@ service cloud.firestore {
       allow list: if isStaff()
                   || (active() && resource.data.role == 'instructor');
 
-      // Super Admin creates/provisions profiles; students may only write their own initial student profile.
+      // Hierarchical account provisioning:
+      // - Super Admin creates/provisions Admin accounts (and any accounts).
+      // - Admin creates/provisions Faculty/Instructor accounts.
+      // - Faculty/Instructors create Student accounts via Class List Imports.
+      // - Students may write their own initial student profile.
       allow create: if isSuper() || (
+        active() && me().role in ['admin', 'super_admin'] &&
+        request.resource.data.role == 'instructor'
+      ) || (
+        active() && me().role in ['instructor', 'admin', 'super_admin'] &&
+        request.resource.data.role == 'student'
+      ) || (
         signedIn() && request.auth.uid == userId &&
         request.resource.data.role == 'student' &&
         request.resource.data.isActive == true
       );
 
       // Prevent privilege escalation: users can never modify their assigned role or UID.
+      // Admins can update instructors. Super Admin can update any.
       allow update: if isSuper() || (
+        active() && me().role in ['admin', 'super_admin'] &&
+        resource.data.role == 'instructor'
+      ) || (
         signedIn() && request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid'])
       );
 
       // Only Super Admin can remove user records.
       allow delete: if isSuper();
+    }
+
+    // Class list import history
+    match /classListImports/{id} {
+      allow read: if isStaff();
+      allow create: if active() && me().role in ['instructor', 'admin', 'super_admin'];
+      allow update, delete: if isSuper() || (active() && me().role == 'admin');
     }
 
     // Signup requests. A new person can only create THEIR OWN request, as

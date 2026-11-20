@@ -21,12 +21,69 @@ function normalizeKey(k) {
 }
 
 /**
+ * Extracts 2-digit school year starting prefix (e.g., '2026–2027' -> '26', 'sy_2026_2027' -> '26')
+ */
+export function getSchoolYearPrefix(schoolYear) {
+  if (!schoolYear) return "26";
+  const str =
+    typeof schoolYear === "string"
+      ? schoolYear
+      : String(schoolYear.schoolYearName || schoolYear.name || schoolYear.id || "");
+  const match4 = str.match(/20(\d{2})/);
+  if (match4) return match4[1];
+  const match2 = str.match(/\b(\d{2})\b/);
+  return match2 ? match2[1] : "26";
+}
+
+/**
+ * Validates student ID format: 26-1435-708
+ * - First two digits represent the starting school year (e.g. 26 = 2026–2027)
+ * - Remaining digits follow the Student ID provided by the school
+ * Format requirement: YY-XXXX-XXX (e.g. 26-1435-708)
+ */
+export function validateStudentIdFormat(studentId, schoolYear) {
+  const clean = String(studentId || "").trim();
+  if (!clean) {
+    return {
+      valid: false,
+      error: "Missing Student ID. Student ID is required and cannot be auto-generated.",
+    };
+  }
+
+  // Enforce format: YY-XXXX-XXX (2 digits, hyphen, 4 digits, hyphen, 3 digits)
+  const formatRegex = /^\d{2}-\d{4}-\d{3}$/;
+  if (!formatRegex.test(clean)) {
+    return {
+      valid: false,
+      error: `Invalid Student ID format "${clean}". Must follow format YY-XXXX-XXX (e.g. 26-1435-708).`,
+    };
+  }
+
+  if (schoolYear) {
+    const expectedPrefix = getSchoolYearPrefix(schoolYear);
+    const actualPrefix = clean.slice(0, 2);
+    if (actualPrefix !== expectedPrefix) {
+      const syName =
+        typeof schoolYear === "string"
+          ? schoolYear
+          : schoolYear.schoolYearName || schoolYear.name || schoolYear.id || expectedPrefix;
+      return {
+        valid: false,
+        error: `Student ID prefix "${actualPrefix}" does not match school year ${syName} (expected "${expectedPrefix}-XXXX-XXX").`,
+      };
+    }
+  }
+
+  return { valid: true };
+}
+
+/**
  * Generates and downloads a sample Excel template for class list imports
  */
 export function downloadClassListTemplate(format = "xlsx") {
   const sampleData = [
     {
-      "Student ID": "2024-00001",
+      "Student ID": "26-1435-708",
       "First Name": "Juan",
       "Last Name": "Dela Cruz",
       "Middle Name": "Santos",
@@ -37,7 +94,7 @@ export function downloadClassListTemplate(format = "xlsx") {
       "Subject": "INTE1015",
     },
     {
-      "Student ID": "2024-00002",
+      "Student ID": "26-1435-709",
       "First Name": "Maria",
       "Last Name": "Santos",
       "Middle Name": "Reyes",
@@ -48,7 +105,7 @@ export function downloadClassListTemplate(format = "xlsx") {
       "Subject": "INTE1015",
     },
     {
-      "Student ID": "2024-00003",
+      "Student ID": "26-1435-710",
       "First Name": "Alex",
       "Last Name": "Garcia",
       "Middle Name": "Lopez",
@@ -150,17 +207,17 @@ export function parseClassListFile(file) {
 }
 
 /**
- * Validates parsed class list records against existing database records
+ * Validates parsed class list records against existing database records and school year constraints
  */
-export function validateClassListRecords(records, existingUsers = [], selectedSubject = {}) {
+export function validateClassListRecords(records, existingUsers = [], selectedSubject = {}, schoolYear = null) {
   const seenIds = new Set();
   const seenEmails = new Set();
 
   const existingMap = new Map();
+  const existingEmailMap = new Map();
   (existingUsers || []).forEach((u) => {
     if (u.studentId) existingMap.set(String(u.studentId).trim().toLowerCase(), u);
-    if (u.email) existingMap.set(String(u.email).trim().toLowerCase(), u);
-    if (u.username) existingMap.set(String(u.username).trim().toLowerCase(), u);
+    if (u.email) existingEmailMap.set(String(u.email).trim().toLowerCase(), u);
   });
 
   let validNewCount = 0;
@@ -172,36 +229,69 @@ export function validateClassListRecords(records, existingUsers = [], selectedSu
     const idClean = String(r.studentId || "").trim();
     const idLower = idClean.toLowerCase();
 
-    // 1. Check Student ID presence
+    // 1. Require every imported student to have a Student ID (cannot be auto-generated)
     if (!idClean) {
-      errors.push("Missing Student ID");
+      errors.push("Missing Student ID. Student IDs must be provided in the import file and cannot be auto-generated.");
     }
 
-    // 2. Check Name presence
+    // 2. Validate Student ID format & School Year
+    const existingById = idClean ? existingMap.get(idLower) : null;
+    const existingByEmail = r.email ? existingEmailMap.get(r.email.trim().toLowerCase()) : null;
+
+    if (idClean) {
+      // Check for duplicate Student ID in the uploaded file
+      if (seenIds.has(idLower)) {
+        errors.push("Duplicate Student ID in file. Each student in the import file must have a globally unique Student ID.");
+      } else {
+        seenIds.add(idLower);
+      }
+
+      // If student already exists in the system database
+      if (existingById) {
+        // Enforce account integrity: if email is also provided, it must match this student
+        if (existingByEmail && existingByEmail.studentId && existingByEmail.studentId.trim().toLowerCase() !== idLower) {
+          errors.push(`Student ID conflict: email belongs to another student ID (${existingByEmail.studentId}) in database`);
+        }
+        if (existingById.role && existingById.role !== "student") {
+          errors.push(`Student ID conflict: ID belongs to an existing ${existingById.role} account.`);
+        }
+      } else {
+        // For new students: strictly enforce format YY-XXXX-XXX (e.g. 26-1435-708) and school year prefix
+        const formatResult = validateStudentIdFormat(idClean, schoolYear);
+        if (!formatResult.valid) {
+          errors.push(formatResult.error);
+        }
+
+        // Email conflict check for new students
+        if (existingByEmail) {
+          errors.push(`Email already registered to existing account (${existingByEmail.name || existingByEmail.email}). Cannot assign new Student ID.`);
+        }
+      }
+    }
+
+    // 3. Name presence validation
     if (!r.firstName || !r.lastName) {
       if (!r.fullName) {
         errors.push("Missing First Name or Last Name");
       }
     }
 
-    // 3. Check Email format if provided
+    // 4. Email format check if provided
     if (r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
       errors.push("Invalid Email format");
     }
 
-    // 4. Check for duplicate ID in the uploaded file
-    if (idClean) {
-      if (seenIds.has(idLower)) {
-        errors.push("Duplicate Student ID in file");
+    // 5. Duplicate email check in file
+    if (r.email) {
+      const emailLower = r.email.trim().toLowerCase();
+      if (seenEmails.has(emailLower)) {
+        errors.push("Duplicate Email in file");
       } else {
-        seenIds.add(idLower);
+        seenEmails.add(emailLower);
       }
     }
 
-    // 5. Check if user already exists in system database
-    const existingUser = idClean ? existingMap.get(idLower) : null;
-    const existingByEmail = r.email ? existingMap.get(r.email.toLowerCase()) : null;
-    const match = existingUser || existingByEmail;
+    const match = existingById || (existingByEmail && existingByEmail.role === "student" ? existingByEmail : null);
 
     let status = "valid_new";
     let statusLabel = "Valid (New Student)";

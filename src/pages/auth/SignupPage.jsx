@@ -216,7 +216,7 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
             {form.role === "student" && (
               <div className="fg" style={{ marginBottom: 14 }}>
                 <label className="fl">Student ID</label>
-                <input className="fc" placeholder="e.g. 2026-00123" value={form.studentId} onChange={set("studentId")} />
+                <input className="fc" placeholder="e.g. 26-1435-708" value={form.studentId} onChange={set("studentId")} />
               </div>
             )}
 

@@ -17,6 +17,7 @@ import {
   parseClassListFile,
   validateClassListRecords,
   exportCredentialsSheet,
+  getSchoolYearPrefix,
 } from "../../utils/classListHelper";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -43,6 +44,10 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
   const handleSchoolYearChange = (newSY) => {
     setSelectedSyId(newSY.id);
     setSelectedSchoolYear(newSY.id);
+    if (parsedRows) {
+      const validation = validateClassListRecords(parsedRows, DB.users || [], selectedSubject, newSY);
+      setValidationResult(validation);
+    }
     if (onSchoolYearChange) onSchoolYearChange(newSY);
   };
 
@@ -92,8 +97,8 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
       const records = await parseClassListFile(file);
       setParsedRows(records);
 
-      // Validate against current DB users
-      const validation = validateClassListRecords(records, DB.users || [], selectedSubject);
+      // Validate against current DB users with school year constraint
+      const validation = validateClassListRecords(records, DB.users || [], selectedSubject, currentSY);
       setValidationResult(validation);
     } catch (err) {
       setParseError(err.message || "Failed to process the uploaded file.");
@@ -133,6 +138,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
         instructorId: user.id || user.uid,
         instructorName: user.name || user.fullName,
         schoolYearId: currentSY.id,
+        schoolYearName: currentSY.schoolYearName,
         semester,
         section,
         fileName: selectedFile?.name || "class_list.xlsx",
@@ -365,6 +371,12 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
             </div>
 
             <div className="card-b" style={{ padding: 0 }}>
+              {validationResult.stats.invalid > 0 && (
+                <div className="alert al-err" style={{ margin: "16px 20px 10px", fontSize: "0.85rem", lineHeight: 1.5 }}>
+                  ⚠️ <strong>{validationResult.stats.invalid} record(s) flagged with invalid or duplicate Student IDs.</strong><br />
+                  Student IDs must follow format <code>YY-XXXX-XXX</code> (e.g. <code>{getSchoolYearPrefix(currentSY)}-1435-708</code> for {currentSY.schoolYearName}), be provided in the import file, and be globally unique. Invalid records are rejected and will not be imported.
+                </div>
+              )}
               <div className="tbl-wrap" style={{ maxHeight: 420 }}>
                 <table>
                   <thead>

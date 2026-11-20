@@ -1489,6 +1489,63 @@ export async function createInstructorAccount({
 }
 
 /**
+ * Extracts 2-digit school year starting prefix (e.g., '2026–2027' -> '26', 'sy_2026_2027' -> '26')
+ */
+export function getSchoolYearPrefix(schoolYear) {
+  if (!schoolYear) return "26";
+  const str =
+    typeof schoolYear === "string"
+      ? schoolYear
+      : String(schoolYear.schoolYearName || schoolYear.name || schoolYear.id || "");
+  const match4 = str.match(/20(\d{2})/);
+  if (match4) return match4[1];
+  const match2 = str.match(/\b(\d{2})\b/);
+  return match2 ? match2[1] : "26";
+}
+
+/**
+ * Validates student ID format: 26-1435-708
+ * - First two digits represent the starting school year (e.g. 26 = 2026–2027)
+ * - Remaining digits follow the Student ID provided by the school
+ * Format requirement: YY-XXXX-XXX (e.g. 26-1435-708)
+ */
+export function validateStudentIdFormat(studentId, schoolYear) {
+  const clean = String(studentId || "").trim();
+  if (!clean) {
+    return {
+      valid: false,
+      error: "Missing Student ID. Student ID is required and cannot be auto-generated.",
+    };
+  }
+
+  // Enforce format: YY-XXXX-XXX (2 digits, hyphen, 4 digits, hyphen, 3 digits)
+  const formatRegex = /^\d{2}-\d{4}-\d{3}$/;
+  if (!formatRegex.test(clean)) {
+    return {
+      valid: false,
+      error: `Invalid Student ID format "${clean}". Must follow format YY-XXXX-XXX (e.g. 26-1435-708).`,
+    };
+  }
+
+  if (schoolYear) {
+    const expectedPrefix = getSchoolYearPrefix(schoolYear);
+    const actualPrefix = clean.slice(0, 2);
+    if (actualPrefix !== expectedPrefix) {
+      const syName =
+        typeof schoolYear === "string"
+          ? schoolYear
+          : schoolYear.schoolYearName || schoolYear.name || schoolYear.id || expectedPrefix;
+      return {
+        valid: false,
+        error: `Student ID prefix "${actualPrefix}" does not match school year ${syName} (expected "${expectedPrefix}-XXXX-XXX").`,
+      };
+    }
+  }
+
+  return { valid: true };
+}
+
+/**
  * Generates a memorable, unique student temporary password
  */
 export function genStudentTempPassword(studentId) {
@@ -1516,6 +1573,7 @@ export async function createStudentBatch(records, meta = {}) {
   const instructorId = String(meta.instructorId || "");
   const instructorName = String(meta.instructorName || "Instructor");
   const schoolYearId = String(meta.schoolYearId || "");
+  const schoolYearName = String(meta.schoolYearName || "");
   const semester = String(meta.semester || "1st Semester");
   const section = String(meta.section || "A");
 
@@ -1523,23 +1581,62 @@ export async function createStudentBatch(records, meta = {}) {
   if (!DB.enrollments) DB.enrollments = [];
   if (!DB.classListImports) DB.classListImports = [];
 
+  const seenBatchIds = new Set();
+
   for (const r of records) {
     try {
       const studentIdClean = String(r.studentId || "").trim();
+
+      // 1. Requirement: Require every imported student to have a Student ID (NEVER auto-generated)
       if (!studentIdClean) {
         skippedCount++;
+        results.push({
+          studentId: "N/A",
+          name: r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim() || "Unknown",
+          status: "Rejected (Missing Student ID)",
+          error: "Missing Student ID. Student IDs must be provided in the import file and cannot be auto-generated.",
+          isNew: false,
+        });
         continue;
       }
 
-      // Check if user already exists by studentId or email
+      // 2. Requirement: Reject duplicate Student IDs within the import batch
+      const idLower = studentIdClean.toLowerCase();
+      if (seenBatchIds.has(idLower)) {
+        skippedCount++;
+        results.push({
+          studentId: studentIdClean,
+          name: r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim(),
+          status: "Rejected (Duplicate in Batch)",
+          error: `Duplicate Student ID in import batch: ${studentIdClean}.`,
+          isNew: false,
+        });
+        continue;
+      }
+      seenBatchIds.add(idLower);
+
+      // 3. Requirement: Check if user already exists by studentId or email in system database
       const existingUser = DB.users.find(
         (u) =>
-          (u.studentId && u.studentId.trim().toLowerCase() === studentIdClean.toLowerCase()) ||
+          (u.studentId && u.studentId.trim().toLowerCase() === idLower) ||
           (r.email && u.email && u.email.trim().toLowerCase() === r.email.trim().toLowerCase())
       );
 
       if (existingUser) {
-        // Associate existing student with subject enrollment (avoid duplicate enrollment)
+        // Enforce global uniqueness: if user with this email has a different studentId, conflict!
+        if (existingUser.studentId && existingUser.studentId.trim().toLowerCase() !== idLower) {
+          skippedCount++;
+          results.push({
+            studentId: studentIdClean,
+            name: r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim(),
+            status: "Rejected (Student ID Conflict)",
+            error: `Student ID conflict: email belongs to another student ID (${existingUser.studentId}) in database.`,
+            isNew: false,
+          });
+          continue;
+        }
+
+        // Requirements 7 & 8: Reuse existing account instead of creating duplicate, preserve records and history
         const uid = existingUser.id || existingUser.uid;
         const enrollmentId = `${uid}_${subjectId}`;
         const alreadyEnrolled = DB.enrollments.some(
@@ -1560,6 +1657,7 @@ export async function createStudentBatch(records, meta = {}) {
             instructorName: instructorName,
             section: section,
             schoolYearId: schoolYearId,
+            schoolYearName: schoolYearName,
             semester: semester,
             status: "active",
             enrolledAt: nowISO(),
@@ -1586,7 +1684,21 @@ export async function createStudentBatch(records, meta = {}) {
           isNew: false,
         });
       } else {
-        // Create NEW student account with unique temporary password
+        // 4. Requirement 2: Validate Student ID format (YY-XXXX-XXX) and school year for new students
+        const formatValidation = validateStudentIdFormat(studentIdClean, schoolYearName || schoolYearId);
+        if (!formatValidation.valid) {
+          skippedCount++;
+          results.push({
+            studentId: studentIdClean,
+            name: r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim(),
+            status: "Rejected (Invalid Format)",
+            error: formatValidation.error,
+            isNew: false,
+          });
+          continue;
+        }
+
+        // 5. Requirements 5 & 6: Do not auto-generate or modify Student ID. Use imported Student ID as account identifier.
         const tempPassword = genStudentTempPassword(studentIdClean);
         const fullName = r.fullName || `${r.firstName || ""} ${r.lastName || ""}`.trim() || `Student ${studentIdClean}`;
         const email =
@@ -1663,6 +1775,7 @@ export async function createStudentBatch(records, meta = {}) {
           instructorName: instructorName,
           section: section,
           schoolYearId: schoolYearId,
+          schoolYearName: schoolYearName,
           semester: semester,
           status: "active",
           enrolledAt: nowISO(),

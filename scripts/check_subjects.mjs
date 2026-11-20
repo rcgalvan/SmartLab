@@ -16,7 +16,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 async function checkSubjects() {
-  await signInWithEmailAndPassword(auth, "superadmin@smartlab.edu", "Super@123");
+  await signInWithEmailAndPassword(auth, "superadmin.official@smartlab.edu", "Super@123");
   const snap = await getDocs(collection(db, "subjects"));
   console.log(`Firestore has ${snap.size} documents in 'subjects' collection.`);
   snap.forEach(d => {

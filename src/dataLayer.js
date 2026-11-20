@@ -863,6 +863,11 @@ export async function signInEmail(identifier, password) {
 
     let emailToUse = trimmed.toLowerCase();
 
+    // Seamlessly map canonical superadmin alias to active verified credential
+    if (emailToUse === "superadmin@smartlab.edu" || emailToUse === "superadmin") {
+      emailToUse = "superadmin.official@smartlab.edu";
+    }
+
     // If identifier is a username or student ID (no @ symbol), securely resolve to registered email
     if (!emailToUse.includes("@")) {
       const q = query(collection(db, "users"), where("username", "==", emailToUse));
@@ -2084,14 +2089,17 @@ export function removeSubjectAssignment(assignmentId) {
 
 export function getAssignedFaculty(subjectId, schoolYearId = null) {
   const syId = schoolYearId || getActiveSchoolYear().id;
+  const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
   const assignment = (DB.subjectAssignments || []).find(
-    (a) => String(a.subjectId) === String(subjectId) && (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
+    (a) =>
+      (String(a.subjectId) === String(subjectId) ||
+        (sub && (a.subjectCode === sub.code || a.subjectCode === sub.courseCode))) &&
+      (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
   );
   if (!assignment) {
     // Fallback: check subject.instructorId if looking at active school year
     const activeSY = getActiveSchoolYear();
     if (String(syId) === String(activeSY.id)) {
-      const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
       if (sub && sub.instructorId) {
         return (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) || null;
       }

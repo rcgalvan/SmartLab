@@ -123,7 +123,7 @@ async function run() {
   const loginRes = await postJson(
     `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,
     {
-      email: "superadmin@smartlab.edu",
+      email: "superadmin.official@smartlab.edu",
       password: "Super@123",
       returnSecureToken: true,
     }

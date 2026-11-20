@@ -119,12 +119,12 @@ function getDefaultPasswordForRole(role) {
 }
 
 async function run() {
-  console.log("1. Signing in as Super Admin...");
+  console.log("1. Signing in as Administrator...");
   const loginRes = await postJson(
     `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,
     {
-      email: "superadmin.official@smartlab.edu",
-      password: "Super@123",
+      email: "admin@smartlab.edu",
+      password: "Admin@123",
       returnSecureToken: true,
     }
   );

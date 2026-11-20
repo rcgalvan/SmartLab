@@ -37,7 +37,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
-    return await signInEmail(email, password);
+    const res = await signInEmail(email, password);
+    if (res && res.user && !auth.currentUser) {
+      const sRes = await startSession(res.user);
+      if (!sRes.error) {
+        setUser(sRes.user);
+        return { user: sRes.user };
+      } else {
+        return { error: sRes.error };
+      }
+    }
+    return res;
   };
 
   const logout = async () => {

@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { signInEmail } from "../../dataLayer";
 import Spinner from "../../components/common/Spinner";
 import STILogo from "../../components/common/STILogo";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function LoginPage({ onLogin, goSignup }) {
   const router = useRouter();
+  const { login } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,11 +29,11 @@ export default function LoginPage({ onLogin, goSignup }) {
     }
 
     setLoading(true);
-    const res = await signInEmail(idVal, password);
-    if (res.error) {
+    const res = await login(idVal, password);
+    if (res && res.error) {
       setError(res.error);
       setLoading(false);
-    } else if (onLogin && res.user) {
+    } else if (onLogin && res && res.user) {
       onLogin(res.user);
     }
     // on success, AuthContext triggers authenticated session routing

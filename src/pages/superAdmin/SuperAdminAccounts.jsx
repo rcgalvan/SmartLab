@@ -104,7 +104,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
   ];
 
   const allUsers = deduplicateUsers(DB.users || []);
-  const admins = allUsers.filter((u) => u.role === "admin");
+  const admins = allUsers.filter((u) => u.role === "admin" || u.role === "super_admin");
   const instructors = allUsers.filter((u) => u.role === "instructor");
   const students = allUsers.filter((u) => u.role === "student");
 
@@ -343,7 +343,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                       return (
                         <tr key={u.id || u.uid}>
                           <td className="fw7">
-                            {activeTab === "admin" ? "🛡️ " : activeTab === "instructor" ? "👨‍🏫 " : "🎓 "}
+                            {u.role === "super_admin" ? "👑 " : activeTab === "admin" ? "🛡️ " : activeTab === "instructor" ? "👨‍🏫 " : "🎓 "}
                             {u.name || u.fullName}
                           </td>
                           <td>
@@ -359,7 +359,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                           )}
                           <td>
                             <span style={{ fontSize: "0.82rem", color: "#334155" }}>
-                              {u.department || roleLabel[u.role] || "CICT"}
+                              {u.department || (u.role === "super_admin" ? "Super Admin" : roleLabel[u.role] || "CICT")}
                             </span>
                           </td>
                           <td>
@@ -381,13 +381,19 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                                 <button className="btn btn-outline btn-xs" onClick={() => setResetConfirm(u)}>
                                   🔑 Reset PW
                                 </button>
-                                <button
-                                  className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
-                                  onClick={() => setStatusConfirm(u)}
-                                  style={{ fontSize: "0.74rem" }}
-                                >
-                                  {isActive ? "Deactivate" : "Activate"}
-                                </button>
+                                {u.role === "super_admin" ? (
+                                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>
+                                    Primary
+                                  </span>
+                                ) : (
+                                  <button
+                                    className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
+                                    onClick={() => setStatusConfirm(u)}
+                                    style={{ fontSize: "0.74rem" }}
+                                  >
+                                    {isActive ? "Deactivate" : "Activate"}
+                                  </button>
+                                )}
                               </div>
                             </td>
                           )}

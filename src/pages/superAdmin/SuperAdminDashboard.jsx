@@ -64,7 +64,7 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
   if (page === "history") return <SuperAdminAudit user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
   const allUsers = deduplicateUsers(DB.users || []);
-  const admins = allUsers.filter((u) => u.role === "admin");
+  const admins = allUsers.filter((u) => u.role === "admin" || u.role === "super_admin");
   const instructors = allUsers.filter((u) => u.role === "instructor");
   const students = allUsers.filter((u) => u.role === "student");
   const recentAudit = (DB.auditLog || []).slice(0, 6);

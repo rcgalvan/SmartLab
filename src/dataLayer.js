@@ -468,12 +468,43 @@ function resetLocal() {
   });
 }
 
+export function deduplicateUsers(users) {
+  if (!Array.isArray(users)) return [];
+  const map = new Map();
+
+  for (const u of users) {
+    if (!u) continue;
+    const email = String(u.email || "").trim().toLowerCase();
+    const username = String(u.username || "").trim().toLowerCase();
+    const id = String(u.id || u.uid || "");
+    const key = email || username || id;
+    if (!key) continue;
+
+    if (!map.has(key)) {
+      map.set(key, u);
+    } else {
+      const existing = map.get(key);
+      const isCurrentBetter =
+        (u.uid && u.uid === u.id && (!existing.uid || existing.uid !== existing.id)) ||
+        (!existing.studentId && u.studentId) ||
+        (!existing.department && u.department);
+      if (isCurrentBetter) {
+        map.set(key, { ...existing, ...u });
+      }
+    }
+  }
+
+  return Array.from(map.values());
+}
+
 function setCollection(name, items) {
-  const sorted = [...items].sort(SORTERS[name] || (() => 0));
+  const processedItems = name === "users" ? deduplicateUsers(items) : items;
+  const sorted = [...processedItems].sort(SORTERS[name] || (() => 0));
   const map = new Map();
   sorted.forEach((item) => map.set(docIdFor(name, item), stable(clean(name, item))));
   store[name] = watch(name, sorted);
   synced[name] = map;
+  notifyDBChange(name);
 }
 
 // ---------------------------------------------------------------------------
@@ -486,7 +517,10 @@ function attachCollectionListener(name, queryRef, transformDoc) {
       if (!enabled) return;
       isSyncingFromRemote = true;
       try {
-        const items = snap.docs.map((d) => (transformDoc ? transformDoc(d) : { ...d.data(), id: d.id }));
+        let items = snap.docs.map((d) => (transformDoc ? transformDoc(d) : { ...d.data(), id: d.id }));
+        if (name === "users") {
+          items = deduplicateUsers(items);
+        }
 
         // Ensure curriculum subjects remain attached to syllabus references
         if (name === "subjects") {
@@ -591,11 +625,30 @@ async function readAll(name, ...constraints) {
   try {
     const colRef = collection(db, name);
     const snap = await getDocs(constraints.length ? query(colRef, ...constraints) : colRef);
-    return snap.docs.map((d) => (name === "users" ? normalizeUser(d.data(), d.id) : { ...d.data(), id: d.id }));
+    const docs = snap.docs.map((d) => (name === "users" ? normalizeUser(d.data(), d.id) : { ...d.data(), id: d.id }));
+    return name === "users" ? deduplicateUsers(docs) : docs;
   } catch (err) {
     console.warn(`[SmartLab] Firestore readAll(${name}) fallback to local store:`, err);
     return store[name] ? [...store[name]] : [];
   }
+}
+
+export async function fetchUsers() {
+  try {
+    const colRef = collection(db, "users");
+    const snap = await getDocs(colRef);
+    const rawUsers = snap.docs.map((d) => normalizeUser(d.data(), d.id));
+    const cleanUsers = deduplicateUsers(rawUsers);
+    setCollection("users", cleanUsers);
+    return cleanUsers;
+  } catch (e) {
+    console.warn("[SmartLab] fetchUsers error:", e);
+    return deduplicateUsers(DB.users || []);
+  }
+}
+
+export function getUsers() {
+  return deduplicateUsers(DB.users || []);
 }
 
 async function loadForUser(profile) {

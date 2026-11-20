@@ -1,4 +1,5 @@
-import { DB } from "../../dataLayer";
+import { useState, useEffect } from "react";
+import { DB, subscribeDB, fetchUsers, deduplicateUsers } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import SuperAdminPending from "./SuperAdminPending";
 import SuperAdminAccounts from "./SuperAdminAccounts";
@@ -9,6 +10,25 @@ import { ROUTES } from "../../routes/routeConfig";
 
 export default function SuperAdminDashboard({ user, page = "dashboard", setPage }) {
   const router = useRouter();
+  const [, forceUpdate] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    const unsub = subscribeDB(() => {
+      if (mounted) forceUpdate((n) => n + 1);
+    });
+    if (!DB.users || DB.users.length === 0) {
+      fetchUsers()
+        .then(() => {
+          if (mounted) forceUpdate((n) => n + 1);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      mounted = false;
+      unsub();
+    };
+  }, []);
 
   const handleNav = (target) => {
     if (setPage) {
@@ -43,9 +63,10 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
   if (page === "accounts") return <SuperAdminAccounts user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "history") return <SuperAdminAudit user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
-  const admins = (DB.users || []).filter((u) => u.role === "admin");
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
-  const students = (DB.users || []).filter((u) => u.role === "student");
+  const allUsers = deduplicateUsers(DB.users || []);
+  const admins = allUsers.filter((u) => u.role === "admin");
+  const instructors = allUsers.filter((u) => u.role === "instructor");
+  const students = allUsers.filter((u) => u.role === "student");
   const recentAudit = (DB.auditLog || []).slice(0, 6);
 
   return (

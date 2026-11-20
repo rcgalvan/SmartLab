@@ -14,9 +14,9 @@ service cloud.firestore {
     function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function hasProfile() { return signedIn() && exists(profilePath()); }
     function me() { return get(profilePath()).data; }
-    function active() { return hasProfile() && me().status == 'active'; }
-    function isSuper() { return active() && me().role == 'super_admin'; }
-    function isStaff() { return active() && me().role in ['instructor', 'admin', 'super_admin']; }
+    function active() { return hasProfile() && (me().status == 'active' || me().accountStatus == 'active' || me().isActive == true); }
+    function isSuper() { return active() && (me().role == 'super_admin' || me().role == 'superadmin'); }
+    function isStaff() { return active() && (me().role in ['instructor', 'admin', 'super_admin', 'superadmin']); }
     function isOwner(field) {
       return active() && resource.data[field] == request.auth.uid;
     }

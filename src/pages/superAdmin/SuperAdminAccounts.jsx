@@ -8,6 +8,9 @@ import {
   sendReset,
   flush,
   syncAllUserProfilesToUniformSchema,
+  subscribeDB,
+  fetchUsers,
+  deduplicateUsers,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
@@ -20,6 +23,7 @@ import { ROUTES } from "../../routes/routeConfig";
 export default function SuperAdminAccounts({ user, setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
+  const [loading, setLoading] = useState(!(DB.users && DB.users.length > 0));
   const [msg, setMsg] = useState(null);
   const [activeTab, setActiveTab] = useState("admin"); // 'admin' | 'instructor' | 'student'
   const [search, setSearch] = useState("");
@@ -42,7 +46,32 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
   const [resetConfirm, setResetConfirm] = useState(null);
 
   useEffect(() => {
-    syncAllUserProfilesToUniformSchema(DB.users);
+    let mounted = true;
+    const unsub = subscribeDB(() => {
+      if (mounted) {
+        forceUpdate((n) => n + 1);
+        setLoading(false);
+      }
+    });
+
+    // Ensure database users are synchronized and loaded on mount
+    fetchUsers()
+      .then((users) => {
+        if (mounted) {
+          setLoading(false);
+          forceUpdate((n) => n + 1);
+          syncAllUserProfilesToUniformSchema(users);
+        }
+      })
+      .catch((err) => {
+        console.warn("[SuperAdminAccounts] fetch error:", err);
+        if (mounted) setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+      unsub();
+    };
   }, []);
 
   const handleNav = (target) => {
@@ -74,9 +103,10 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
     },
   ];
 
-  const admins = (DB.users || []).filter((u) => u.role === "admin");
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
-  const students = (DB.users || []).filter((u) => u.role === "student");
+  const allUsers = deduplicateUsers(DB.users || []);
+  const admins = allUsers.filter((u) => u.role === "admin");
+  const instructors = allUsers.filter((u) => u.role === "instructor");
+  const students = allUsers.filter((u) => u.role === "student");
 
   const currentList = activeTab === "admin" ? admins : activeTab === "instructor" ? instructors : students;
 
@@ -278,7 +308,12 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             </h3>
           </div>
           <div className="card-b" style={{ padding: 0 }}>
-            {filtered.length === 0 ? (
+            {loading ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 48, gap: 12 }}>
+                <Spinner dark />
+                <span style={{ fontSize: "0.88rem", color: "#64748b", fontWeight: 600 }}>Loading verified accounts from database...</span>
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="empty" style={{ padding: 36 }}>
                 <div className="ei">👥</div>
                 <h3>No Accounts Found</h3>

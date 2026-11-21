@@ -7,17 +7,21 @@ import { phaseName, phaseBadge } from "../../utils/constants";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function ViewSubmission({ user, subId, setPage, sidebar }) {
   const router = useRouter();
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
   const sub = DB.submissions.find(s => String(s.id) === String(subId));
   if (!sub) {
     return (
       <div className="layout">
-        <main className="main">
+        <Sidebar items={sidebarItems} active="submissions" onNav={setPage} />
+        <main className="main fade-in">
+          <BackButton label="Back to Submissions" fallback={ROUTES.INSTRUCTOR.SUBMISSIONS} onBack={() => setPage ? setPage("submissions") : router?.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS)} />
           <div className="card p24 text-center">
             <h3>Submission not found</h3>
-            <button className="btn btn-ghost mt16" onClick={() => setPage("submissions")}>← Back to Submissions</button>
+            <button className="btn btn-ghost mt16" onClick={() => setPage ? setPage("submissions") : router?.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS)}>← Back to Submissions</button>
           </div>
         </main>
       </div>
@@ -130,7 +134,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
 
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="submissions" onNav={setPage} />
+      <Sidebar items={sidebarItems} active="submissions" onNav={setPage} />
       <main className="main fade-in">
         <BackButton label="Back to Submissions" fallback={ROUTES.INSTRUCTOR.SUBMISSIONS} onBack={() => setPage ? setPage("submissions") : router?.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS)} />
         {/* Navigation Breadcrumb */}

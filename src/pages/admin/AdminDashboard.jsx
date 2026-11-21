@@ -17,8 +17,11 @@ import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModa
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
-export default function AdminDashboard({ user, page = "dashboard", setPage }) {
+export { ADMIN_SIDEBAR_ITEMS };
+
+export default function AdminDashboard({ user, page = "dashboard", setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
   const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
@@ -59,20 +62,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage }) {
     }
   };
 
-  const sidebarItems = [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "instructors", icon: "👨‍🏫", label: "Faculty Management" },
-        { key: "subjects", icon: "📚", label: "All Subjects" },
-        { key: "students", icon: "🎓", label: "Student Accounts" },
-        { key: "imports", icon: "📜", label: "Class List Imports" },
-        { key: "topics", icon: "🔬", label: "All Topics" },
-      ],
-    },
-    { label: "Account", items: [{ key: "logout", icon: "🚪", label: "Logout" }] },
-  ];
+  const sidebarItems = sidebar || ADMIN_SIDEBAR_ITEMS;
 
   if (page === "instructors") return <AdminInstructors user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "students") return <AdminStudents user={user} setPage={handleNav} sidebar={sidebarItems} />;

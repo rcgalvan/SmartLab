@@ -6,7 +6,13 @@ import { ROUTES, getHomeRouteForRole } from "./routeConfig";
 import RoleBasedRoute from "./RoleBasedRoute";
 import ProtectedRoute from "./ProtectedRoute";
 import Spinner from "../components/common/Spinner";
-import { logoutSession, subscribeDB, getSelectedSchoolYear } from "../dataLayer";
+import { logoutSession, subscribeDB, getSelectedSchoolYear, DB } from "../dataLayer";
+import {
+  STUDENT_SIDEBAR_ITEMS,
+  INSTRUCTOR_SIDEBAR_ITEMS,
+  ADMIN_SIDEBAR_ITEMS,
+  getSuperAdminSidebarItems,
+} from "../constants/sidebarConfig";
 
 // Landing page
 import LandingPage from "../pages/LandingPage";
@@ -237,46 +243,49 @@ export default function AppRoutes() {
     return <NotFoundPage />;
   }
 
+  const pendingCount = (DB.pendingAccounts || []).filter((p) => p.status === "pending" || p.accountStatus === "pending").length;
+  const superAdminSidebar = getSuperAdminSidebarItems(pendingCount);
+
   // 4. Admin routes
   if (pathname === ROUTES.ADMIN.DASHBOARD) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminDashboard user={user} setPage={handleSetPage} />
+        <AdminDashboard user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.INSTRUCTORS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminInstructors user={user} setPage={handleSetPage} />
+        <AdminInstructors user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.STUDENTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminStudents user={user} setPage={handleSetPage} />
+        <AdminStudents user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.IMPORTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <ClassListHistory user={user} setPage={handleSetPage} />
+        <ClassListHistory user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.SUBJECTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminSubjects user={user} setPage={handleSetPage} />
+        <AdminSubjects user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.TOPICS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminTopics user={user} setPage={handleSetPage} />
+        <AdminTopics user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
@@ -285,28 +294,28 @@ export default function AppRoutes() {
   if (pathname === ROUTES.SUPER_ADMIN.DASHBOARD) {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
-        <SuperAdminDashboard user={user} setPage={handleSetPage} />
+        <SuperAdminDashboard user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.SUPER_ADMIN.PENDING) {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
-        <SuperAdminPending user={user} setPage={handleSetPage} />
+        <SuperAdminPending user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.SUPER_ADMIN.ACCOUNTS) {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
-        <SuperAdminAccounts user={user} setPage={handleSetPage} />
+        <SuperAdminAccounts user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.SUPER_ADMIN.AUDIT) {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
-        <SuperAdminAudit user={user} setPage={handleSetPage} />
+        <SuperAdminAudit user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }
@@ -315,56 +324,56 @@ export default function AppRoutes() {
   if (pathname === ROUTES.INSTRUCTOR.DASHBOARD) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorDashboard user={user} setPage={handleSetPage} />
+        <InstructorDashboard user={user} setPage={handleSetPage} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <ImportClassList user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <ImportClassList user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.IMPORT_HISTORY) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <ClassListHistory user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <ClassListHistory user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.STUDENTS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorStudents user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <InstructorStudents user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.SUBJECTS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorSubjects user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <InstructorSubjects user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.TOPICS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorTopics user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <InstructorTopics user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.MANUALS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorManuals user={user} page="manuals" setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <InstructorManuals user={user} page="manuals" setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.INSTRUCTOR.SUBMISSIONS) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <InstructorSubmissions user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} />
+        <InstructorSubmissions user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
@@ -374,7 +383,7 @@ export default function AppRoutes() {
   if (matchViewSub.match) {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
-        <ViewSubmission user={user} subId={matchViewSub.params.subId} setPage={handleSetPage} />
+        <ViewSubmission user={user} subId={matchViewSub.params.subId} setPage={handleSetPage} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
@@ -387,6 +396,7 @@ export default function AppRoutes() {
           user={user}
           topicId={Number(matchGenQuestions.params.topicId)}
           setPage={handleSetPage}
+          sidebar={INSTRUCTOR_SIDEBAR_ITEMS}
         />
       </RoleBasedRoute>
     );
@@ -400,6 +410,7 @@ export default function AppRoutes() {
           user={user}
           page={pathname === ROUTES.STUDENT.SUBJECTS ? "subjects" : "dashboard"}
           setPage={handleSetPage}
+          sidebar={STUDENT_SIDEBAR_ITEMS}
         />
       </RoleBasedRoute>
     );
@@ -407,28 +418,28 @@ export default function AppRoutes() {
   if (pathname === ROUTES.STUDENT.ENROLL) {
     return (
       <RoleBasedRoute allowedRoles={["student", "super_admin"]}>
-        <StudentEnroll user={user} setPage={handleSetPage} />
+        <StudentEnroll user={user} setPage={handleSetPage} sidebar={STUDENT_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.STUDENT.MANUALS) {
     return (
       <RoleBasedRoute allowedRoles={["student", "super_admin"]}>
-        <StudentManualsView user={user} setPage={handleSetPage} />
+        <StudentManualsView user={user} setPage={handleSetPage} sidebar={STUDENT_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.STUDENT.ACTIVITIES) {
     return (
       <RoleBasedRoute allowedRoles={["student", "super_admin"]}>
-        <StudentActivities user={user} setPage={handleSetPage} />
+        <StudentActivities user={user} setPage={handleSetPage} sidebar={STUDENT_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.STUDENT.RESULTS) {
     return (
       <RoleBasedRoute allowedRoles={["student", "super_admin"]}>
-        <StudentResults user={user} setPage={handleSetPage} />
+        <StudentResults user={user} setPage={handleSetPage} sidebar={STUDENT_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }
@@ -442,6 +453,7 @@ export default function AppRoutes() {
           user={user}
           subjectId={matchSubjectView.params.subjectId}
           setPage={handleSetPage}
+          sidebar={STUDENT_SIDEBAR_ITEMS}
         />
       </RoleBasedRoute>
     );
@@ -459,6 +471,7 @@ export default function AppRoutes() {
           topicId={tId}
           initialPhase={matchActivityPhase.params.phase || "prelab"}
           setPage={handleSetPage}
+          sidebar={STUDENT_SIDEBAR_ITEMS}
         />
       </RoleBasedRoute>
     );
@@ -471,7 +484,7 @@ export default function AppRoutes() {
       : Number(matchActivity.params.topicId);
     return (
       <RoleBasedRoute allowedRoles={["student", "super_admin"]}>
-        <LabActivity user={user} topicId={tId} initialPhase="prelab" setPage={handleSetPage} />
+        <LabActivity user={user} topicId={tId} initialPhase="prelab" setPage={handleSetPage} sidebar={STUDENT_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }

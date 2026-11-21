@@ -12,6 +12,7 @@ import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorStudents({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
@@ -48,7 +49,13 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.INSTRUCTOR.DASHBOARD);
+      else if (target === "subjects") router.navigate(ROUTES.INSTRUCTOR.SUBJECTS);
+      else if (target === "topics") router.navigate(ROUTES.INSTRUCTOR.TOPICS);
+      else if (target === "manuals" || (target && target.startsWith("manual:"))) router.navigate(ROUTES.INSTRUCTOR.MANUALS);
       else if (target === "import-classlist") router.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST);
+      else if (target === "import-history") router.navigate(ROUTES.INSTRUCTOR.IMPORT_HISTORY);
+      else if (target === "students") router.navigate(ROUTES.INSTRUCTOR.STUDENTS);
+      else if (target === "submissions") router.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
   };
@@ -92,9 +99,11 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
     );
   });
 
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
+
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="students" onNav={handleNav} />
+      <Sidebar items={sidebarItems} active="students" onNav={handleNav} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => handleNav("dashboard")} />
 

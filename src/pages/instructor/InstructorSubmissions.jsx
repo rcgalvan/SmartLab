@@ -6,6 +6,7 @@ import { phaseName, phaseBadge } from "../../utils/constants";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorSubmissions({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -36,9 +37,11 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
     return s.status === "submitted" || s.status === "under_review" || s.status === "graded" || s.status === "returned";
   });
 
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
+
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="submissions" onNav={setPage} />
+      <Sidebar items={sidebarItems} active="submissions" onNav={setPage} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)} />
         <div className="ph">

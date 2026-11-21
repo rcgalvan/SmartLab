@@ -17,6 +17,7 @@ import AssignFacultyModal from "../../components/admin/AssignFacultyModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function AdminSubjects({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -41,28 +42,21 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
   const subjectsList = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
 
+  const defaultSidebar = sidebar || ADMIN_SIDEBAR_ITEMS;
+
   const handleNav = (target) => {
     if (setPage) {
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
+      else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
       else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
+      else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
       else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
   };
-
-  const defaultSidebar = sidebar || [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "subjects", icon: "📚", label: "All Subjects" },
-        { key: "topics", icon: "🔬", label: "All Topics" },
-      ],
-    },
-    { label: "Account", items: [{ key: "logout", icon: "🚪", label: "Logout" }] },
-  ];
 
   const openEdit = (s) => {
     setEditSub(s);

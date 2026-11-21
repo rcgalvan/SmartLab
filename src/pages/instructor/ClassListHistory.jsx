@@ -10,6 +10,7 @@ import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { ADMIN_SIDEBAR_ITEMS, INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function ClassListHistory({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
@@ -36,17 +37,36 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
     if (onSchoolYearChange) onSchoolYearChange(newSY);
   };
 
+  const isStaffAdmin = user?.role === "admin" || user?.role === "super_admin";
+  const defaultSidebar = isStaffAdmin ? ADMIN_SIDEBAR_ITEMS : INSTRUCTOR_SIDEBAR_ITEMS;
+  const sidebarItems = sidebar || defaultSidebar;
+  const activeSidebarKey = isStaffAdmin ? "imports" : "import-history";
+
   const handleNav = (target) => {
     if (setPage) {
       setPage(target);
     } else if (router?.navigate) {
-      if (target === "dashboard") router.navigate(ROUTES.INSTRUCTOR.DASHBOARD);
-      else if (target === "import-classlist") router.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST);
-      else if (target === "logout") router.navigate(ROUTES.LOGIN);
+      if (isStaffAdmin) {
+        if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
+        else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
+        else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+        else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
+        else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
+        else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
+        else if (target === "logout") router.navigate(ROUTES.LOGIN);
+      } else {
+        if (target === "dashboard") router.navigate(ROUTES.INSTRUCTOR.DASHBOARD);
+        else if (target === "subjects") router.navigate(ROUTES.INSTRUCTOR.SUBJECTS);
+        else if (target === "topics") router.navigate(ROUTES.INSTRUCTOR.TOPICS);
+        else if (target === "manuals" || (target && target.startsWith("manual:"))) router.navigate(ROUTES.INSTRUCTOR.MANUALS);
+        else if (target === "import-classlist") router.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST);
+        else if (target === "import-history") router.navigate(ROUTES.INSTRUCTOR.IMPORT_HISTORY);
+        else if (target === "students") router.navigate(ROUTES.INSTRUCTOR.STUDENTS);
+        else if (target === "submissions") router.navigate(ROUTES.INSTRUCTOR.SUBMISSIONS);
+        else if (target === "logout") router.navigate(ROUTES.LOGIN);
+      }
     }
   };
-
-  const isStaffAdmin = user?.role === "admin" || user?.role === "super_admin";
   const allImports = (DB.classListImports || []).filter((imp) => {
     if (!isStaffAdmin && String(imp.instructorId) !== String(user?.id || user?.uid)) {
       return false;
@@ -72,9 +92,9 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
 
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="import-history" onNav={handleNav} />
+      <Sidebar items={sidebarItems} active={activeSidebarKey} onNav={handleNav} />
       <main className="main fade-in">
-        <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => handleNav("dashboard")} />
+        <BackButton label="Back to Dashboard" fallback={isStaffAdmin ? ROUTES.ADMIN.DASHBOARD : ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => handleNav("dashboard")} />
 
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>

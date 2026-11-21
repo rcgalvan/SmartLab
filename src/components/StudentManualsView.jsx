@@ -10,25 +10,7 @@ import StudentManualDocument from "./manual/StudentManualDocument";
 import SchoolYearFilter from "./common/SchoolYearFilter";
 import { getActiveSchoolYear } from "../dataLayer";
 
-const DEFAULT_STUDENT_SIDEBAR = [
-  {
-    label: null,
-    items: [
-      { key: "dashboard", icon: "🏠", label: "Dashboard" },
-      { key: "subjects", icon: "📚", label: "Subjects" },
-      { key: "manuals", icon: "📑", label: "Lab Manuals" },
-      { key: "activities", icon: "📋", label: "Activities" },
-      { key: "enroll", icon: "🔑", label: "Join Subject" },
-    ],
-  },
-  {
-    label: "Account",
-    items: [
-      { key: "results", icon: "📊", label: "My Results" },
-      { key: "logout", icon: "🚪", label: "Logout" },
-    ],
-  },
-];
+import { STUDENT_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
 
 export default function StudentManualsView({ user, setPage, sidebar, selectedSchoolYear }) {
   const router = useRouter();
@@ -233,7 +215,7 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
       ) : sidebar ? (
         sidebar
       ) : (
-        <Sidebar items={DEFAULT_STUDENT_SIDEBAR} active="manuals" onNav={setPage} />
+        <Sidebar items={STUDENT_SIDEBAR_ITEMS} active="manuals" onNav={setPage} />
       )}
       <main className="main fade-in" style={{ paddingBottom: 60 }}>
         {/* Back Button */}

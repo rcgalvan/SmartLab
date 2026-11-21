@@ -3,6 +3,7 @@ import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { getSuperAdminSidebarItems } from "../../constants/sidebarConfig";
 
 export default function SuperAdminAudit({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -19,28 +20,8 @@ export default function SuperAdminAudit({ user, setPage, sidebar }) {
     }
   };
 
-  const defaultSidebar = sidebar || [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        {
-          key: "pending",
-          icon: "⏰",
-          label: "Pending Approvals",
-          count: DB.pendingAccounts.filter(p => p.status === "pending").length,
-        },
-        { key: "accounts", icon: "👥", label: "Account Management" },
-      ],
-    },
-    {
-      label: "System",
-      items: [
-        { key: "history", icon: "📜", label: "History" },
-        { key: "logout", icon: "🚪", label: "Logout" },
-      ],
-    },
-  ];
+  const pendingCount = (DB.pendingAccounts || []).filter(p => p.status === "pending" || p.accountStatus === "pending").length;
+  const defaultSidebar = sidebar || getSuperAdminSidebarItems(pendingCount);
 
   return (
     <div className="layout">

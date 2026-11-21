@@ -31,18 +31,7 @@ const COVER_PALETTES = [
   { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
 ];
 
-const DEFAULT_INSTRUCTOR_SIDEBAR = [
-  {
-    label: null,
-    items: [
-      { key: "dashboard", icon: "🏠", label: "Dashboard" },
-      { key: "subjects", icon: "📚", label: "Subjects" },
-      { key: "topics", icon: "🔬", label: "Lab Topics" },
-      { key: "manuals", icon: "📑", label: "Lab Manuals" },
-    ],
-  },
-  { label: "Reports", items: [{ key: "submissions", icon: "📋", label: "Submissions" }] },
-];
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
 
 /* ── CSS injected once ── */
 const MANUALS_STYLE = `
@@ -659,7 +648,7 @@ export default function InstructorManuals({
       {Array.isArray(sidebar) ? (
         <Sidebar items={sidebar} active="manuals" onNav={setPage} />
       ) : sidebar ? sidebar : (
-        <Sidebar items={DEFAULT_INSTRUCTOR_SIDEBAR} active="manuals" onNav={setPage} />
+        <Sidebar items={INSTRUCTOR_SIDEBAR_ITEMS} active="manuals" onNav={setPage} />
       )}
 
       <main className="main fade-in" style={{ paddingBottom: 60, fontFamily: "var(--sl-font, 'Poppins', sans-serif)" }}>

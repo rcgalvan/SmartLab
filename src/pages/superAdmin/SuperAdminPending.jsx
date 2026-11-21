@@ -6,6 +6,7 @@ import BackButton from "../../components/common/BackButton";
 import { nowISO, logAudit, roleBadge, roleLabel } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { getSuperAdminSidebarItems } from "../../constants/sidebarConfig";
 
 export default function SuperAdminPending({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -26,28 +27,7 @@ export default function SuperAdminPending({ user, setPage, sidebar }) {
     }
   };
 
-  const defaultSidebar = sidebar || [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        {
-          key: "pending",
-          icon: "⏰",
-          label: "Pending Approvals",
-          count: pending.length,
-        },
-        { key: "accounts", icon: "👥", label: "Account Management" },
-      ],
-    },
-    {
-      label: "System",
-      items: [
-        { key: "history", icon: "📜", label: "History" },
-        { key: "logout", icon: "🚪", label: "Logout" },
-      ],
-    },
-  ];
+  const defaultSidebar = sidebar || getSuperAdminSidebarItems(pending.length);
 
   const approve = async (p) => {
     const uid = p.uid || p.id;

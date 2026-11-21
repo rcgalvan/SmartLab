@@ -19,6 +19,7 @@ import { uploadAndParseSyllabus, confirmSubjectSyllabus, auditSubjects } from ".
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorSubjects({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
@@ -182,9 +183,11 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
     forceUpdate((n) => n + 1);
   };
 
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
+
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="subjects" onNav={setPage} />
+      <Sidebar items={sidebarItems} active="subjects" onNav={setPage} />
       <main className="main fade-in">
         <BackButton
           label="Back to Dashboard"

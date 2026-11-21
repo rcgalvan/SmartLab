@@ -7,6 +7,7 @@ import SuperAdminAudit from "./SuperAdminAudit";
 import { roleBadge, roleLabel } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { getSuperAdminSidebarItems } from "../../constants/sidebarConfig";
 
 export default function SuperAdminDashboard({ user, page = "dashboard", setPage }) {
   const router = useRouter();
@@ -42,22 +43,8 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
     }
   };
 
-  const sidebarItems = [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "accounts", icon: "👥", label: "Account Management" },
-      ],
-    },
-    {
-      label: "System",
-      items: [
-        { key: "history", icon: "📜", label: "Audit Logs" },
-        { key: "logout", icon: "🚪", label: "Logout" },
-      ],
-    },
-  ];
+  const pendingCount = (DB.pendingAccounts || []).filter((p) => p.status === "pending" || p.accountStatus === "pending").length;
+  const sidebarItems = getSuperAdminSidebarItems(pendingCount);
 
   if (page === "pending") return <SuperAdminPending user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "accounts") return <SuperAdminAccounts user={user} setPage={handleNav} sidebar={sidebarItems} />;

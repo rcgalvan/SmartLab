@@ -17,6 +17,7 @@ import { OFFICIAL_SYLLABUS_TOPICS } from "../../constants/syllabusTopics";
 import { genId, callClaude, generateSamples, phaseName, phaseBadge } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
   const topic = DB.topics.find(t => t.id === topicId);
@@ -746,9 +747,11 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
     { key: "postlab", label: "📝 Post-Lab", desc: "Evaluation & critical analysis reflections.", defaultType: "essay" },
   ];
 
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
+
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="topics" onNav={setPage} />
+      <Sidebar items={sidebarItems} active="topics" onNav={setPage} />
       <main className="main fade-in">
         {/* Navigation Breadcrumb */}
         <div className="txs tm mb16 fac gap8">

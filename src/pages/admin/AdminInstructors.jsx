@@ -13,6 +13,7 @@ import Spinner from "../../components/common/Spinner";
 import { genTempPassword } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function AdminInstructors({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -39,12 +40,17 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [statusConfirm, setStatusConfirm] = useState(null);
   const [resetConfirm, setResetConfirm] = useState(null);
 
+  const sidebarItems = sidebar || ADMIN_SIDEBAR_ITEMS;
+
   const handleNav = (target) => {
     if (setPage) {
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
+      else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
       else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
+      else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
       else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
@@ -174,7 +180,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
 
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="instructors" onNav={handleNav} />
+      <Sidebar items={sidebarItems} active="instructors" onNav={handleNav} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.ADMIN.DASHBOARD} onBack={() => handleNav("dashboard")} />
 

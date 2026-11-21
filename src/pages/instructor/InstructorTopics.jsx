@@ -17,6 +17,7 @@ import { getConfirmedSyllabusByCode } from "../../constants/preparsedSyllabi";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorTopics({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
@@ -316,9 +317,11 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
 
   const selectedSub = form.subjectId === "other" ? null : availableSubjects.find(s => String(s.id) === String(form.subjectId));
 
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
+
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="topics" onNav={setPage} />
+      <Sidebar items={sidebarItems} active="topics" onNav={setPage} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 24 }}>

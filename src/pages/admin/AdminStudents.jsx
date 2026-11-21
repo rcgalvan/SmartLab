@@ -4,12 +4,15 @@ import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function AdminStudents({ user, setPage, sidebar }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filterCourse, setFilterCourse] = useState("");
   const [filterSection, setFilterSection] = useState("");
+
+  const sidebarItems = sidebar || ADMIN_SIDEBAR_ITEMS;
 
   const handleNav = (target) => {
     if (setPage) {
@@ -18,6 +21,8 @@ export default function AdminStudents({ user, setPage, sidebar }) {
       if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
       else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
       else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
+      else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
       else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
@@ -43,7 +48,7 @@ export default function AdminStudents({ user, setPage, sidebar }) {
 
   return (
     <div className="layout">
-      <Sidebar items={sidebar} active="students" onNav={handleNav} />
+      <Sidebar items={sidebarItems} active="students" onNav={handleNav} />
       <main className="main fade-in">
         <BackButton label="Back to Dashboard" fallback={ROUTES.ADMIN.DASHBOARD} onBack={() => handleNav("dashboard")} />
 

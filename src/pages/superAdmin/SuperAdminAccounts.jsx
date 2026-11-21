@@ -19,6 +19,7 @@ import Spinner from "../../components/common/Spinner";
 import { genTempPassword, roleBadge, roleLabel } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { getSuperAdminSidebarItems } from "../../constants/sidebarConfig";
 
 export default function SuperAdminAccounts({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -86,22 +87,8 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
     }
   };
 
-  const defaultSidebar = sidebar || [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "accounts", icon: "👥", label: "Account Management" },
-      ],
-    },
-    {
-      label: "System",
-      items: [
-        { key: "history", icon: "📜", label: "Audit Logs" },
-        { key: "logout", icon: "🚪", label: "Logout" },
-      ],
-    },
-  ];
+  const pendingCount = (DB.pendingAccounts || []).filter((p) => p.status === "pending" || p.accountStatus === "pending").length;
+  const defaultSidebar = sidebar || getSuperAdminSidebarItems(pendingCount);
 
   const allUsers = deduplicateUsers(DB.users || []);
   const admins = allUsers.filter((u) => u.role === "admin" || u.role === "super_admin");

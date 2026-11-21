@@ -21,8 +21,9 @@ import ViewSubmission from "./ViewSubmission";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
-export default function InstructorDashboard({ user, page = "dashboard", setPage }) {
+export default function InstructorDashboard({ user, page = "dashboard", setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
   const [selectedSyId, setSelectedSyId] = useState(() => getSelectedSchoolYear().id);
@@ -78,26 +79,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
     (s) => myTopics.some((t) => String(t.id) === String(s.topicId)) && s.status === "submitted"
   );
 
-  const sidebarItems = [
-    {
-      label: null,
-      items: [
-        { key: "dashboard", icon: "🏠", label: "Dashboard" },
-        { key: "subjects", icon: "📚", label: "My Subjects" },
-        { key: "students", icon: "👥", label: "My Students" },
-        { key: "topics", icon: "🔬", label: "Lab Topics" },
-        { key: "manuals", icon: "📑", label: "Lab Manuals" },
-      ],
-    },
-    {
-      label: "Class Management",
-      items: [
-        { key: "import-classlist", icon: "📥", label: "Import Class List" },
-        { key: "import-history", icon: "📜", label: "Import History" },
-      ],
-    },
-    { label: "Reports", items: [{ key: "submissions", icon: "📋", label: "Submissions" }] },
-  ];
+  const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
 
   if (page === "subjects")
     return <InstructorSubjects user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
@@ -135,9 +117,9 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
 
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <button
-              className="btn btn-primary"
+              className="btn btn-primary btn-pill"
               onClick={() => handleNav("import-classlist")}
-              style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999, fontWeight: 700, padding: "8px 18px" }}
+              style={{ fontWeight: 700, padding: "8px 18px" }}
             >
               📥 Import Class List
             </button>
@@ -238,7 +220,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage 
                                 onClick={() => handleNav("manuals")}
                                 style={{ fontSize: "0.78rem" }}
                               >
-                                Manuals
+                                Lab Manuals
                               </button>
                             </div>
                           </td>

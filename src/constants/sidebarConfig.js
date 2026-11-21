@@ -27,13 +27,21 @@ export const INSTRUCTOR_SIDEBAR_ITEMS = [
     items: [
       { key: "dashboard", icon: "🏠", label: "Dashboard" },
       { key: "subjects", icon: "📚", label: "My Subjects" },
-      { key: "topics", icon: "📑", label: "Topics & Syllabus" },
-      { key: "manuals", icon: "📖", label: "Lab Manuals" },
+      { key: "students", icon: "👥", label: "My Students" },
+      { key: "topics", icon: "🔬", label: "Lab Topics" },
+      { key: "manuals", icon: "📑", label: "Lab Manuals" },
+    ],
+  },
+  {
+    label: "Class Management",
+    items: [
       { key: "import-classlist", icon: "📥", label: "Import Class List" },
       { key: "import-history", icon: "📜", label: "Import History" },
-      { key: "students", icon: "👥", label: "My Students" },
-      { key: "submissions", icon: "📝", label: "Submissions & Grading" },
     ],
+  },
+  {
+    label: "Reports",
+    items: [{ key: "submissions", icon: "📋", label: "Submissions" }],
   },
   {
     label: "Account",

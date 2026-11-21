@@ -44,6 +44,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
 
   const schoolYears = getSchoolYears();
   const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || selectedSchoolYear || getSelectedSchoolYear();
+  const activeSY = getActiveSchoolYear();
 
   useEffect(() => {
     if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
@@ -203,11 +204,20 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
             </p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            onChange={handleSchoolYearChange}
-            showManageButton={false}
-          />
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              className="btn btn-primary btn-pill"
+              onClick={() => (setPage ? setPage("import-classlist") : router?.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST))}
+              style={{ fontWeight: 700, padding: "8px 18px" }}
+            >
+              📥 Import Class List
+            </button>
+            <SchoolYearFilter
+              selectedYearId={selectedSyId}
+              onChange={handleSchoolYearChange}
+              showManageButton={false}
+            />
+          </div>
         </div>
 
         {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}

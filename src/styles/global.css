@@ -64,7 +64,7 @@ select.fc{cursor:pointer}
 .sb-nav{list-style:none;padding:0;margin:0}
 .sb-nav li a,.sb-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:var(--r2);color:var(--t1);font-size:.855rem;font-weight:500;transition:var(--tr);cursor:pointer;text-decoration:none;position:relative}
 .sb-nav li a:hover,.sb-item:hover{color:var(--p);background:var(--px)}
-.sb-nav li a.active,.sb-item.active{color:var(--p);background:var(--pl);font-weight:600}
+.sb-nav li a.active,.sb-item.active{color:var(--p);background:var(--pl);font-weight:700;box-shadow:inset 3.5px 0 0 var(--p)}
 .sb-icon{font-size:15px;width:19px;text-align:center}
 .sb-count{margin-left:auto;background:var(--warn);color:#fff;font-size:.68rem;font-weight:700;border-radius:99px;padding:1px 7px;line-height:1.4}
 .main{flex:1;padding:28px;overflow-x:hidden}
@@ -217,10 +217,44 @@ tr:hover td{background:var(--bgl)}
   .nav-btn-bar{flex-direction:column-reverse}
   .nav-btn-bar button{width:100%!important}
 }
+.btn-pill{border-radius:9999px}
+.btn-blue{background:#0066cc;color:#fff;border-color:#0066cc}
+.btn-blue:hover{background:#0052a3;border-color:#0052a3;color:#fff}
+.btn-emerald{background:#059669;color:#fff;border-color:#059669}
+.btn-emerald:hover{background:#047857;border-color:#047857;color:#fff}
+
 @media(max-width:768px){
   .auth-left{display:none}.auth-right{padding:36px 20px}
   .navbar{padding:0 14px}.main{padding:18px 14px}
-  .sidebar{display:none}.stat-grid{grid-template-columns:1fr 1fr}
+  .layout{flex-direction:column}
+  .sidebar{
+    display:flex!important;
+    width:100%!important;
+    height:auto!important;
+    position:sticky!important;
+    top:66px!important;
+    z-index:90!important;
+    padding:8px 12px!important;
+    border-right:none!important;
+    border-bottom:1px solid var(--b0)!important;
+    background:#fff!important;
+    overflow-x:auto!important;
+    overflow-y:visible!important;
+  }
+  .sidebar .sb-title{display:none}
+  .sidebar .sb-nav{
+    display:flex!important;
+    flex-direction:row!important;
+    gap:6px!important;
+    width:max-content!important;
+    margin:0!important;
+  }
+  .sidebar .sb-item, .sidebar .sb-nav li a{
+    white-space:nowrap!important;
+    padding:6px 12px!important;
+    font-size:0.8rem!important;
+  }
+  .stat-grid{grid-template-columns:1fr 1fr}
   .lab-grid{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}
 }
 

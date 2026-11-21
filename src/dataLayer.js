@@ -994,12 +994,6 @@ export async function signInEmail(identifier, password) {
         const expectedHash =
           localSuper?.password || "910a6dcddd60dd06a7a2bca84dc2cfb0ec55dd3dec55c19c58eb2c86bd86a92b";
         if (hashPassword(password) === expectedHash) {
-          try {
-            // Sign in to Firebase Auth to satisfy Firestore security rules (request.auth != null && isStaff())
-            await signInWithEmailAndPassword(auth, "admin@smartlab.edu", "Admin@123");
-          } catch (e) {
-            console.warn("[SmartLab] Firebase Auth session bridge notice:", e);
-          }
           return {
             user: {
               uid: "AwTyJTiLdBNxBYrJiWZQxF1dCh92",

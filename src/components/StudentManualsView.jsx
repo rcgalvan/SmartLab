@@ -1,67 +1,145 @@
-import { useState, useEffect } from "react";
-import { getAllCourses, getCourseByCode } from "../constants/courseSyllabusData";
-import { fetchCourses, fetchWeekBlocks, fetchLabManual, subscribeCourseManual } from "../services/courseWeekBlocksService";
-import { exportLabToPdf, exportLabToDocx } from "../services/labExportService";
+import { useState, useEffect, useMemo } from "react";
+import { getCourseByCode } from "../constants/courseSyllabusData";
+import {
+  fetchCourses,
+  fetchWeekBlocks,
+  subscribeCourseManual,
+} from "../services/courseWeekBlocksService";
 import Sidebar from "./Sidebar";
 import BackButton from "./common/BackButton";
 import { useRouter } from "../hooks/useRouter";
 import { ROUTES } from "../routes/routeConfig";
 import StudentManualDocument from "./manual/StudentManualDocument";
 import SchoolYearFilter from "./common/SchoolYearFilter";
-import { getActiveSchoolYear } from "../dataLayer";
-
+import {
+  getSchoolYears,
+  getSelectedSchoolYear,
+  setSelectedSchoolYear,
+  getActiveSchoolYear,
+  DB,
+} from "../dataLayer";
 import { STUDENT_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
 
-export default function StudentManualsView({ user, setPage, sidebar, selectedSchoolYear }) {
+/* ── colour palette icons for courses matching Instructor Manuals ── */
+const COVER_PALETTES = [
+  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "💻" },
+  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "🔒" },
+  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "🌐" },
+  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "🛡️" },
+  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "⚙️" },
+  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "📡" },
+  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
+];
+
+/* ── SVG progress ring ── */
+function ProgressRing({ pct = 0, size = 26, stroke = 3 }) {
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (pct / 100) * circ;
+  return (
+    <svg className="sl-ring" width={size} height={size}>
+      <circle className="sl-ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+      <circle
+        className="sl-ring-fill"
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        strokeWidth={stroke}
+        strokeDasharray={circ}
+        strokeDashoffset={offset}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
+  );
+}
+
+export default function StudentManualsView({
+  user,
+  setPage,
+  sidebar,
+  selectedSchoolYear,
+  onSchoolYearChange,
+}) {
   const router = useRouter();
-  const [selectedSyId, setSelectedSyId] = useState(() => selectedSchoolYear?.id || getActiveSchoolYear().id);
+
+  /* ── School Year Synchronization ── */
+  const [selectedSyId, setSelectedSyId] = useState(
+    () => selectedSchoolYear?.id || getSelectedSchoolYear().id || getActiveSchoolYear().id
+  );
+  const schoolYears = getSchoolYears();
+  const currentSY =
+    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
+    selectedSchoolYear ||
+    getSelectedSchoolYear();
+
+  useEffect(() => {
+    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
+      setSelectedSyId(selectedSchoolYear.id);
+    }
+  }, [selectedSchoolYear?.id]);
+
+  const handleSchoolYearChange = (newSY) => {
+    setSelectedSyId(newSY.id);
+    setSelectedSchoolYear(newSY.id);
+    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  };
+
+  /* ── Course and Manual States ── */
   const [courses, setCourses] = useState([]);
-  const [selectedCourseCode, setSelectedCourseCode] = useState(null);
+  const [detailCourseCode, setDetailCourseCode] = useState(null);
   const [weekBlocks, setWeekBlocks] = useState([]);
   const [blockManuals, setBlockManuals] = useState({}); // { [blockId]: manualData }
   const [selectedBlockId, setSelectedBlockId] = useState(null);
+  const [courseTab, setCourseTab] = useState("courses"); // "courses" | "completed"
   const [loading, setLoading] = useState(false);
 
   // Interactive Runner State (ONE AT A TIME)
   const [interactiveMode, setInteractiveMode] = useState(false);
   const [activePhase, setActivePhase] = useState("prelab"); // "prelab" | "inlab" | "postlab"
   const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState({}); // { [qId]: answer }
-  const [inlabCompleted, setInlabCompleted] = useState({}); // { [qId]: boolean }
-  const [proofs, setProofs] = useState({}); // { [qId]: { name, type, uploadedAt } }
-  const [submittedPhases, setSubmittedPhases] = useState({}); // { [phase]: boolean }
+  const [answers, setAnswers] = useState({});
+  const [inlabCompleted, setInlabCompleted] = useState({});
+  const [proofs, setProofs] = useState({});
+  const [submittedPhases, setSubmittedPhases] = useState({});
   const [showSummary, setShowSummary] = useState(false);
 
-  // Load courses
+  // Load courses for the selected school year
   useEffect(() => {
+    let active = true;
     async function load() {
       setLoading(true);
-      const list = await fetchCourses();
-      setCourses(list);
-      if (list.length > 0 && !selectedCourseCode) {
-        setSelectedCourseCode(list[0].code);
+      const list = await fetchCourses(null, currentSY.id);
+      if (active) {
+        setCourses(list);
+        setLoading(false);
       }
-      setLoading(false);
     }
     load();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [currentSY.id]);
 
   // Load week-blocks & subscribe to real-time manuals for selected course
   useEffect(() => {
-    if (!selectedCourseCode) return;
+    if (!detailCourseCode) {
+      setWeekBlocks([]);
+      setSelectedBlockId(null);
+      return;
+    }
     const unsubs = [];
 
     async function loadBlocks() {
       setLoading(true);
       setSelectedBlockId(null);
       setInteractiveMode(false);
-      const blocks = await fetchWeekBlocks(selectedCourseCode);
+      const blocks = await fetchWeekBlocks(detailCourseCode);
       setWeekBlocks(blocks);
 
       // Attach real-time Firestore listeners for each week-block manual
       // so student views update instantly when an instructor publishes
       blocks.forEach((b) => {
-        const unsub = subscribeCourseManual(selectedCourseCode, b.blockId, (m) => {
+        const unsub = subscribeCourseManual(detailCourseCode, b.blockId, (m) => {
           setBlockManuals((prev) => ({ ...prev, [b.blockId]: m }));
         });
         unsubs.push(unsub);
@@ -71,17 +149,74 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
 
     loadBlocks();
 
-    // Properly unsubscribe when course changes or component unmounts
     return () => {
       unsubs.forEach((u) => {
-        try { u(); } catch (e) {}
+        try {
+          u();
+        } catch (e) {}
       });
     };
-  }, [selectedCourseCode]);
+  }, [detailCourseCode]);
 
-  const activeCourse = courses.find((c) => c.code === selectedCourseCode) || getCourseByCode(selectedCourseCode);
+  const activeCourse =
+    courses.find(
+      (c) =>
+        c.code === detailCourseCode ||
+        c.courseCode === detailCourseCode ||
+        c.id === detailCourseCode
+    ) || getCourseByCode(detailCourseCode);
+
   const activeBlock = weekBlocks.find((b) => b.blockId === selectedBlockId);
   const activeManual = selectedBlockId ? blockManuals[selectedBlockId] : null;
+
+  /* ── Course Progress calculation (Published manuals vs syllabus blocks) ── */
+  const courseProgressMap = useMemo(() => {
+    const map = {};
+    courses.forEach((c) => {
+      const code = c.code;
+      const confirmed = c.confirmedSyllabus || getCourseByCode(code);
+      const totalBlocks = (confirmed?.weekBlocks || []).filter(
+        (b) =>
+          b.type !== "exam" &&
+          !String(b.weeksLabel || b.weekLabel || "").toLowerCase().includes("exam")
+      ).length;
+
+      const publishedCount = (DB.manuals || []).filter(
+        (m) =>
+          ((m.courseCode && m.courseCode.toUpperCase() === code.toUpperCase()) ||
+            (m.subjectCode && m.subjectCode.toUpperCase() === code.toUpperCase()) ||
+            (m.subject && m.subject.toUpperCase().includes(code.toUpperCase()))) &&
+          m.status === "published"
+      ).length;
+
+      const effective = totalBlocks > 0 ? Math.min(publishedCount, totalBlocks) : publishedCount;
+      const pct = totalBlocks > 0 ? Math.round((effective / totalBlocks) * 100) : 0;
+      map[code] = { pct, published: effective, total: totalBlocks };
+    });
+    return map;
+  }, [courses, DB.manuals]);
+
+  /* ── Progress for detail course ── */
+  const detailCourseProgress = useMemo(() => {
+    if (!weekBlocks.length) return { pct: 0, published: 0, total: 0 };
+    const published = weekBlocks.filter((b) => {
+      const m = blockManuals[b.blockId];
+      return b.manualStatus === "published" || (m && m.status === "published");
+    }).length;
+    const total = weekBlocks.length;
+    const pct = total > 0 ? Math.round((published / total) * 100) : 0;
+    return { pct, published, total };
+  }, [weekBlocks, blockManuals]);
+
+  /* ── Split courses into Courses / Completed ── */
+  const enrolledCourses = courses;
+  const completedCourses = courses.filter(
+    (c) =>
+      (courseProgressMap[c.code]?.pct ?? 0) === 100 &&
+      (courseProgressMap[c.code]?.total ?? 0) > 0
+  );
+
+  const visibleCourses = courseTab === "courses" ? enrolledCourses : completedCourses;
 
   // Flattened questions for interactive runner by phase
   const getPhaseQuestions = (phase) => {
@@ -95,81 +230,7 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
   const currentQuestions = getPhaseQuestions(activePhase);
   const currentQ = currentQuestions[stepIndex];
 
-  // PDF Export
-  const handleExportPdf = () => {
-    if (!activeManual || !activeCourse || !activeBlock) return;
-    exportLabToPdf({
-      topic: {
-        title: activeBlock.topic,
-        weekLabel: activeBlock.weekLabel,
-        header: {
-          courseCode: activeCourse.code,
-          courseTitle: activeCourse.title,
-          credit: activeCourse.units,
-          prerequisite: activeCourse.prerequisite,
-        },
-        labMeta: {
-          assessmentTask: activeManual.assessmentTask || activeBlock.assessmentTasks[0] || "Laboratory Exercise",
-          week: activeBlock.weekLabel,
-          labHours: activeBlock.labHours,
-          topic: activeBlock.topic,
-          subtopics: activeBlock.subtopics,
-          teachingActivity: "Lecture-Demonstration / Hands-on Lab",
-        },
-      },
-      subject: {
-        code: activeCourse.code,
-        name: activeCourse.title,
-      },
-      questions: {
-        prelab: activeManual.preLab || [],
-        inlab: activeManual.inLab || [],
-        postlab: activeManual.postLab || [],
-      },
-      section: "complete",
-      isInstructorCopy: false,
-      includeVisionMission: true,
-    });
-  };
-
-  // Word Export
-  const handleExportDocx = async () => {
-    if (!activeManual || !activeCourse || !activeBlock) return;
-    await exportLabToDocx({
-      topic: {
-        title: activeBlock.topic,
-        weekLabel: activeBlock.weekLabel,
-        header: {
-          courseCode: activeCourse.code,
-          courseTitle: activeCourse.title,
-          credit: activeCourse.units,
-          prerequisite: activeCourse.prerequisite,
-        },
-        labMeta: {
-          assessmentTask: activeManual.assessmentTask || activeBlock.assessmentTasks[0] || "Laboratory Exercise",
-          week: activeBlock.weekLabel,
-          labHours: activeBlock.labHours,
-          topic: activeBlock.topic,
-          subtopics: activeBlock.subtopics,
-          teachingActivity: "Lecture-Demonstration / Hands-on Lab",
-        },
-      },
-      subject: {
-        code: activeCourse.code,
-        name: activeCourse.title,
-      },
-      questions: {
-        prelab: activeManual.preLab || [],
-        inlab: activeManual.inLab || [],
-        postlab: activeManual.postLab || [],
-      },
-      section: "complete",
-      isInstructorCopy: false,
-      includeVisionMission: true,
-    });
-  };
-
-  // Proof mock upload for interactive tasks
+  // Proof mock upload for interactive runner
   const handleProofUpload = (qId, e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -188,7 +249,6 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
     if (stepIndex < currentQuestions.length - 1) {
       setStepIndex((prev) => prev + 1);
     } else {
-      // Completed current phase!
       setSubmittedPhases((prev) => ({ ...prev, [activePhase]: true }));
       if (activePhase === "prelab") {
         setActivePhase("inlab");
@@ -218,13 +278,22 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
         <Sidebar items={STUDENT_SIDEBAR_ITEMS} active="manuals" onNav={setPage} />
       )}
       <main className="main fade-in" style={{ paddingBottom: 60 }}>
-        {/* Back Button */}
+        {/* Back Button Navigation */}
         <BackButton
-          label={interactiveMode ? "Back to Manual Overview" : selectedBlockId ? "Back to Course Timeline" : "Back to Dashboard"}
+          label={
+            interactiveMode
+              ? "Back to Manual Overview"
+              : selectedBlockId
+              ? "Back to Course Modules"
+              : detailCourseCode
+              ? "Back to All Courses"
+              : "Back to Dashboard"
+          }
           fallback={ROUTES.STUDENT.DASHBOARD}
           onBack={() => {
             if (interactiveMode) setInteractiveMode(false);
             else if (selectedBlockId) setSelectedBlockId(null);
+            else if (detailCourseCode) setDetailCourseCode(null);
             else if (setPage) setPage("dashboard");
             else router?.navigate(ROUTES.STUDENT.DASHBOARD);
           }}
@@ -236,176 +305,346 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
             <div className="txs tm fac gap6 mb4">
               <span>SmartLab Student Portal</span>
               <span>›</span>
-              <span className="fw7">{activeCourse?.code}</span>
+              <span className="fw7">Laboratory Manuals</span>
+              {activeCourse && (
+                <>
+                  <span>›</span>
+                  <span className="fw7 text-primary">{activeCourse.code}</span>
+                </>
+              )}
               {activeBlock && (
                 <>
                   <span>›</span>
-                  <span className="fw7 text-primary">{activeBlock.weekLabel}</span>
+                  <span className="fw7">{activeBlock.weekLabel}</span>
                 </>
               )}
             </div>
-            <h1 style={{ margin: 0 }}>📚 Official Laboratory Manuals</h1>
-            <p className="txs tm" style={{ margin: "2px 0 0" }}>
-              Explore official weekly laboratory manuals. Only published manuals can be viewed and completed.
+            <h1 className="sl-page-heading" style={{ margin: 0 }}>📚 Official Laboratory Manuals</h1>
+            <p className="sl-page-sub" style={{ margin: "4px 0 0" }}>
+              Explore official weekly laboratory manuals for <strong>{currentSY.schoolYearName}</strong>. Only published manuals can be viewed and started.
             </p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            onChange={(sy) => setSelectedSyId(sy.id)}
-            showManageButton={false}
-          />
+          {!detailCourseCode && !selectedBlockId && !interactiveMode && (
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SchoolYearFilter
+                selectedYearId={selectedSyId}
+                onChange={handleSchoolYearChange}
+                showManageButton={false}
+              />
+            </div>
+          )}
         </div>
 
-        {/* Course Selection Cards */}
-        {!selectedBlockId && !interactiveMode && (
-          <div className="mb24">
-            <div className="txs fw7 uppercase tm mb8">Select Syllabus Course</div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                gap: 12,
-              }}
-            >
-              {courses.map((c) => {
-                const isSelected = c.code === selectedCourseCode;
-                return (
-                  <div
-                    key={c.code}
-                    className={"card p12" + (isSelected ? " border-primary" : "")}
-                    onClick={() => setSelectedCourseCode(c.code)}
-                    style={{
-                      cursor: "pointer",
-                      border: isSelected ? "2px solid #2563EB" : "1px solid var(--border, #E2E8F0)",
-                      backgroundColor: isSelected ? "#F0F7FF" : "var(--bgc, #FFFFFF)",
-                      borderRadius: 10,
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <div className="fb fac mb4">
-                      <span className="badge b-blue font-bold">{c.code}</span>
-                      <span className="txs tm">{c.units || "3 Units"}</span>
-                    </div>
-                    <div className="fw7" style={{ fontSize: "0.95rem", color: "var(--t0, #0F172A)" }}>
-                      {c.title}
-                    </div>
-                    {c.prerequisite && c.prerequisite !== "None" && (
-                      <div className="txs tm mt4">Prereq: {c.prerequisite}</div>
-                    )}
-                  </div>
-                );
-              })}
+        {/* ==================================================================== */}
+        {/* VIEW 1: COURSE CARDS GRID (MATCHES INSTRUCTOR LAB MANUALS)          */}
+        {/* ==================================================================== */}
+        {!detailCourseCode && !selectedBlockId && !interactiveMode && (
+          <>
+            {/* ── Pill Tab Switcher: Courses / Completed ── */}
+            <div className="sl-pill-tabs">
+              <button
+                className={"sl-pill-tab" + (courseTab === "courses" ? " active" : "")}
+                onClick={() => setCourseTab("courses")}
+              >
+                Courses <span className="sl-pill-count">{enrolledCourses.length}</span>
+              </button>
+              <button
+                className={"sl-pill-tab" + (courseTab === "completed" ? " active" : "")}
+                onClick={() => setCourseTab("completed")}
+              >
+                Completed <span className="sl-pill-count">{completedCourses.length}</span>
+              </button>
             </div>
-          </div>
+
+            {loading ? (
+              <div style={{ textAlign: "center", padding: 48, color: "var(--sl-text-muted)" }}>
+                Loading course manuals...
+              </div>
+            ) : visibleCourses.length === 0 ? (
+              <div className="card" style={{ padding: "48px 24px", textAlign: "center", borderRadius: 16 }}>
+                <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
+                <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
+                  {courseTab === "completed"
+                    ? "No Completed Courses Yet"
+                    : `No Enrolled Subjects for ${currentSY.schoolYearName}`}
+                </h3>
+                <p style={{ color: "#64748b", maxWidth: 500, margin: "0 auto" }}>
+                  {courseTab === "completed"
+                    ? "Complete all published weekly laboratory manuals to view the course here."
+                    : `No subjects available for ${currentSY.schoolYearName}. Select another academic year above.`}
+                </p>
+              </div>
+            ) : (
+              /* ── Course Cards Grid ── */
+              <div className="sl-cards-grid">
+                {visibleCourses.map((c, idx) => {
+                  const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
+                  const prog = courseProgressMap[c.code] || { pct: 0, published: 0, total: 0 };
+                  return (
+                    <div
+                      key={c.code}
+                      className="sl-course-card"
+                      onClick={() => setDetailCourseCode(c.code)}
+                    >
+                      {/* Cover Banner */}
+                      <div className="sl-course-cover" style={{ background: c.coverUrl ? undefined : palette.bg }}>
+                        {c.coverUrl ? (
+                          <img src={c.coverUrl} alt={c.code} />
+                        ) : (
+                          <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                        )}
+                        <span className="sl-cover-code">{c.code}</span>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                          <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            🗓️ {c.academicYear || currentSY.schoolYearName}
+                          </span>
+                          <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            📌 {c.semester || "1st Semester"}
+                          </span>
+                          <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                            📄 {c.units || c.credit || "3 Units"}
+                          </span>
+                        </div>
+
+                        <h3 className="sl-course-title" style={{ fontSize: "1.05rem", fontWeight: 700, margin: "0 0 6px 0", color: "var(--sl-text)" }}>
+                          {c.title}
+                        </h3>
+
+                        {c.description && (
+                          <p
+                            style={{
+                              fontSize: "0.78rem",
+                              color: "var(--sl-text-muted)",
+                              margin: "0 0 12px 0",
+                              lineHeight: 1.45,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}
+                          >
+                            {c.description}
+                          </p>
+                        )}
+
+                        {/* Progress Pill Button */}
+                        <div className="sl-progress-btn" style={{ marginTop: "auto" }}>
+                          <ProgressRing pct={prog.pct} />
+                          <span className="sl-progress-label">
+                            {prog.pct === 100
+                              ? "100% Complete"
+                              : prog.pct > 0
+                              ? `${prog.pct}% In Progress`
+                              : "0% Start"}
+                          </span>
+                          <span className="sl-play-icon">▶</span>
+                        </div>
+                      </div>
+
+                      {/* Card Footer */}
+                      <div
+                        className="sl-card-footer"
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "10px 16px",
+                          borderTop: "1px solid var(--sl-border)",
+                          background: "#fafbfc",
+                          fontSize: "0.78rem",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", maxWidth: "60%" }}>
+                          <span style={{ fontSize: "0.95rem" }}>👤</span>
+                          <span
+                            style={{
+                              color: "var(--sl-text)",
+                              fontWeight: 600,
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                            title={c.assignedInstructor || c.instructorName || "Faculty"}
+                          >
+                            {c.assignedInstructor || c.instructorName || "Faculty"}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--sl-blue)", whiteSpace: "nowrap" }}>
+                          {prog.published} of {prog.total} Manuals
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
 
         {/* ==================================================================== */}
-        {/* VIEW 1: STUDENT TIMELINE OF WEEK-BLOCKS (PUBLISHED MANUALS ONLY)     */}
+        {/* VIEW 2: WEEK-BLOCK DETAIL GRID (MATCHES INSTRUCTOR WEEK-BLOCK GRID)  */}
         {/* ==================================================================== */}
-        {!selectedBlockId && !interactiveMode && activeCourse && (
-          <div className="card">
-            <div className="card-h fb fac">
-              <div>
-                <h2 style={{ margin: 0, fontSize: "1.2rem" }}>
-                  {activeCourse.code}: {activeCourse.title}
-                </h2>
-                <div className="txs tm mt2">
-                  Timeline of Syllabus Week-Blocks • Exam rows are not included
+        {detailCourseCode && !selectedBlockId && !interactiveMode && activeCourse && (
+          <>
+            {/* Back to All Courses Link */}
+            <button className="sl-detail-back" onClick={() => setDetailCourseCode(null)}>
+              ← All courses
+            </button>
+
+            {/* Course Detail Header Card */}
+            <div className="sl-detail-header">
+              <div
+                className="sl-detail-icon-tile"
+                style={{
+                  background:
+                    COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.bg ||
+                    COVER_PALETTES[0].bg,
+                }}
+              >
+                {COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.icon || "💻"}
+              </div>
+              <div className="sl-detail-info">
+                <div className="sl-detail-code">{activeCourse.code}</div>
+                <h2 className="sl-detail-title">{activeCourse.title}</h2>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4, marginBottom: 6 }}>
+                  <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>
+                    🗓️ {activeCourse.academicYear || currentSY.schoolYearName}
+                  </span>
+                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>
+                    📌 {activeCourse.semester || "1st Semester"}
+                  </span>
+                  <span className="badge b-green" style={{ fontSize: "0.72rem" }}>
+                    👤 {activeCourse.assignedInstructor || activeCourse.instructorName || "Assigned Faculty"}
+                  </span>
+                  <span className="badge b-sky" style={{ fontSize: "0.72rem" }}>
+                    📄 {activeCourse.units || activeCourse.credit || "3 Units"}
+                  </span>
                 </div>
+                {activeCourse.description && (
+                  <p
+                    style={{
+                      margin: "4px 0 6px 0",
+                      fontSize: "0.85rem",
+                      color: "var(--sl-text-muted)",
+                      maxWidth: 700,
+                    }}
+                  >
+                    {activeCourse.description}
+                  </p>
+                )}
+                <div className="sl-detail-sub">
+                  {detailCourseProgress.published} of {detailCourseProgress.total} weekly manuals available
+                </div>
+              </div>
+              <div className="sl-detail-ring">
+                <ProgressRing pct={detailCourseProgress.pct} size={52} stroke={4} />
+                <div className="sl-detail-ring-pct">{detailCourseProgress.pct}%</div>
               </div>
             </div>
 
-            <div className="card-b" style={{ padding: "16px 20px" }}>
-              {loading ? (
-                <div className="p24 text-center tm">Loading week blocks...</div>
-              ) : weekBlocks.length === 0 ? (
-                <div className="empty">
-                  <div className="ei">🔬</div>
-                  <h3>No Lab Blocks Posted</h3>
-                  <p>Check back later when your instructor posts activities.</p>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  {weekBlocks.map((b) => {
-                    const manual = blockManuals[b.blockId];
-                    const isPublished = manual && manual.status === "published";
-                    const hrsBadge = `${b.lecHours !== null && b.lecHours !== undefined ? b.lecHours + " lec / " : ""}${b.labHours} lab hrs`;
+            {/* Week-Block Cards Grid */}
+            {loading ? (
+              <div style={{ textAlign: "center", padding: 40, color: "var(--sl-text-muted)" }}>
+                Loading weekly lab modules...
+              </div>
+            ) : weekBlocks.length === 0 ? (
+              <div style={{ textAlign: "center", padding: 40, color: "var(--sl-text-muted)" }}>
+                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}>🔬</div>
+                <h3>No Lab Modules Found</h3>
+                <p>Check back later when your instructor posts laboratory modules.</p>
+              </div>
+            ) : (
+              <div className="sl-wb-detail-grid">
+                {weekBlocks.map((b, idx) => {
+                  const manual = blockManuals[b.blockId];
+                  const isPublished =
+                    b.manualStatus === "published" || (manual && manual.status === "published");
+                  const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
 
-                    return (
-                      <div
-                        key={b.blockId}
-                        className={"card" + (isPublished ? " hover-lift" : "")}
-                        onClick={isPublished ? () => setSelectedBlockId(b.blockId) : undefined}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "16px 20px",
-                          borderRadius: 8,
-                          borderLeft: isPublished ? "5px solid #10B981" : "5px solid #CBD5E1",
-                          cursor: isPublished ? "pointer" : "not-allowed",
-                          backgroundColor: isPublished ? "#F0FDF4" : "#F8FAFC",
-                          opacity: isPublished ? 1 : 0.72,
-                          flexWrap: "wrap",
-                          gap: 12,
-                        }}
-                      >
-                        <div style={{ flex: 1, minWidth: 260 }}>
-                          <div className="fac gap8 mb4">
-                            <span className="badge b-blue fw7">{b.weekLabel}</span>
-                            <span className="badge b-gray">{hrsBadge}</span>
-                            <span className={"badge " + (isPublished ? "b-green" : "b-gray")}>
-                              {isPublished ? "● Published Manual" : "🔒 Not Yet Published"}
-                            </span>
-                          </div>
-                          <h3 style={{ margin: "4px 0 6px", fontSize: "1.05rem" }}>
-                            {b.topic}
-                          </h3>
-                          <div className="fac gap6" style={{ flexWrap: "wrap" }}>
-                            {(b.subtopics || []).slice(0, 5).map((s, i) => (
-                              <span
-                                key={i}
-                                style={{
-                                  fontSize: "0.74rem",
-                                  padding: "2px 8px",
-                                  background: isPublished ? "#DCFCE7" : "#E2E8F0",
-                                  borderRadius: 4,
-                                  color: "#334155",
-                                }}
-                              >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
+                  return (
+                    <div key={b.blockId} className="sl-wb-card">
+                      {/* Cover */}
+                      <div className="sl-wb-cover" style={{ background: palette.bg }}>
+                        <span className="sl-wb-cover-icon">{palette.icon}</span>
+                        <span className="sl-wb-weeks-pill">{b.weekLabel}</span>
+                      </div>
 
-                        <div>
-                          {isPublished ? (
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedBlockId(b.blockId);
+                      {/* Body */}
+                      <div className="sl-wb-body">
+                        <h4 className="sl-wb-title">{b.topic}</h4>
+
+                        {/* Subtopics preview */}
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: 4,
+                            flexWrap: "wrap",
+                            marginBottom: 10,
+                            minHeight: 22,
+                          }}
+                        >
+                          {(b.subtopics || []).slice(0, 2).map((s, i) => (
+                            <span
+                              key={i}
+                              style={{
+                                fontSize: "0.7rem",
+                                padding: "2px 6px",
+                                background: "#F1F5F9",
+                                borderRadius: 4,
+                                color: "#475569",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                maxWidth: 180,
                               }}
                             >
-                              Open Manual →
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* View & Start Lab / Locked Button */}
+                        <div style={{ marginTop: "auto", paddingTop: 8, width: "100%" }}>
+                          {isPublished ? (
+                            <button
+                              className="sl-gen-btn sl-btn-done"
+                              onClick={() => setSelectedBlockId(b.blockId)}
+                              title="Open and start this laboratory manual"
+                            >
+                              🚀 View & Start Lab
                             </button>
                           ) : (
-                            <span className="txs tm italic">Available once published</span>
+                            <button
+                              className="sl-gen-btn sl-btn-locked"
+                              disabled
+                              title="Locked: This manual has not been published by your instructor yet."
+                            >
+                              🔒 Not Yet Published
+                            </button>
                           )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
+
+                      {/* Footer */}
+                      <div className="sl-wb-footer">
+                        <span>⏱️ {b.labHours} lab hrs</span>
+                        <span>{(b.cos || []).join(", ") || "CO1"}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
 
         {/* ==================================================================== */}
-        {/* VIEW 2: OPEN PUBLISHED MANUAL (PUBLICATION-GRADE STUDENT DOCUMENT)   */}
+        {/* VIEW 3: CMS-STYLE DOCUMENT VIEWER (PUBLICATION-GRADE LAB MANUAL)     */}
         {/* ==================================================================== */}
         {selectedBlockId && !interactiveMode && activeBlock && activeManual && (
           <StudentManualDocument
@@ -423,7 +662,7 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
         )}
 
         {/* ==================================================================== */}
-        {/* VIEW 3: INTERACTIVE LAB RUNNER (QUESTIONS ONE AT A TIME)             */}
+        {/* VIEW 4: INTERACTIVE LAB RUNNER (QUESTIONS ONE AT A TIME)             */}
         {/* ==================================================================== */}
         {interactiveMode && activeManual && (
           <div>
@@ -431,12 +670,12 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
             <div className="card mb16 p16 fb fac" style={{ flexWrap: "wrap", gap: 10 }}>
               <div>
                 <span className="badge b-blue mr6">{activeCourse.code}</span>
-                <strong style={{ fontSize: "1.05rem" }}>{activeBlock.weekLabel}: {activeBlock.topic}</strong>
+                <strong style={{ fontSize: "1.05rem" }}>
+                  {activeBlock.weekLabel}: {activeBlock.topic}
+                </strong>
               </div>
               <div className="fac gap8">
-                <span className="badge b-gray">
-                  Phase: {activePhase.toUpperCase()}
-                </span>
+                <span className="badge b-gray">Phase: {activePhase.toUpperCase()}</span>
                 <span className="badge b-green">
                   {stepIndex + 1} of {currentQuestions.length}
                 </span>
@@ -469,7 +708,8 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                       setStepIndex(0);
                     }}
                   >
-                    {isDone ? "✓ " : ""}{p.toUpperCase()} ({getPhaseQuestions(p).length})
+                    {isDone ? "✓ " : ""}
+                    {p.toUpperCase()} ({getPhaseQuestions(p).length})
                   </button>
                 );
               })}
@@ -482,7 +722,9 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                 <div className="fb fac mb16">
                   <div className="fac gap8">
                     <span className="badge b-purple">{currentQ.co || "CO1"}</span>
-                    <span className="badge b-gray">Subtopic: {currentQ.subtopic || activeBlock.topic}</span>
+                    <span className="badge b-gray">
+                      Subtopic: {currentQ.subtopic || activeBlock.topic}
+                    </span>
                     <span className="badge b-blue">{currentQ.points || 10} pts</span>
                   </div>
                   <span className="txs tm">
@@ -499,13 +741,19 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                 {activePhase === "inlab" && (
                   <div className="mb20">
                     {currentQ.instruction && (
-                      <div className="card p16 mb12" style={{ background: "#F8FAFC", borderLeft: "4px solid #2563EB" }}>
+                      <div
+                        className="card p16 mb12"
+                        style={{ background: "#F8FAFC", borderLeft: "4px solid #2563EB" }}
+                      >
                         <div className="txs fw7 tm uppercase mb2">Instructions:</div>
                         <p style={{ margin: 0, lineHeight: 1.6 }}>{currentQ.instruction}</p>
                       </div>
                     )}
                     {currentQ.expectedOutput && (
-                      <div className="card p12 mb16" style={{ background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
+                      <div
+                        className="card p12 mb16"
+                        style={{ background: "#F0FDF4", border: "1px solid #BBF7D0" }}
+                      >
                         <strong style={{ color: "#065F46" }}>Expected Output: </strong>
                         <span style={{ color: "#166534" }}>{currentQ.expectedOutput}</span>
                       </div>
@@ -519,16 +767,24 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                         style={{ width: 20, height: 20, cursor: "pointer" }}
                         checked={!!inlabCompleted[currentQ.id]}
                         onChange={(e) =>
-                          setInlabCompleted((prev) => ({ ...prev, [currentQ.id]: e.target.checked }))
+                          setInlabCompleted((prev) => ({
+                            ...prev,
+                            [currentQ.id]: e.target.checked,
+                          }))
                         }
                       />
                       <label htmlFor={`check_${currentQ.id}`} style={{ cursor: "pointer", fontWeight: 600 }}>
-                        {inlabCompleted[currentQ.id] ? "✓ Step Completed & Verified" : "Mark Step as Completed"}
+                        {inlabCompleted[currentQ.id]
+                          ? "✓ Step Completed & Verified"
+                          : "Mark Step as Completed"}
                       </label>
                     </div>
 
                     {/* Proof of Work File Upload */}
-                    <div className="card p16" style={{ background: "#FAFAFA", border: "1.5px dashed #CBD5E1" }}>
+                    <div
+                      className="card p16"
+                      style={{ background: "#FAFAFA", border: "1.5px dashed #CBD5E1" }}
+                    >
                       <div className="txs fw7 tm uppercase mb4">📌 Required Proof of Work</div>
                       <div className="txs tm mb8">
                         Upload screenshot, photo of circuit/hardware, or terminal telemetry verification:
@@ -549,7 +805,14 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
 
                 {/* Multiple Choice Options */}
                 {currentQ.type === "multiple_choice" && currentQ.options && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, margin: "20px 0" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                      margin: "20px 0",
+                    }}
+                  >
                     {Object.entries(currentQ.options).map(([optKey, optVal]) => {
                       const isSelected = answers[currentQ.id] === optKey;
                       return (
@@ -591,18 +854,25 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                 )}
 
                 {/* Short Answer / Essay Input */}
-                {(currentQ.type === "short_answer" || currentQ.type === "essay" || !currentQ.type) && activePhase !== "inlab" && (
-                  <div style={{ margin: "20px 0" }}>
-                    <label className="txs fw7 tm uppercase block mb4">Your Response / Analysis:</label>
-                    <textarea
-                      className="form-control"
-                      rows={4}
-                      placeholder="Type your response here..."
-                      value={answers[currentQ.id] || ""}
-                      onChange={(e) => setAnswers((prev) => ({ ...prev, [currentQ.id]: e.target.value }))}
-                    />
-                  </div>
-                )}
+                {(currentQ.type === "short_answer" ||
+                  currentQ.type === "essay" ||
+                  !currentQ.type) &&
+                  activePhase !== "inlab" && (
+                    <div style={{ margin: "20px 0" }}>
+                      <label className="txs fw7 tm uppercase block mb4">
+                        Your Response / Analysis:
+                      </label>
+                      <textarea
+                        className="form-control"
+                        rows={4}
+                        placeholder="Type your response here..."
+                        value={answers[currentQ.id] || ""}
+                        onChange={(e) =>
+                          setAnswers((prev) => ({ ...prev, [currentQ.id]: e.target.value }))
+                        }
+                      />
+                    </div>
+                  )}
 
                 {/* Navigation Buttons: Previous & Next */}
                 <div className="fb fac mt24 pt16" style={{ borderTop: "1px solid #E2E8F0" }}>
@@ -629,7 +899,8 @@ export default function StudentManualsView({ user, setPage, sidebar, selectedSch
                 <div style={{ fontSize: "3rem", marginBottom: 12 }}>🎉</div>
                 <h2 style={{ margin: "0 0 8px" }}>Laboratory Exercise Completed!</h2>
                 <p className="tm" style={{ maxWidth: 520, margin: "0 auto 24px" }}>
-                  You have answered all questions and documented proof of work across Pre-Lab, In-Lab, and Post-Lab for <strong>{activeBlock.topic}</strong>.
+                  You have answered all questions and documented proof of work across Pre-Lab,
+                  In-Lab, and Post-Lab for <strong>{activeBlock.topic}</strong>.
                 </p>
 
                 <div className="fac gap12" style={{ justifyContent: "center" }}>

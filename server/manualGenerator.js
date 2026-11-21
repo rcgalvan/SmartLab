@@ -57,7 +57,7 @@ export function safeExtractJson(rawContent) {
 
   let text = rawContent.trim();
   // Strip markdown code fences
-  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)(?:```|$)/i);
   if (fenceMatch) {
     text = fenceMatch[1].trim();
   } else {
@@ -65,6 +65,8 @@ export function safeExtractJson(rawContent) {
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
       text = text.substring(firstBrace, lastBrace + 1);
+    } else if (firstBrace !== -1) {
+      text = text.substring(firstBrace);
     }
   }
 
@@ -73,7 +75,50 @@ export function safeExtractJson(rawContent) {
     .replace(/,\s*([}\]])/g, '$1')
     .replace(/[\u0000-\u001F\u007F-\u009F]/g, (c) => (c === '\n' || c === '\r' || c === '\t' ? c : ''));
 
-  return JSON.parse(sanitized);
+  try {
+    return JSON.parse(sanitized);
+  } catch (initialErr) {
+    // Attempt repair of truncated JSON (unclosed strings, braces, brackets)
+    let inString = false;
+    let escaped = false;
+    const stack = [];
+    for (let i = 0; i < sanitized.length; i++) {
+      const char = sanitized[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === '\\') {
+        escaped = true;
+        continue;
+      }
+      if (char === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (char === '{' || char === '[') stack.push(char);
+        else if (char === '}') {
+          if (stack.length && stack[stack.length - 1] === '{') stack.pop();
+        } else if (char === ']') {
+          if (stack.length && stack[stack.length - 1] === '[') stack.pop();
+        }
+      }
+    }
+    let repaired = sanitized;
+    if (inString) repaired += '"';
+    repaired = repaired.replace(/,\s*$/, "").replace(/:\s*$/, ": null");
+    while (stack.length > 0) {
+      const last = stack.pop();
+      if (last === '{') repaired += '}';
+      else if (last === '[') repaired += ']';
+    }
+    try {
+      return JSON.parse(repaired);
+    } catch (repairErr) {
+      throw new Error(`Failed to parse AI JSON response: ${initialErr.message}`);
+    }
+  }
 }
 
 /**
@@ -693,6 +738,7 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         ],
         response_format: { type: 'json_object' },
         temperature: attempts === 1 ? 0.3 : 0.7,
+        max_tokens: 8192,
       });
 
       const raw = completion.choices[0]?.message?.content || '';

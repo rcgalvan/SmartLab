@@ -1,20 +1,117 @@
 /**
  * SmartLab Secure AI Client
- * All OpenAI operations are routed through the secure server-side backend (/api/generate-manual).
+ * All operations are routed through the secure server-side backend.
  * API keys and secrets are NEVER exposed in frontend code, browser requests, or VITE_ variables.
  */
 
 /**
+ * Attempts to repair truncated or lightly malformed JSON from LLM completions
+ * by closing unclosed quotes, brackets, and braces.
+ */
+export function repairTruncatedJson(rawText) {
+  if (!rawText || typeof rawText !== "string") return null;
+  let text = rawText.trim();
+  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)(?:```|$)/i);
+  if (fenceMatch) text = fenceMatch[1].trim();
+  const firstBrace = text.indexOf("{");
+  if (firstBrace === -1) return null;
+  text = text.substring(firstBrace);
+
+  try {
+    return JSON.parse(text);
+  } catch (e) {}
+
+  let inString = false;
+  let escaped = false;
+  const stack = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (char === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (char === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (!inString) {
+      if (char === "{" || char === "[") {
+        stack.push(char);
+      } else if (char === "}") {
+        if (stack.length && stack[stack.length - 1] === "{") stack.pop();
+      } else if (char === "]") {
+        if (stack.length && stack[stack.length - 1] === "[") stack.pop();
+      }
+    }
+  }
+
+  let repaired = text;
+  if (inString) repaired += '"';
+  repaired = repaired.replace(/,\s*$/, "").replace(/:\s*$/, ": null");
+  while (stack.length > 0) {
+    const last = stack.pop();
+    if (last === "{") repaired += "}";
+    else if (last === "[") repaired += "]";
+  }
+
+  try {
+    return JSON.parse(repaired);
+  } catch (e2) {
+    return null;
+  }
+}
+
+/**
+ * Robust safe response parser for SmartLab AI endpoints.
+ * Prevents "Failed to execute 'json' on 'Response': Unexpected end of JSON input".
+ */
+export async function parseSafeJsonResponse(response, actionDescription = "AI Request") {
+  const rawText = await response.text();
+  console.log(
+    `[SmartLab API] ${actionDescription} status: ${response.status}, body length: ${rawText ? rawText.length : 0}`
+  );
+
+  let data = null;
+  if (rawText && rawText.trim()) {
+    try {
+      data = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.warn(
+        `[SmartLab API] JSON parse error in ${actionDescription}:`,
+        parseErr.message,
+        "Raw body:",
+        rawText.slice(0, 300)
+      );
+      data = repairTruncatedJson(rawText);
+      if (!data) {
+        throw new Error(
+          `Invalid JSON response from server (HTTP ${response.status}): ${rawText.slice(0, 150)}...`
+        );
+      }
+    }
+  }
+
+  if (!response.ok) {
+    const errorMsg = data?.error || data?.message || `Generation failed with status ${response.status}`;
+    throw new Error(errorMsg);
+  }
+
+  if (!data) {
+    throw new Error(`Empty response received from server (HTTP ${response.status}).`);
+  }
+
+  return data;
+}
+
+/**
  * Calls the secure backend to generate a structured laboratory manual
  * @param {Object} params
- * @param {string} params.subject - Subject (e.g. "IT Elective 1", "IT Elective 2", etc.)
- * @param {string} params.topic - Activity / topic title
- * @param {string} [params.objectives] - Learning objectives
- * @param {string} [params.outcomes] - Learning outcomes
- * @param {string} [params.instructions] - Special instructions
- * @param {string} [params.manualSourceText] - Optional extracted/pasted reference text
- * @param {File} [params.file] - Optional PDF/DOCX/TXT file
- * @returns {Promise<Object>} - { success: true, manual: Object, metadata: Object }
+ * @returns {Promise<Object>}
  */
 export async function generateLabManual(params) {
   const formData = new FormData();
@@ -31,11 +128,7 @@ export async function generateLabManual(params) {
     body: formData,
   });
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || `Generation failed with status ${response.status}`);
-  }
-  return data;
+  return parseSafeJsonResponse(response, "generateLabManual");
 }
 
 /**
@@ -51,11 +144,7 @@ export async function generateSyllabusLab(params) {
     body: JSON.stringify(params),
   });
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || `Generation failed with status ${response.status}`);
-  }
-  return data;
+  return parseSafeJsonResponse(response, "generateSyllabusLab");
 }
 
 /**
@@ -72,11 +161,7 @@ export async function generateWeekBlockManual(params) {
     body: JSON.stringify(params),
   });
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || `Generation failed with status ${response.status}`);
-  }
-  return data;
+  return parseSafeJsonResponse(response, "generateWeekBlockManual");
 }
 
 /**
@@ -86,7 +171,9 @@ export async function checkBackendHealth() {
   try {
     const res = await fetch("/api/health");
     if (!res.ok) return { online: false, error: `HTTP ${res.status}` };
-    const json = await res.json();
+    const rawText = await res.text();
+    if (!rawText || !rawText.trim()) return { online: false, error: "Empty health check response" };
+    const json = JSON.parse(rawText);
     return { online: true, ...json };
   } catch (err) {
     return { online: false, error: err.message };

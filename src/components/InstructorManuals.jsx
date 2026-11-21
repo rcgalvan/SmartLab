@@ -389,6 +389,7 @@ export default function InstructorManuals({
   const [genStepText, setGenStepText] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [failedBlock, setFailedBlock] = useState(null);
 
   const [uploadedFileText, setUploadedFileText] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
@@ -523,6 +524,7 @@ export default function InstructorManuals({
 
     setGeneratingBlockId(block.blockId);
     setErrorMsg("");
+    setFailedBlock(null);
     setGenStepText("1/4 Formulating unique hands-on labFocus...");
 
     try {
@@ -559,6 +561,7 @@ export default function InstructorManuals({
     } catch (err) {
       console.error("Generation failed:", err);
       setErrorMsg("Generation failed: " + err.message);
+      setFailedBlock(block);
     } finally {
       setGeneratingBlockId(null);
       setGenStepText("");
@@ -681,7 +684,23 @@ export default function InstructorManuals({
 
         {/* ── Notifications ── */}
         {saveStatus && <div className="alert al-info mb16 fac gap8"><span>✅</span><span>{saveStatus}</span></div>}
-        {errorMsg && <div className="alert al-danger mb16 fac gap8"><span>❌</span><span>{errorMsg}</span></div>}
+        {errorMsg && (
+          <div className="alert al-danger mb16" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div className="fac gap8">
+              <span>❌</span>
+              <span>{errorMsg}</span>
+            </div>
+            {failedBlock && (
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => handleGenerate(failedBlock)}
+                style={{ borderColor: "#DC2626", color: "#DC2626", fontWeight: 700, background: "#FFF" }}
+              >
+                🔄 Retry Generation
+              </button>
+            )}
+          </div>
+        )}
 
         {/* ── If a manual is open, show editor instead of cards ── */}
         {activeManual && activeManual.status !== "empty" ? (

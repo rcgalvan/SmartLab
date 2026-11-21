@@ -1013,9 +1013,23 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   background: status.startsWith("❌") ? "#FEF2F2" : undefined,
                   borderColor: status.startsWith("❌") ? "#FCA5A5" : undefined,
                   color: status.startsWith("❌") ? "var(--err)" : undefined,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 8,
                 }}
               >
-                {status}
+                <div>{status}</div>
+                {status.startsWith("❌") && !generating && (
+                  <button
+                    className="btn btn-outline btn-sm"
+                    onClick={generateAll}
+                    style={{ borderColor: "#DC2626", color: "#DC2626", fontWeight: 700, background: "#FFF" }}
+                  >
+                    🔄 Retry Generation
+                  </button>
+                )}
               </div>
             )}
 

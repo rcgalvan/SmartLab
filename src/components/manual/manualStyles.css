@@ -960,3 +960,754 @@
   margin-top: 14px;
 }
 
+/* ==========================================================================
+   SMARTLAB STUDENT MANUAL CMS DOCUMENT VIEWER & CARDS
+   Publication-grade document viewer (960px centered canvas, sticky toolbar,
+   pill navigation, info table, bordered student strip, green objective callout,
+   question cards, stacked options, in-lab step cards, verification boxes).
+   ========================================================================== */
+
+/* ── Centered Card Layout (Max width 960px) ── */
+.manual-document-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 60px;
+  font-family: var(--sl-font, 'Poppins', 'Plus Jakarta Sans', sans-serif);
+  color: #0F172A;
+}
+
+/* ── Sticky Toolbar ── */
+.manual-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.manual-topbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+}
+
+.manual-topbar-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.3;
+}
+
+.manual-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.manual-topbar-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+/* ── Progress Strip ── */
+.manual-progress-strip {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+}
+
+.manual-progress-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+}
+
+.manual-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.manual-progress-fill {
+  height: 100%;
+  background: #10B981;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+/* ── Pill Tabs Bar (Smooth Scroll) ── */
+.manual-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 20px;
+  scrollbar-width: thin;
+}
+
+.manual-tab-btn {
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 99px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.manual-tab-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+  border-color: #CBD5E1;
+}
+
+.manual-tab-btn.active {
+  background: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+}
+
+/* ── Document Paper Canvas (Centered, Max 960px) ── */
+.manual-document-paper {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  padding: 40px;
+  margin-bottom: 30px;
+}
+
+@media (max-width: 768px) {
+  .manual-document-paper {
+    padding: 20px 16px;
+  }
+}
+
+/* ── Official Letterhead / Header ── */
+.manual-doc-header {
+  border-bottom: 2px solid #0F172A;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.manual-doc-inst-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+
+.manual-doc-sub {
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+/* ── Two-Column Metadata Table ── */
+.manual-doc-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  font-size: 0.88rem;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.manual-doc-meta-table td {
+  padding: 10px 14px;
+  border: 1px solid #E2E8F0;
+  vertical-align: top;
+}
+
+.manual-doc-meta-table .meta-label {
+  background: #F8FAFC;
+  font-weight: 700;
+  color: #475569;
+  width: 18%;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.manual-doc-meta-table .meta-val {
+  color: #0F172A;
+  width: 32%;
+}
+
+@media (max-width: 768px) {
+  .manual-doc-meta-table,
+  .manual-doc-meta-table tbody,
+  .manual-doc-meta-table tr,
+  .manual-doc-meta-table td {
+    display: block;
+    width: 100% !important;
+  }
+  .manual-doc-meta-table td.meta-label {
+    border-bottom: none;
+    padding-bottom: 4px;
+  }
+  .manual-doc-meta-table td.meta-val {
+    padding-top: 2px;
+    margin-bottom: 6px;
+  }
+}
+
+/* ── Bordered Student Info Strip ── */
+.manual-student-strip {
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  background: #F8FAFC;
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .manual-student-strip {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.manual-strip-col .strip-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+  margin-bottom: 2px;
+}
+
+.manual-strip-col .strip-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.manual-strip-col .strip-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #64748B;
+  margin-left: 4px;
+}
+
+.manual-strip-col .strip-score {
+  font-size: 1.05rem;
+  color: #2563EB;
+}
+
+/* ── Green Callout for Objective ── */
+.manual-objective-callout {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-left: 5px solid #10B981;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 30px;
+}
+
+.manual-objective-callout .callout-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.manual-objective-callout .callout-icon {
+  font-size: 1.2rem;
+}
+
+.manual-objective-callout .callout-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #065F46;
+}
+
+.manual-objective-callout .callout-body {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #064E3B;
+  line-height: 1.55;
+}
+
+/* ── Section Dividers ── */
+.manual-doc-section {
+  margin-bottom: 36px;
+  scroll-margin-top: 80px;
+}
+
+.manual-doc-sec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  border-bottom: 1.5px solid #E2E8F0;
+  padding-bottom: 8px;
+}
+
+.manual-doc-sec-header h3 {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.manual-doc-sec-desc {
+  font-size: 0.86rem;
+  color: #64748B;
+  margin: 6px 0 18px;
+  line-height: 1.5;
+}
+
+.manual-doc-part-divider {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1E3A8A;
+  background: #EFF6FF;
+  border-left: 4px solid #2563EB;
+  padding: 8px 14px;
+  border-radius: 6px;
+  margin: 20px 0 14px;
+}
+
+/* ── Question Cards (Pre-Lab & Post-Lab) ── */
+.manual-question-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.manual-question-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.manual-q-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.manual-q-num {
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 2px 10px;
+  border-radius: 6px;
+}
+
+.manual-q-text {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #0F172A;
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+
+/* ── Stacked Multiple Choice Options ── */
+.manual-options-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.manual-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.manual-opt-row:hover {
+  background: #F8FAFC;
+  border-color: #94A3B8;
+}
+
+.manual-opt-row.selected {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 1px #2563EB;
+  color: #1E40AF;
+  font-weight: 600;
+}
+
+.manual-opt-row .manual-radio {
+  width: 18px;
+  height: 18px;
+  accent-color: #2563EB;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.manual-opt-letter {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #F1F5F9;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.manual-opt-row.selected .manual-opt-letter {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.manual-opt-label-text {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: inherit;
+  flex: 1;
+}
+
+/* ── Open Answer Box (Min Height 120px + Focus Ring) ── */
+.manual-open-answer-box {
+  margin-top: 12px;
+}
+
+.manual-open-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+  margin-bottom: 6px;
+}
+
+.manual-open-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #0F172A;
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  box-sizing: border-box;
+  resize: vertical;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.manual-open-textarea:focus {
+  outline: none;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  background: #FFFFFF;
+}
+
+/* ── In-Lab Step Cards ── */
+.manual-step-card {
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.manual-step-card.step-checked {
+  border-color: #10B981;
+  background: #FAFCFA;
+}
+
+.manual-step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.manual-step-num {
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: #2563EB;
+  color: #FFFFFF;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.manual-complete-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  transition: all 0.15s;
+}
+
+.manual-complete-toggle:hover {
+  background: #E2E8F0;
+}
+
+.manual-step-card.step-checked .manual-complete-toggle {
+  background: #DCFCE7;
+  border-color: #86EFAC;
+}
+
+.manual-complete-toggle .manual-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: #10B981;
+  cursor: pointer;
+}
+
+.manual-complete-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.manual-complete-label.is-completed {
+  color: #15803D;
+}
+
+.manual-step-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 10px;
+}
+
+.manual-step-instruction {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #334155;
+  margin-bottom: 16px;
+  white-space: pre-line;
+}
+
+/* ── Separate Boxes for Expected Deliverable & Verification Criteria ── */
+.manual-box-deliverable {
+  background: #F0FDF4;
+  border: 1.5px solid #BBF7D0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+}
+
+.box-deliverable-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #065F46;
+  margin-bottom: 4px;
+}
+
+.box-deliverable-content {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #166534;
+  line-height: 1.5;
+}
+
+.manual-box-verification {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+
+.box-verification-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1E293B;
+  margin-bottom: 4px;
+}
+
+.box-verification-content {
+  font-size: 0.92rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+/* ── Proof of Work Upload Area ── */
+.manual-proof-zone {
+  background: #FAFAFA;
+  border: 1.5px dashed #CBD5E1;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 14px;
+}
+
+.manual-proof-zone .proof-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+  margin-bottom: 2px;
+}
+
+/* ── Rubric Table ── */
+.manual-rubric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin-top: 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.manual-rubric-table th {
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 12px 14px;
+  text-align: left;
+  font-weight: 700;
+}
+
+.manual-rubric-table td {
+  padding: 12px 14px;
+  border: 1px solid #E2E8F0;
+  vertical-align: top;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.manual-rubric-table tr:nth-child(even) {
+  background: #F8FAFC;
+}
+
+/* ── Document Footer ── */
+.manual-doc-footer {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px solid #E2E8F0;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Print Styles (Print-Friendly) ── */
+@media print {
+  @page {
+    margin: 15mm;
+    size: A4;
+  }
+  body, html {
+    background: #FFFFFF !important;
+  }
+  .layout, .main, .manual-document-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .sidebar,
+  .manual-topbar,
+  .manual-progress-strip,
+  .manual-tabs-bar,
+  .manual-proof-zone,
+  .manual-complete-toggle,
+  .btn,
+  button {
+    display: none !important;
+  }
+  .manual-document-paper {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .manual-question-card,
+  .manual-step-card {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    page-break-inside: avoid;
+    margin-bottom: 16px !important;
+  }
+  .manual-doc-section {
+    page-break-inside: auto;
+  }
+}
+
+/* ── Shared .sl-* Styles for Locked/Published Buttons ── */
+.sl-btn-locked {
+  background: #F1F5F9 !important;
+  color: #94A3B8 !important;
+  border-color: #E2E8F0 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+
+

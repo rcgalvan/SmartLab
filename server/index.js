@@ -838,10 +838,13 @@ RETURN PURE JSON ONLY:
 }
 
 app.post('/api/generate-syllabus-lab', async (req, res) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  req.setTimeout(180000);
   try {
     const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
     if (!apiKey || apiKey === 'your_openai_api_key_here') {
       return res.status(500).json({
+        success: false,
         error: 'OpenAI API key is missing on the server. Please check OPENAI_API_KEY in .env.local.',
       });
     }
@@ -1094,6 +1097,8 @@ REQUIRED JSON STRUCTURE:
 });
 
 app.post('/api/generate-week-block-manual', async (req, res) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  req.setTimeout(180000);
   try {
     const {
       courseCode,
@@ -1104,13 +1109,13 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
     } = req.body;
 
     if (!courseCode || !block) {
-      return res.status(400).json({ error: 'courseCode and block object are required.' });
+      return res.status(400).json({ success: false, error: 'courseCode and block object are required.' });
     }
 
     const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
     let openai = null;
     if (apiKey && apiKey !== 'your_openai_api_key_here') {
-      openai = new OpenAI({ apiKey });
+      openai = new OpenAI({ apiKey, timeout: 120000 });
     }
 
     const course = { code: courseCode, title: courseTitle || courseCode };
@@ -1129,7 +1134,7 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
     });
   } catch (error) {
     console.error('[SmartLab Backend] Error in generate-week-block-manual:', error);
-    return res.status(500).json({ error: error.message || 'Generation failed' });
+    return res.status(500).json({ success: false, error: error.message || 'Generation failed' });
   }
 });
 

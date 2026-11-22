@@ -41,6 +41,7 @@ export default function BackButton({
     <button
       type="button"
       onClick={handleClick}
+      aria-label={label || "Back"}
       className={`btn-back ${className}`.trim()}
       style={{
         display: "inline-flex",

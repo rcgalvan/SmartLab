@@ -37,7 +37,7 @@ export default function ConfirmModal({
           <h3 style={{ margin: 0 }}>
             {icon || (danger ? "⚠️" : "❓")} {title}
           </h3>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close confirmation dialog">
             ✕
           </button>
         </div>

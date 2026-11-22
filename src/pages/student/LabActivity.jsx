@@ -1233,6 +1233,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => setActiveProofModal(null)}
+                  aria-label="Close proof preview dialog"
                   style={{ fontWeight: 800, fontSize: "1.1rem", padding: "0 8px" }}
                 >
                   ✕

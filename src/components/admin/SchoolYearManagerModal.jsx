@@ -86,7 +86,7 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
               Manage academic years and select the single active school year across SmartLab.
             </p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close school year manager">✕</button>
         </div>
 
         <div className="modal-b" style={{ padding: 22 }}>

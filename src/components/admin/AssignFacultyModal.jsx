@@ -121,7 +121,7 @@ export default function AssignFacultyModal({
               Administrator assignment of professor per academic school year.
             </p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={loading}>✕</button>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={loading} aria-label="Close modal">✕</button>
         </div>
 
         <form onSubmit={handleSave}>

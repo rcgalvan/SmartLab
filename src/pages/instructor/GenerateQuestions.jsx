@@ -1273,7 +1273,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   <span>⚠️</span>
                   <h3 style={{ margin: 0, color: "#DC2626", fontSize: "1.1rem" }}>Overwrite Existing Manual?</h3>
                 </div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowOverwriteModal(false)}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowOverwriteModal(false)} aria-label="Close overwrite warning dialog">
                   ✕
                 </button>
               </div>

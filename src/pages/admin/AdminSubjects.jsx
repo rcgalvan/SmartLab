@@ -273,7 +273,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             <div className="modal" onClick={e => e.stopPropagation()}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Subject</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)}>✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)} aria-label="Close edit subject modal">✕</button>
               </div>
               <div className="modal-b">
                 <div className="fg">

@@ -508,6 +508,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => setLightboxProof(null)}
+                  aria-label="Close proof preview"
                   style={{ fontWeight: 800, fontSize: "1.1rem", padding: "0 8px" }}
                 >
                   ✕

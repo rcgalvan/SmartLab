@@ -400,7 +400,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Create System Admin Account</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)}>✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)} aria-label="Close create admin modal">✕</button>
               </div>
               <form onSubmit={handleCreateAdminSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -499,7 +499,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Admin Profile</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)}>✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)} aria-label="Close edit admin modal">✕</button>
               </div>
               <form onSubmit={handleEditAdminSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -540,7 +540,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>🔐 Admin Credentials</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)}>✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">✕</button>
               </div>
               <div className="modal-b">
                 <div className="alert al-ok mb16">

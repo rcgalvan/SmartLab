@@ -225,6 +225,7 @@ export default function SyllabusReviewModal({
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={onClose}
+            aria-label="Close syllabus review dialog"
             style={{ color: "#FFFFFF", fontSize: "1.2rem" }}
           >
             ✕

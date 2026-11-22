@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://smartlab-aaea9.web.app/sitemap.xml

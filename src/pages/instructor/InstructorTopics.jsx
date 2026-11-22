@@ -368,7 +368,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
           <div className="card mb20">
             <div className="card-h">
               <h3 style={{ margin: 0 }}>📋 Create New Lab Topic</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)}>✕</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)} aria-label="Close create topic form">✕</button>
             </div>
             <div className="card-b">
               <form onSubmit={create}>
@@ -802,7 +802,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                   </div>
                   <h3 style={{ margin: "4px 0 0" }}>{selectedTopicForDetails.title}</h3>
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setSelectedTopicForDetails(null)}>✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setSelectedTopicForDetails(null)} aria-label="Close topic details dialog">✕</button>
               </div>
               <div className="modal-b">
                 {selectedTopicForDetails.description && (

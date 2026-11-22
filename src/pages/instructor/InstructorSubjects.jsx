@@ -533,6 +533,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => setEnrollModalSubject(null)}
+                  aria-label="Close student enrollment dialog"
                 >
                   ✕
                 </button>
@@ -642,6 +643,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => setEnrollModalSubject(null)}
+                  aria-label="Close student enrollment dialog"
                 >
                   Cancel
                 </button>

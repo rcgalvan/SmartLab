@@ -555,6 +555,24 @@ RETURN JSON WITH THE REPAIRED SECTIONS:
 import { checkManualUniqueness } from '../src/constants/courseSyllabusData.js';
 import { generateAlignedManualForBlock } from '../src/services/manualTemplateGenerator.js';
 
+// Helper: Recursively strip undefined properties
+export function stripUndefined(obj) {
+  if (obj === null || obj === undefined) return null;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripUndefined(item)).filter((item) => item !== undefined);
+  }
+  if (typeof obj === 'object' && !(obj instanceof Date)) {
+    const cleaned = {};
+    for (const [key, val] of Object.entries(obj)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefined(val);
+      }
+    }
+    return cleaned;
+  }
+  return obj;
+}
+
 /**
  * Generates an official, syllabus-aligned week-block laboratory manual
  * strictly conforming to:
@@ -713,7 +731,7 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
     });
     const uniqueness = checkManualUniqueness(fallbackManual, existingCourseManuals);
     fallbackManual.uniquenessFlag = !uniqueness.isUnique;
-    return fallbackManual;
+    return stripUndefined(fallbackManual);
   }
 
   // Attempt 1: Initial generation
@@ -727,7 +745,7 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
       const prompt = attempts === 1
         ? buildPrompt()
         : buildPrompt(
-            `The previous draft overlapped with other course manuals: ${uniquenessResult.reasons?.join(', ')}. Please completely rewrite the labFocus and question stems to be completely unique.`
+            `The previous draft overlapped with other course manuals: ${uniquenessResult.reasons?.join(', ') || 'repetition'}. Please completely rewrite the labFocus and question stems to be completely unique.`
           );
 
       const completion = await openai.chat.completions.create({
@@ -754,14 +772,14 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
       candidateManual.labHours = labHours;
       candidateManual.assessmentTasks = assessmentTasks;
       candidateManual.assessmentTask = primaryTask;
-      candidateManual.status = 'draft';
+      candidateManual.status = candidateManual.status || 'draft';
       candidateManual.updatedAt = new Date().toISOString();
 
       // Check uniqueness against existing manuals in course
       uniquenessResult = checkManualUniqueness(candidateManual, existingCourseManuals);
       if (uniquenessResult.isUnique) {
         candidateManual.uniquenessFlag = false;
-        return candidateManual;
+        return stripUndefined(candidateManual);
       }
 
       console.warn(
@@ -769,27 +787,45 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         uniquenessResult.reasons
       );
 
-      // If this was attempt 1, loop will trigger automatic regeneration
+      // If this was attempt 2, flag for teacher review
       if (attempts === 2) {
-        // Still overlapping after 2nd attempt: flag for teacher review
         candidateManual.uniquenessFlag = true;
-        candidateManual.uniquenessNotes = uniquenessResult.reasons.join('; ');
-        return candidateManual;
+        candidateManual.uniquenessNotes = uniquenessResult.reasons?.join('; ') || 'Minor content overlap';
+        return stripUndefined(candidateManual);
       }
     } catch (err) {
       console.error(`[SmartLab Backend] Generation attempt ${attempts} error:`, err.message);
-      if (attempts === 2 && !candidateManual) {
-        // Fall back to template generator
+
+      // If auth, expired key, or rate limit error, don't spin: fall back immediately
+      const isAuthOrQuota =
+        err.status === 401 ||
+        err.status === 429 ||
+        err.message?.includes('API key') ||
+        err.message?.includes('401') ||
+        err.message?.includes('quota');
+
+      if (isAuthOrQuota || attempts >= 2) {
+        console.warn('[SmartLab Backend] Falling back to aligned syllabus template generator:', err.message);
         const fallbackManual = generateAlignedManualForBlock(course, block, {
           status: 'draft',
           uniquenessFlag: false,
         });
         const u = checkManualUniqueness(fallbackManual, existingCourseManuals);
         fallbackManual.uniquenessFlag = !u.isUnique;
-        return fallbackManual;
+        return stripUndefined(fallbackManual);
       }
     }
   }
 
-  return candidateManual;
+  if (!candidateManual) {
+    const fallbackManual = generateAlignedManualForBlock(course, block, {
+      status: 'draft',
+      uniquenessFlag: false,
+    });
+    const u = checkManualUniqueness(fallbackManual, existingCourseManuals);
+    fallbackManual.uniquenessFlag = !u.isUnique;
+    return stripUndefined(fallbackManual);
+  }
+
+  return stripUndefined(candidateManual);
 }

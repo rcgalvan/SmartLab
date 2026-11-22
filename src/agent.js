@@ -97,7 +97,10 @@ export async function parseSafeJsonResponse(response, actionDescription = "AI Re
   }
 
   if (!response.ok) {
-    const errorMsg = data?.error || data?.message || `Generation failed with status ${response.status}`;
+    const errorMsg =
+      data?.error ||
+      data?.message ||
+      (rawText && !rawText.trim().startsWith("<") ? rawText.trim().slice(0, 200) : `Server error (HTTP ${response.status})`);
     throw new Error(errorMsg);
   }
 

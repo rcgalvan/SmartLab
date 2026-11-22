@@ -1106,16 +1106,33 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
       block,
       uploadedReference = '',
       existingCourseManuals = [],
-    } = req.body;
+    } = req.body || {};
 
     if (!courseCode || !block) {
-      return res.status(400).json({ success: false, error: 'courseCode and block object are required.' });
+      return res.status(400).json({ error: 'courseCode and block object are required.', success: false });
     }
+
+    // Sanitize block parameters so no undefined values or missing properties can cause a crash
+    const cleanBlock = {
+      ...block,
+      blockId: String(block.blockId || 'w01-02'),
+      order: Number(block.order) || 1,
+      weekLabel: String(block.weekLabel || block.weeksLabel || 'Weeks 1-2'),
+      weekStart: Number(block.weekStart) || 1,
+      weekEnd: Number(block.weekEnd) || (Number(block.weekStart) || 1) + 1,
+      topic: String(block.topic || 'Laboratory Activity'),
+      subtopics: Array.isArray(block.subtopics) ? block.subtopics.filter(Boolean) : [],
+      cos: Array.isArray(block.cos) && block.cos.length > 0 ? block.cos : ['CO1'],
+      lecHours: block.lecHours !== undefined && block.lecHours !== null ? Number(block.lecHours) : 4,
+      labHours: block.labHours !== undefined && block.labHours !== null ? Number(block.labHours) : 6,
+      assessmentTasks: Array.isArray(block.assessmentTasks) ? block.assessmentTasks.filter(Boolean) : ['Laboratory Exercise'],
+      labFocus: block.labFocus || null,
+    };
 
     const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
     let openai = null;
     if (apiKey && apiKey !== 'your_openai_api_key_here') {
-      openai = new OpenAI({ apiKey, timeout: 120000 });
+      openai = new OpenAI({ apiKey, timeout: 60000 });
     }
 
     const course = { code: courseCode, title: courseTitle || courseCode };
@@ -1123,18 +1140,22 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
       openai,
       model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
       course,
-      block,
-      uploadedReference,
-      existingCourseManuals,
+      block: cleanBlock,
+      uploadedReference: typeof uploadedReference === 'string' ? uploadedReference : '',
+      existingCourseManuals: Array.isArray(existingCourseManuals) ? existingCourseManuals : [],
     });
+
+    if (!manual) {
+      throw new Error('AI Manual Generator returned empty content.');
+    }
 
     return res.json({
       success: true,
       manual,
     });
   } catch (error) {
-    console.error('[SmartLab Backend] Error in generate-week-block-manual:', error);
-    return res.status(500).json({ success: false, error: error.message || 'Generation failed' });
+    console.error('[SmartLab Backend] Full stack trace in /api/generate-week-block-manual:\n', error.stack || error);
+    return res.status(500).json({ error: error.message || 'Generation failed', success: false });
   }
 });
 

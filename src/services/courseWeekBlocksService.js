@@ -451,6 +451,26 @@ export function subscribeCourseManual(courseCode, blockId, callback) {
 }
 
 /**
+ * Recursively strips undefined fields from an object or array so Firestore does not reject it.
+ */
+export function stripUndefined(obj) {
+  if (obj === null || obj === undefined) return null;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripUndefined(item)).filter((item) => item !== undefined);
+  }
+  if (typeof obj === "object" && !(obj instanceof Date)) {
+    const cleaned = {};
+    for (const [key, val] of Object.entries(obj)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefined(val);
+      }
+    }
+    return cleaned;
+  }
+  return obj;
+}
+
+/**
  * Saves/updates the labManual/main document.
  */
 export async function saveLabManual(courseCode, blockId, manualData) {
@@ -458,12 +478,12 @@ export async function saveLabManual(courseCode, blockId, manualData) {
   const cClean = String(courseCode).trim().toUpperCase();
   const bClean = String(blockId).trim().toLowerCase();
 
-  const dataToSave = {
+  const dataToSave = stripUndefined({
     ...manualData,
     courseCode: cClean,
     blockId: bClean,
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   const manualRef = doc(db, "courses", cClean, "weekBlocks", bClean, "labManual", "main");
   await setDoc(manualRef, dataToSave, { merge: true });
@@ -478,12 +498,12 @@ export async function publishLabManual(courseCode, blockId, additionalUpdates = 
   const bClean = String(blockId).trim().toLowerCase();
 
   const manualRef = doc(db, "courses", cClean, "weekBlocks", bClean, "labManual", "main");
-  const updates = {
+  const updates = stripUndefined({
     ...additionalUpdates,
     status: "published",
     publishedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   await setDoc(manualRef, updates, { merge: true });
 
@@ -492,7 +512,7 @@ export async function publishLabManual(courseCode, blockId, additionalUpdates = 
     const topManualRef = doc(db, "manuals", `${cClean}_${bClean}`);
     await setDoc(
       topManualRef,
-      {
+      stripUndefined({
         id: `${cClean}_${bClean}`,
         courseCode: cClean,
         blockId: bClean,
@@ -500,7 +520,7 @@ export async function publishLabManual(courseCode, blockId, additionalUpdates = 
         title: additionalUpdates.labFocus || additionalUpdates.title || `${cClean} ${bClean}`,
         publishedAt: updates.publishedAt,
         updatedAt: updates.updatedAt,
-      },
+      }),
       { merge: true }
     );
   } catch (err) {

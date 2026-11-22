@@ -550,17 +550,18 @@ export default function InstructorManuals({
       setGenStepText("4/4 Running uniqueness verification...");
 
       if (res && res.manual) {
-        const generatedManual = { ...res.manual, status: "draft", updatedAt: new Date().toISOString() };
+        const generatedManual = { ...res.manual, status: "published", updatedAt: new Date().toISOString() };
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
-        setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "draft" } : b));
-        setSaveStatus(`Manual for ${block.weekLabel} generated!`);
+        await publishLabManual(activeCourse.code, block.blockId, generatedManual);
+        setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "published" } : b));
+        setSaveStatus(`Manual for ${block.weekLabel} generated and published!`);
         setTimeout(() => setSaveStatus(""), 4500);
       } else {
         throw new Error("No manual returned.");
       }
     } catch (err) {
       console.error("Generation failed:", err);
-      setErrorMsg("Generation failed: " + err.message);
+      setErrorMsg(err.message || "Generation failed.");
       setFailedBlock(block);
     } finally {
       setGeneratingBlockId(null);

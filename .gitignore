@@ -23,6 +23,7 @@ dist-ssr
 scratch/
 tmp/
 temp/
+.firebase/
 
 # Editor directories and files
 .vscode/*

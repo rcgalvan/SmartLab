@@ -19,50 +19,57 @@ export default function LandingPage() {
   useEffect(() => {
     const sections = ["home", "features", "autonomous", "manuals", "roles", "helpdesk", "faq"];
 
+    let rafId = null;
+    let ticking = false;
+
     const handleScroll = () => {
-      const scrollPos = window.scrollY;
-      setIsScrolled(scrollPos > 10);
+      if (ticking) return;
+      ticking = true;
 
-      if (isManualScrollRef.current) return;
+      rafId = window.requestAnimationFrame(() => {
+        const scrollPos = window.scrollY;
+        setIsScrolled(scrollPos > 10);
 
-      const windowHeight = window.innerHeight;
-      const documentHeight = document.documentElement.scrollHeight;
+        if (!isManualScrollRef.current) {
+          const windowHeight = window.innerHeight;
+          const documentHeight = document.documentElement.scrollHeight;
 
-      // 1. If at or near bottom of page, highlight the FAQ section
-      if (scrollPos + windowHeight >= documentHeight - 60) {
-        setActiveSection("faq");
-        return;
-      }
+          // 1. If at or near bottom of page, highlight the FAQ section
+          if (scrollPos + windowHeight >= documentHeight - 60) {
+            setActiveSection("faq");
+          } else if (scrollPos < 100) {
+            // 2. If at or near top of page, highlight Home
+            setActiveSection("home");
+          } else {
+            // 3. Highlight currently focused section below the 72px sticky header
+            const navOffset = 76;
+            let currentSection = "home";
 
-      // 2. If at or near top of page, highlight Home
-      if (scrollPos < 100) {
-        setActiveSection("home");
-        return;
-      }
-
-      // 3. Highlight currently focused section below the 72px sticky header
-      const navOffset = 76;
-      let currentSection = "home";
-
-      for (const sectionId of sections) {
-        const el = document.getElementById(sectionId);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= navOffset + 80 && rect.bottom > navOffset + 20) {
-            currentSection = sectionId;
-            break;
+            for (const sectionId of sections) {
+              const el = document.getElementById(sectionId);
+              if (el) {
+                const rect = el.getBoundingClientRect();
+                if (rect.top <= navOffset + 80 && rect.bottom > navOffset + 20) {
+                  currentSection = sectionId;
+                  break;
+                }
+              }
+            }
+            setActiveSection(currentSection);
           }
         }
-      }
-
-      setActiveSection(currentSection);
+        ticking = false;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
+    // Defer initial calculation until after initial render to avoid layout thrashing during paint
+    const timer = setTimeout(handleScroll, 100);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      clearTimeout(timer);
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     };
   }, []);
@@ -456,15 +463,15 @@ export default function LandingPage() {
             </p>
             <ul className="lp-feature-list">
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Course Outcomes (CO) alignment
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Weekly syllabus integration
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Hands-on verification criteria
               </li>
             </ul>
@@ -479,15 +486,15 @@ export default function LandingPage() {
             </p>
             <ul className="lp-feature-list">
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Official STI WNU CICT Letterhead
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Editable Microsoft Word (.docx)
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Print-ready formatted PDF
               </li>
             </ul>
@@ -502,15 +509,15 @@ export default function LandingPage() {
             </p>
             <ul className="lp-feature-list">
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Section &amp; Schedule management
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Enrollment key validation
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Real-time student roster
               </li>
             </ul>
@@ -525,15 +532,15 @@ export default function LandingPage() {
             </p>
             <ul className="lp-feature-list">
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Point-based task evaluation
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Instructor feedback &amp; remarks
               </li>
               <li className="lp-feature-list-item">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 Direct Firebase sync
               </li>
             </ul>
@@ -832,7 +839,7 @@ export default function LandingPage() {
                 <div className="lp-faq-q" onClick={() => toggleFaq(idx)}>
                   <span>{faq.q}</span>
                   <div className="lp-faq-q-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>
                   </div>
                 </div>
                 {activeFaq === idx && (
@@ -888,11 +895,11 @@ export default function LandingPage() {
             <div>
               <div className="lp-footer-col-title">Portals</div>
               <ul className="lp-footer-links">
-                <li className="lp-footer-link-item"><a href="#" onClick={handlePortalLogin} className="lp-footer-link">Super Admin Portal</a></li>
-                <li className="lp-footer-link-item"><a href="#" onClick={handlePortalLogin} className="lp-footer-link">Department Admin</a></li>
-                <li className="lp-footer-link-item"><a href="#" onClick={handlePortalLogin} className="lp-footer-link">Instructor Portal</a></li>
-                <li className="lp-footer-link-item"><a href="#" onClick={handlePortalLogin} className="lp-footer-link">Student Portal</a></li>
-                <li className="lp-footer-link-item"><a href="#" onClick={handleSignup} className="lp-footer-link">Student Registration</a></li>
+                <li className="lp-footer-link-item"><a href="/login" onClick={handlePortalLogin} className="lp-footer-link">Super Admin Portal</a></li>
+                <li className="lp-footer-link-item"><a href="/login" onClick={handlePortalLogin} className="lp-footer-link">Department Admin</a></li>
+                <li className="lp-footer-link-item"><a href="/login" onClick={handlePortalLogin} className="lp-footer-link">Instructor Portal</a></li>
+                <li className="lp-footer-link-item"><a href="/login" onClick={handlePortalLogin} className="lp-footer-link">Student Portal</a></li>
+                <li className="lp-footer-link-item"><a href="/signup" onClick={handleSignup} className="lp-footer-link">Student Registration</a></li>
               </ul>
             </div>
 

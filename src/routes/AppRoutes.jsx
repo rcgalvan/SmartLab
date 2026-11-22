@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useState, useEffect } from "react";
+import { useMemo, useCallback, useState, useEffect, lazy, Suspense } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useRouter } from "../hooks/useRouter";
 import { matchPath, Navigate } from "../contexts/RouterContext";
@@ -14,50 +14,50 @@ import {
   getSuperAdminSidebarItems,
 } from "../constants/sidebarConfig";
 
-// Landing page
-import LandingPage from "../pages/LandingPage";
+// Landing page (lazy)
+const LandingPage = lazy(() => import("../pages/LandingPage"));
 
-// Auth pages
-import LoginPage from "../pages/auth/LoginPage";
-import SignupPage from "../pages/auth/SignupPage";
+// Auth pages (lazy)
+const LoginPage = lazy(() => import("../pages/auth/LoginPage"));
+const SignupPage = lazy(() => import("../pages/auth/SignupPage"));
 
-// Error pages
-import UnauthorizedPage from "../pages/errors/UnauthorizedPage";
-import NotFoundPage from "../pages/errors/NotFoundPage";
+// Error pages (lazy)
+const UnauthorizedPage = lazy(() => import("../pages/errors/UnauthorizedPage"));
+const NotFoundPage = lazy(() => import("../pages/errors/NotFoundPage"));
 
-// Admin pages
-import AdminDashboard from "../pages/admin/AdminDashboard";
-import AdminInstructors from "../pages/admin/AdminInstructors";
-import AdminStudents from "../pages/admin/AdminStudents";
-import AdminSubjects from "../pages/admin/AdminSubjects";
-import AdminTopics from "../pages/admin/AdminTopics";
+// Admin pages (lazy)
+const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
+const AdminInstructors = lazy(() => import("../pages/admin/AdminInstructors"));
+const AdminStudents = lazy(() => import("../pages/admin/AdminStudents"));
+const AdminSubjects = lazy(() => import("../pages/admin/AdminSubjects"));
+const AdminTopics = lazy(() => import("../pages/admin/AdminTopics"));
 
-// Super Admin pages
-import SuperAdminDashboard from "../pages/superAdmin/SuperAdminDashboard";
-import SuperAdminPending from "../pages/superAdmin/SuperAdminPending";
-import SuperAdminAccounts from "../pages/superAdmin/SuperAdminAccounts";
-import SuperAdminAudit from "../pages/superAdmin/SuperAdminAudit";
+// Super Admin pages (lazy)
+const SuperAdminDashboard = lazy(() => import("../pages/superAdmin/SuperAdminDashboard"));
+const SuperAdminPending = lazy(() => import("../pages/superAdmin/SuperAdminPending"));
+const SuperAdminAccounts = lazy(() => import("../pages/superAdmin/SuperAdminAccounts"));
+const SuperAdminAudit = lazy(() => import("../pages/superAdmin/SuperAdminAudit"));
 
-// Instructor pages
-import InstructorDashboard from "../pages/instructor/InstructorDashboard";
-import InstructorSubjects from "../pages/instructor/InstructorSubjects";
-import InstructorTopics from "../pages/instructor/InstructorTopics";
-import InstructorManuals from "../components/InstructorManuals";
-import ImportClassList from "../pages/instructor/ImportClassList";
-import ClassListHistory from "../pages/instructor/ClassListHistory";
-import InstructorStudents from "../pages/instructor/InstructorStudents";
-import InstructorSubmissions from "../pages/instructor/InstructorSubmissions";
-import ViewSubmission from "../pages/instructor/ViewSubmission";
-import GenerateQuestions from "../pages/instructor/GenerateQuestions";
+// Instructor pages (lazy)
+const InstructorDashboard = lazy(() => import("../pages/instructor/InstructorDashboard"));
+const InstructorSubjects = lazy(() => import("../pages/instructor/InstructorSubjects"));
+const InstructorTopics = lazy(() => import("../pages/instructor/InstructorTopics"));
+const InstructorManuals = lazy(() => import("../components/InstructorManuals"));
+const ImportClassList = lazy(() => import("../pages/instructor/ImportClassList"));
+const ClassListHistory = lazy(() => import("../pages/instructor/ClassListHistory"));
+const InstructorStudents = lazy(() => import("../pages/instructor/InstructorStudents"));
+const InstructorSubmissions = lazy(() => import("../pages/instructor/InstructorSubmissions"));
+const ViewSubmission = lazy(() => import("../pages/instructor/ViewSubmission"));
+const GenerateQuestions = lazy(() => import("../pages/instructor/GenerateQuestions"));
 
-// Student pages
-import StudentDashboard from "../pages/student/StudentDashboard";
-import StudentSubjectView from "../pages/student/StudentSubjectView";
-import StudentEnroll from "../pages/student/StudentEnroll";
-import StudentActivities from "../pages/student/StudentActivities";
-import LabActivity from "../pages/student/LabActivity";
-import StudentResults from "../pages/student/StudentResults";
-import StudentManualsView from "../components/StudentManualsView";
+// Student pages (lazy)
+const StudentDashboard = lazy(() => import("../pages/student/StudentDashboard"));
+const StudentSubjectView = lazy(() => import("../pages/student/StudentSubjectView"));
+const StudentEnroll = lazy(() => import("../pages/student/StudentEnroll"));
+const StudentActivities = lazy(() => import("../pages/student/StudentActivities"));
+const LabActivity = lazy(() => import("../pages/student/LabActivity"));
+const StudentResults = lazy(() => import("../pages/student/StudentResults"));
+const StudentManualsView = lazy(() => import("../components/StudentManualsView"));
 
 export default function AppRoutes() {
   const { user, authLoading, logout } = useAuth();

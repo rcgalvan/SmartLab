@@ -442,7 +442,7 @@ html {
   left: 0;
   right: 0;
   bottom: 0;
-  background-image: url('/sti-wnu-campus.jpg');
+  background-image: url('/sti-wnu-campus.webp');
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;
@@ -982,7 +982,7 @@ html {
 .lp-showcase-image-col {
   position: relative;
   min-height: 420px;
-  background-image: url('/sti-wnu-campus.jpg');
+  background-image: url('/sti-wnu-campus.webp');
   background-size: cover;
   background-position: center;
 }

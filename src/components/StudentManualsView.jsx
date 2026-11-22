@@ -390,7 +390,7 @@ export default function StudentManualsView({
                       {/* Cover Banner */}
                       <div className="sl-course-cover" style={{ background: c.coverUrl ? undefined : palette.bg }}>
                         {c.coverUrl ? (
-                          <img src={c.coverUrl} alt={c.code} />
+                          <img src={c.coverUrl} alt={`Cover for ${c.code}`} width="300" height="140" loading="lazy" />
                         ) : (
                           <div className="sl-course-cover-placeholder">{palette.icon}</div>
                         )}

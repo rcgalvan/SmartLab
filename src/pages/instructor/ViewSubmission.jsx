@@ -308,6 +308,9 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                               <img
                                 src={proof.url}
                                 alt={proof.fileName || "Student Proof"}
+                                width="400"
+                                height="220"
+                                loading="lazy"
                                 style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain", display: "block" }}
                               />
                             </div>
@@ -517,7 +520,9 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
               <div style={{ padding: 12, background: "#111", display: "flex", alignItems: "center", justifyContent: "center", overflow: "auto" }}>
                 <img
                   src={lightboxProof.url}
-                  alt={lightboxProof.fileName}
+                  alt={lightboxProof.fileName || "Enlarged Student Proof"}
+                  width="800"
+                  height="600"
                   style={{ maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", borderRadius: 4 }}
                 />
               </div>

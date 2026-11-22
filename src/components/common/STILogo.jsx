@@ -1,19 +1,28 @@
 import { CICT_LOGO, STI_WNU_LOGO } from "../../assets/logos";
 
 export default function STILogo({ size = 40, variant = "sti" }) {
-  const src = variant === "cict" ? CICT_LOGO : STI_WNU_LOGO;
-  const alt = variant === "cict" ? "College of Information and Communications Technology" : "STI West Negros University";
+  const isCict = variant === "cict";
+  const src = isCict ? CICT_LOGO : STI_WNU_LOGO;
+  const alt = isCict
+    ? "College of Information and Communications Technology Logo"
+    : "STI West Negros University Logo";
+  const width = isCict ? size : Math.round(size * 2.8);
+  const height = size;
+
   return (
     <img
       src={src}
       alt={alt}
+      width={width}
+      height={height}
       style={{
         height: size,
-        width: "auto",
+        width: width,
+        aspectRatio: isCict ? "1 / 1" : "14 / 5",
         objectFit: "contain",
-        borderRadius: variant === "cict" ? "50%" : 4,
+        borderRadius: isCict ? "50%" : 4,
+        display: "inline-block",
       }}
     />
   );
 }
-

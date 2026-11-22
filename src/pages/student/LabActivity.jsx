@@ -629,6 +629,9 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                                   <img
                                     src={proof.url}
                                     alt={proof.fileName || "Student Proof"}
+                                    width="400"
+                                    height="200"
+                                    loading="lazy"
                                     style={{ maxWidth: "100%", maxHeight: 200, objectFit: "contain", display: "block" }}
                                   />
                                 </div>
@@ -1055,7 +1058,9 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                         {proofs[currentQ.id].fileType === "image" ? (
                           <img
                             src={proofs[currentQ.id].url}
-                            alt="Proof preview"
+                            alt="Proof preview thumbnail"
+                            width="50"
+                            height="50"
                             style={{ width: 50, height: 50, objectFit: "cover", borderRadius: 6, cursor: "pointer", border: "1px solid var(--b1)" }}
                             onClick={() => setActiveProofModal(proofs[currentQ.id])}
                             title="Click to enlarge"
@@ -1244,7 +1249,9 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 {(activeProofModal.fileType === "image" || /\.(png|jpe?g|webp|gif)/i.test(activeProofModal.fileName || activeProofModal.url)) ? (
                   <img
                     src={activeProofModal.url}
-                    alt={activeProofModal.fileName}
+                    alt={activeProofModal.fileName || "Enlarged Proof Preview"}
+                    width="800"
+                    height="600"
                     style={{ maxWidth: "100%", maxHeight: "75vh", objectFit: "contain", borderRadius: 4 }}
                   />
                 ) : (activeProofModal.fileType === "video" || /\.mp4$/i.test(activeProofModal.fileName || activeProofModal.url)) ? (

@@ -1,6 +1,8 @@
+import { lazy } from "react";
 import { useAuth } from "../hooks/useAuth";
-import UnauthorizedPage from "../pages/errors/UnauthorizedPage";
 import ProtectedRoute from "./ProtectedRoute";
+
+const UnauthorizedPage = lazy(() => import("../pages/errors/UnauthorizedPage"));
 
 export default function RoleBasedRoute({ allowedRoles = [], children }) {
   return (

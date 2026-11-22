@@ -344,7 +344,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
         </div>
 
         {msg && <div className="alert al-ok">✅ {msg}</div>}
-        {mySubjects.length === 0 && <div className="alert al-warn">⚠️ Create a subject first. <a onClick={() => setPage("subjects")}>Go to Subjects →</a></div>}
+        {mySubjects.length === 0 && <div className="alert al-warn">⚠️ Create a subject first. <a href="/instructor/subjects" onClick={(e) => { e.preventDefault(); setPage("subjects"); }}>Go to Subjects →</a></div>}
 
         {/* Tab Controls: All Topics vs Curriculum Standards Reference */}
         <div className="mode-tabs mb20">

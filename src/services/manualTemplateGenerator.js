@@ -125,6 +125,275 @@ function buildDeepTheoryAndTerminology(courseCode, topic, subtopics = []) {
   };
 }
 
+/**
+ * Builds 5 progressive, non-redundant laboratory tasks (Task 1 to Task 5)
+ * with concrete numbered sequential steps inside each task.
+ */
+export function buildProgressiveInLabTasks({
+  courseCode = "",
+  blockId = "block",
+  topic = "Laboratory Topic",
+  subtopics = [],
+  cos = ["CO1", "CO2", "CO3"],
+  primaryAssessmentTask = "Laboratory Exercise",
+  weekList = [1],
+  numWeeks = 1,
+}) {
+  const coForInLab = cos.length > 1 ? cos[1] : cos[0] || "CO2";
+  const part1Week = weekList[0] || 1;
+  const partLabel = numWeeks > 1 ? `Part 1 (Week ${part1Week})` : `Part 1 (Week ${part1Week})`;
+  const topicLower = String(topic || "").toLowerCase();
+  const sub1 = subtopics[0] || topic;
+  const sub2 = subtopics[1] || sub1;
+  const sub3 = subtopics[2] || sub2;
+  const subLast = subtopics[subtopics.length - 1] || topic;
+
+  // Course & domain classification
+  const isPL = courseCode.startsWith("INTE1027");
+  const isEA = courseCode.startsWith("INTE1019");
+  const isArch = courseCode.startsWith("INTE1015");
+  const isHw =
+    courseCode.startsWith("INTE1049") ||
+    courseCode.startsWith("IT1919") ||
+    courseCode.startsWith("ENGR1037") ||
+    courseCode.startsWith("INTE1051");
+
+  // PL topic sub-classification
+  const isSyntaxParsing =
+    isPL &&
+    (topicLower.includes("syntax") ||
+      topicLower.includes("grammar") ||
+      topicLower.includes("lexical") ||
+      topicLower.includes("parsing") ||
+      topicLower.includes("bnf") ||
+      subtopics.some((s) => /lexical|parsing|grammar|syntax|bnf/i.test(s)));
+
+  const isEvaluationParadigms =
+    isPL &&
+    (topicLower.includes("concept") ||
+      topicLower.includes("domain") ||
+      topicLower.includes("evaluation") ||
+      topicLower.includes("criteria") ||
+      topicLower.includes("paradigm") ||
+      subtopics.some((s) => /domain|evaluation|criteria|paradigm|readability|writability/i.test(s)));
+
+  // TASK 1: Workspace & Toolchain Configuration
+  let t1 = {
+    id: `in_${blockId}_task1`,
+    step: 1,
+    part: partLabel,
+    task: "Task 1: Workspace & Toolchain Configuration",
+    t: "Task 1: Workspace & Toolchain Configuration",
+    instruction: "",
+    i: "",
+    expectedOutput: "",
+    g: "",
+    verificationCriteria: "",
+    v: "",
+    subtopic: sub1,
+    co: coForInLab,
+    assessmentTask: primaryAssessmentTask,
+    points: 10,
+    pts: 10,
+    activityType: "Hands-on Exercise",
+    type: "Hands-on Exercise",
+  };
+
+  if (isSyntaxParsing) {
+    t1.instruction = `Step 1: Check that Node.js, Python, or GCC parser toolchain binaries are available on system PATH.\nStep 2: Create directory 'C:/SmartLab/${courseCode}/${blockId}/' with subfolders 'src/', 'tests/', and 'output/'.\nStep 3: Initialize starter tokenizer files and test script 'test_runner.js' (or 'test_runner.py').\n[CHECKPOINT]: Terminal executes toolchain sanity check with zero missing dependencies.`;
+    t1.expectedOutput = `Configured compiler and parser workspace directory with verified CLI environment and initial starter files.`;
+    t1.verificationCriteria = `• Parser toolchain verified on system PATH\n• Workspace directory tree properly structured\n• Toolchain sanity check executes with zero errors`;
+  } else if (isEvaluationParadigms) {
+    t1.instruction = `Step 1: Confirm presence of C/GCC, Java JDK, and Python runtimes on workstation PATH.\nStep 2: Create directory 'C:/SmartLab/${courseCode}/${blockId}/' with dedicated folders for imperative, object-oriented, and scripting paradigms.\nStep 3: Initialize starter benchmark templates and run multi-language execution check.\n[CHECKPOINT]: Terminal verifies all compilers/interpreters respond with valid version numbers.`;
+    t1.expectedOutput = `Multi-language development workspace initialized with verified compilers and runtime interpreters.`;
+    t1.verificationCriteria = `• C/GCC, Java, and Python runtimes verified operational\n• Multi-paradigm directory structure established\n• Baseline execution test completes without faults`;
+  } else if (isEA) {
+    t1.instruction = `Step 1: Launch Archi enterprise modeling software (v5.x or later).\nStep 2: Initialize new repository 'C:/SmartLab/${courseCode}/${blockId}/' and create model '${courseCode}_${blockId}_Model'.\nStep 3: Verify palette components and test blank canvas rendering across Strategy, Business, and Application layers.\n[CHECKPOINT]: Model Tree view displays the empty metamodel layer folders with zero errors.`;
+    t1.expectedOutput = `Initialized and saved '${courseCode}_${blockId}_Model.archimate' in designated project directory.`;
+    t1.verificationCriteria = `• Archi v5.x or StarUML installed and operational\n• Project directory created with proper write permissions\n• Initial model file saved with designated naming format`;
+  } else if (isArch) {
+    t1.instruction = `Step 1: Launch architecture simulator or terminal performance profiling utility.\nStep 2: Initialize workspace 'C:/SmartLab/${courseCode}/${blockId}/' and configure baseline CPU/cache parameters.\nStep 3: Execute baseline calibration check to confirm timer synchronization.\n[CHECKPOINT]: Profiler dashboard confirms baseline hardware parameters ready for workload execution.`;
+    t1.expectedOutput = `Architecture profiler loaded with verified CPU and cache baseline parameters.`;
+    t1.verificationCriteria = `• Architecture simulator binary configured and responsive\n• Log directory created for benchmark output\n• Baseline parameters verified`;
+  } else if (isHw) {
+    t1.instruction = `Step 1: Verify USB serial port connectivity and install designated microcontroller board drivers.\nStep 2: Initialize project folder 'C:/SmartLab/${courseCode}/${blockId}/' and verify breadboard power rail isolation.\nStep 3: Flash empty starter sketch and observe onboard diagnostic LED.\n[CHECKPOINT]: Microcontroller responds via serial monitor at 115200 baud with zero communication errors.`;
+    t1.expectedOutput = `Microcontroller hardware connected with verified serial telemetry and safe electrical power rails.`;
+    t1.verificationCriteria = `• Instrument calibration and safety verified\n• Serial COM port operational without timeouts\n• Starter firmware compiles and uploads successfully`;
+  } else {
+    t1.instruction = `Step 1: Verify required software toolchain and dependencies are accessible on system PATH.\nStep 2: Create directory 'C:/SmartLab/${courseCode}/${blockId}/' with subdirectories for source files and deliverables.\nStep 3: Execute initial diagnostics check to confirm toolchain readiness.\n[CHECKPOINT]: System diagnostics confirm operational status with zero missing libraries.`;
+    t1.expectedOutput = `Workstation and software environment initialized with confirmed toolchain connectivity.`;
+    t1.verificationCriteria = `• Assigned toolchain loaded without missing libraries\n• Workspace directory verified\n• System diagnostics confirm readiness`;
+  }
+  t1.i = t1.instruction;
+  t1.g = t1.expectedOutput;
+  t1.v = t1.verificationCriteria;
+
+  // TASK 2: Core Specification & Implementation
+  let t2 = {
+    id: `in_${blockId}_task2`,
+    step: 2,
+    part: partLabel,
+    task: `Task 2: Core Specification & Implementation of ${sub1}`,
+    t: `Task 2: Core Specification & Implementation of ${sub1}`,
+    instruction: "",
+    i: "",
+    expectedOutput: "",
+    g: "",
+    verificationCriteria: "",
+    v: "",
+    subtopic: sub1,
+    co: coForInLab,
+    assessmentTask: primaryAssessmentTask,
+    points: 10,
+    pts: 10,
+    activityType: "Hands-on Exercise",
+    type: "Hands-on Exercise",
+  };
+
+  if (isSyntaxParsing) {
+    t2.instruction = `Step 1: Define regular expressions and token categories for language keywords, identifiers, numeric literals, and punctuation.\nStep 2: Implement the tokenizer state-transition function to scan input source characters into structured token tuples.\nStep 3: Execute tokenizer against sample source files and inspect the generated token stream log.\n[CHECKPOINT]: Tokenizer accurately segments test code into typed tokens with source position metadata.`;
+    t2.expectedOutput = `Verified token stream log exhibiting complete token attributes (type, value, line, column).`;
+    t2.verificationCriteria = `• Regular expressions correctly identify keywords vs identifiers\n• Tokenizer processes input without dropping characters\n• Source position coordinates accurately tagged`;
+  } else if (isEvaluationParadigms) {
+    t2.instruction = `Step 1: Review problem specifications for '${sub1}' and formulate representative algorithms across imperative, object-oriented, and scripting paradigms.\nStep 2: Implement the algorithms in C, Java, and Python according to domain requirements.\nStep 3: Tabulate syntax expressiveness, abstraction level, and domain suitability in the comparison matrix.\n[CHECKPOINT]: Comparison matrix records paradigm classifications with zero omissions.`;
+    t2.expectedOutput = `Documented comparison matrix and paradigm classification table for '${sub1}'.`;
+    t2.verificationCriteria = `• Paradigm classifications clearly justified\n• Comparative code samples documented\n• Complete coverage of ${sub1}`;
+  } else if (isEA) {
+    t2.instruction = `Step 1: Identify business drivers, goals, and stakeholder requirements for '${sub1}'.\nStep 2: Drag required Business Actors, Roles, and Business Processes onto the active view canvas.\nStep 3: Connect elements using standard ArchiMate Serving and Realization relationships.\n[CHECKPOINT]: All elements are cleanly connected with zero crossing lines and pass model validation.`;
+    t2.expectedOutput = `Validated ArchiMate diagram view for '${sub1}' exhibiting complete structural relationships and clean layout.`;
+    t2.verificationCriteria = `• All required subtopic elements placed on the active canvas\n• Valid relationship types mapped without dangling nodes\n• Consistent element naming and layout alignment\n• Passes model validation check with zero warnings`;
+  } else if (isArch) {
+    t2.instruction = `Step 1: Formulate microarchitecture test program exercising register transfers and ALU instructions for '${sub1}'.\nStep 2: Execute simulation run and record clock cycle latency and register state changes.\nStep 3: Verify instruction retirement count against expected algorithmic operations.\n[CHECKPOINT]: Simulator reports verified register writebacks with zero pipeline stalls.`;
+    t2.expectedOutput = `Microarchitecture simulation log and register state trace for '${sub1}'.`;
+    t2.verificationCriteria = `• Instruction sequence executes without undefined opcodes\n• Register writebacks match expected arithmetic outcomes\n• Clock cycle latency recorded`;
+  } else if (isHw) {
+    t2.instruction = `Step 1: Wire interface circuit for '${sub1}' according to provided pinout schematic.\nStep 2: Implement input sampling and sensor calibration routines in firmware.\nStep 3: Upload control program and observe analog/digital telemetry values.\n[CHECKPOINT]: Hardware responds predictably and serial output reports stable feedback values.`;
+    t2.expectedOutput = `Operational hardware unit executing designated control routine with confirmed serial telemetry.`;
+    t2.verificationCriteria = `• Pinout connections verified before power application\n• Embedded code compiled and flashed without errors\n• Measured response meets designated tolerance window`;
+  } else {
+    t2.instruction = `Step 1: Analyze technical specifications and structural requirements for '${sub1}'.\nStep 2: Implement the primary functional module and integrate data validation routines.\nStep 3: Execute initial test execution to confirm baseline operation.\n[CHECKPOINT]: Core module compiles and processes sample input with verified output.`;
+    t2.expectedOutput = `Verified source code/model and execution log for '${sub1}'.`;
+    t2.verificationCriteria = `• Implementation satisfies subtopic functional requirements\n• Test cases pass with zero errors\n• Verified output recorded in report`;
+  }
+  t2.i = t2.instruction;
+  t2.g = t2.expectedOutput;
+  t2.v = t2.verificationCriteria;
+
+  // TASK 3: Operational Analysis, Parsing & Comparative Benchmarking
+  let t3 = {
+    id: `in_${blockId}_task3`,
+    step: 3,
+    part: partLabel,
+    task: `Task 3: Operational Analysis & Benchmarking of ${sub2}`,
+    t: `Task 3: Operational Analysis & Benchmarking of ${sub2}`,
+    instruction: "",
+    i: "",
+    expectedOutput: "",
+    g: "",
+    verificationCriteria: "",
+    v: "",
+    subtopic: sub2,
+    co: coForInLab,
+    assessmentTask: primaryAssessmentTask,
+    points: 10,
+    pts: 10,
+    activityType: "Hands-on Exercise",
+    type: "Hands-on Exercise",
+  };
+
+  if (isSyntaxParsing) {
+    t3.instruction = `Step 1: Formulate unambiguous context-free production rules in BNF/EBNF resolving operator precedence and associativity.\nStep 2: Implement recursive-descent parsing functions corresponding to each grammar non-terminal.\nStep 3: Construct concrete parse trees and generate visual AST representations for valid input expressions.\n[CHECKPOINT]: Parser completes expression reduction without shift-reduce conflicts or infinite recursion.`;
+    t3.expectedOutput = `Generated syntax parse tree with zero syntax errors, accurately reducing input tokens into an AST.`;
+    t3.verificationCriteria = `• Formal BNF/EBNF production rules defined without ambiguity\n• Recursive-descent functions validate grammar rules\n• Concrete parse tree correctly models precedence and associativity`;
+  } else if (isEvaluationParadigms) {
+    t3.instruction = `Step 1: Formulate benchmark test code measuring readability, writability, and reliability for '${sub2}'.\nStep 2: Test compile-time type safety vs runtime exception handling under identical workload inputs.\nStep 3: Record quantitative readability/writability scores and execution latency into the benchmark results table.\n[CHECKPOINT]: Benchmark test script passes compilation with zero errors and metric table is fully populated.`;
+    t3.expectedOutput = `Benchmark output table displaying readability, writability, and reliability scores for '${sub2}'.`;
+    t3.verificationCriteria = `• Benchmark code implemented across target languages\n• Reliability and type checking verified\n• Evaluation table populated with quantitative metrics`;
+  } else if (isEA) {
+    t3.instruction = `Step 1: Map application components, services, and data objects to underlying business processes for '${sub2}'.\nStep 2: Establish cross-layer mappings linking Application Services to Business Processes.\nStep 3: Eliminate overlapping connector lines and ensure clean layer alignment.\n[CHECKPOINT]: Cross-layer viewpoints cleanly aligned with zero metamodel validation warnings.`;
+    t3.expectedOutput = `Validated cross-layer architectural diagram connecting business and application viewpoints for '${sub2}'.`;
+    t3.verificationCriteria = `• Application services properly bound to business processes\n• Data objects linked to relevant read/write operations\n• Model structure clean with zero cyclic dependency warnings`;
+  } else if (isArch) {
+    t3.instruction = `Step 1: Execute memory hierarchy benchmark workload measuring cache hit/miss rates for '${sub2}'.\nStep 2: Tabulate execution cycles, CPI, and memory access latency across varying cache sizes.\nStep 3: Analyze performance bottlenecks and memory wall constraints.\n[CHECKPOINT]: Profiler reports completed memory trace with valid numerical metrics.`;
+    t3.expectedOutput = `Benchmark output table displaying execution time, CPI, and cache hit/miss statistics for '${sub2}'.`;
+    t3.verificationCriteria = `• Workload executed to completion without premature termination\n• Raw execution data recorded in designated results file\n• Comparative metrics calculated against baseline`;
+  } else {
+    t3.instruction = `Step 1: Execute comparative workloads or advanced feature test cases for '${sub2}'.\nStep 2: Monitor execution flow, state transitions, or resource utilization metrics.\nStep 3: Tabulate analytical findings and empirical results into the laboratory record.\n[CHECKPOINT]: Operational run completes and comparison table is populated with zero omissions.`;
+    t3.expectedOutput = `Comparative metrics table and operational test output for '${sub2}'.`;
+    t3.verificationCriteria = `• Advanced test procedures executed successfully\n• Metrics accurately tabulated in laboratory log\n• Findings reflect rigorous technical analysis`;
+  }
+  t3.i = t3.instruction;
+  t3.g = t3.expectedOutput;
+  t3.v = t3.verificationCriteria;
+
+  // TASK 4: Error Handling, Boundary Testing & Verification
+  let t4 = {
+    id: `in_${blockId}_task4`,
+    step: 4,
+    part: partLabel,
+    task: `Task 4: Error Handling, Boundary Testing & Fault Injection`,
+    t: `Task 4: Error Handling, Boundary Testing & Fault Injection`,
+    instruction: "",
+    i: "",
+    expectedOutput: "",
+    g: "",
+    verificationCriteria: "",
+    v: "",
+    subtopic: sub3,
+    co: coForInLab,
+    assessmentTask: primaryAssessmentTask,
+    points: 10,
+    pts: 10,
+    activityType: "Hands-on Exercise",
+    type: "Hands-on Exercise",
+  };
+
+  if (isSyntaxParsing) {
+    t4.instruction = `Step 1: Formulate negative test vectors containing deliberate syntax violations (unmatched parentheses, missing operators, unexpected EOF).\nStep 2: Implement panic-mode or phrase-level error recovery to continue parsing following syntax errors.\nStep 3: Trace bottom-up shift-reduce state transitions and confirm that line/column error diagnostics are accurately reported.\n[CHECKPOINT]: All syntax errors are trapped with clear diagnostic messages and zero unhandled parser crashes.`;
+    t4.expectedOutput = `Syntax error diagnostic log demonstrating robust error trapping and graceful parser recovery.`;
+    t4.verificationCriteria = `• Deliberate syntax errors caught and reported with line numbers\n• Parser recovers without crashing or infinite looping\n• Meaningful error diagnostic messages generated`;
+  } else if (isEvaluationParadigms) {
+    t4.instruction = `Step 1: Trace source code translation pipeline through front-end parser, intermediate bytecode, and virtual machine execution for '${sub3}'.\nStep 2: Measure compilation overhead, binary size, and JIT/virtual machine startup latency.\nStep 3: Document comparative architectural trade-offs between pure compilation, interpretation, and hybrid implementations.\n[CHECKPOINT]: Profiler output confirms translation pipeline stages and execution timing breakdown.`;
+    t4.expectedOutput = `Translation pipeline breakdown and execution environment profile across compiled and interpreted languages.`;
+    t4.verificationCriteria = `• Source to execution translation stages traced\n• Compilation and execution overhead recorded\n• Runtime environment differences analyzed`;
+  } else if (isEA) {
+    t4.instruction = `Step 1: Run Archi model validator to check for unlinked elements or cyclic dependencies in '${sub3}'.\nStep 2: Test boundary scenarios by simulating missing service dependencies or orphan components.\nStep 3: Document risk mitigation and model recovery strategies in the architecture log.\n[CHECKPOINT]: Model validator passes all integrity checks with zero blocking defects.`;
+    t4.expectedOutput = `Validation report confirming architectural integrity and absence of orphan elements.`;
+    t4.verificationCriteria = `• Model validator executes with zero structural errors\n• Boundary dependencies traced and validated\n• Architectural compliance documented`;
+  } else {
+    t4.instruction = `Step 1: Formulate negative test inputs containing boundary violations and malformed data for '${sub3}'.\nStep 2: Execute fault injection tests and monitor system recovery response.\nStep 3: Inspect diagnostic traces to confirm graceful error handling and reporting.\n[CHECKPOINT]: All fault conditions produce compliant error messages with zero unhandled crashes.`;
+    t4.expectedOutput = `Error diagnostic trace verifying robust exception handling across all boundary conditions.`;
+    t4.verificationCriteria = `• Negative test inputs trigger proper diagnostic reporting\n• System recovers gracefully without unhandled crashes\n• Error logs document expected failure states accurately`;
+  }
+  t4.i = t4.instruction;
+  t4.g = t4.expectedOutput;
+  t4.v = t4.verificationCriteria;
+
+  // TASK 5: Final Deliverable Compilation, Self-Check & Portal Submission
+  let t5 = {
+    id: `in_${blockId}_task5`,
+    step: 5,
+    part: partLabel,
+    task: `Task 5: Deliverable Compilation, Quality Self-Check & Portal Submission`,
+    t: `Task 5: Deliverable Compilation, Quality Self-Check & Portal Submission`,
+    instruction: `Step 1: Consolidate verified source code, execution transcripts, analytical tables, and visual models into the final laboratory deliverable.\nStep 2: Execute student self-check checklist verifying all requirements and naming conventions are satisfied.\nStep 3: Export formatted deliverable '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' and submit via SmartLab portal.\n[CHECKPOINT]: Deliverable file exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required laboratory tasks (Tasks 1 through 4) completed with documented evidence.\n• Checked: Deliverable naming format adheres strictly to '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf'.\n• Checked: Student verification confirmation completed prior to submission.`,
+    i: `Step 1: Consolidate verified source code, execution transcripts, analytical tables, and visual models into the final laboratory deliverable.\nStep 2: Execute student self-check checklist verifying all requirements and naming conventions are satisfied.\nStep 3: Export formatted deliverable '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' and submit via SmartLab portal.\n[CHECKPOINT]: Deliverable file exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required laboratory tasks (Tasks 1 through 4) completed with documented evidence.\n• Checked: Deliverable naming format adheres strictly to '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf'.\n• Checked: Student verification confirmation completed prior to submission.`,
+    expectedOutput: `Submitted final deliverable '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' containing complete verified outputs ready for evaluation.`,
+    g: `Submitted final deliverable '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' containing complete verified outputs ready for evaluation.`,
+    verificationCriteria: `• Complete laboratory deliverable exported in designated PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student\n• Uploaded to SmartLab assessment portal`,
+    v: `• Complete laboratory deliverable exported in designated PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student\n• Uploaded to SmartLab assessment portal`,
+    subtopic: subLast,
+    co: coForInLab,
+    assessmentTask: primaryAssessmentTask,
+    points: 10,
+    pts: 10,
+    activityType: "Hands-on Exercise",
+    type: "Hands-on Exercise",
+  };
+
+  return [t1, t2, t3, t4, t5];
+}
+
 export function generateAlignedManualForBlock(course, block, options = {}) {
   const {
     status = "draft",
@@ -354,141 +623,16 @@ export function generateAlignedManualForBlock(course, block, options = {}) {
     }
   }
 
-  // 2. Generate Partitioned In-Lab Procedures (True Step-by-Step from Setup to Deliverable)
-  const inLab = [];
-  const coForInLab = cos.length > 1 ? cos[1] : cos[0] || "CO2";
-  const subtopicsPerPart = Math.ceil(subtopics.length / numWeeks);
-
-  weekList.forEach((weekNum, partIdx) => {
-    const partNum = partIdx + 1;
-    const partLabel = numWeeks > 1 ? `Part ${partNum} (Week ${weekNum})` : `Part 1 (Week ${weekNum})`;
-    const partSubtopics = subtopics.slice(partIdx * subtopicsPerPart, (partIdx + 1) * subtopicsPerPart);
-    const assignedSubtopics = partSubtopics.length > 0 ? partSubtopics : [subtopics[partIdx % subtopics.length] || topic];
-    const isLastPart = partIdx === weekList.length - 1;
-
-    // STEP X.1: Setup Step
-    const setupStepNum = inLab.length + 1;
-    let setupTitle = `Step ${partNum}.1 - Setup and workspace initialization`;
-    let setupInstruction = "";
-    let setupOutput = "";
-    let setupCriteria = "";
-
-    if (courseCode.startsWith("INTE1019")) {
-      setupInstruction = `[WHAT TO DO]: Prepare the enterprise modeling software and initialize the working directory.\n[HOW TO DO IT]: 1. Launch Archi (v5.x or later). 2. Navigate to File > New > Model and create '${courseCode}_${blockId}_Model'. 3. Create a dedicated folder 'C:/SmartLab/${courseCode}/${blockId}/' on your local workstation and save the new model file inside it.\n[CHECKPOINT]: The Model Tree view displays the empty metamodel folders (Strategy, Business, Application, Technology) with zero errors.`;
-      setupOutput = `Initialized and saved '${courseCode}_${blockId}_Model.archimate' in the assigned project directory with clean layer folders.`;
-      setupCriteria = `• Archi v5.x or StarUML installed and operational\n• Project directory created with proper write permissions\n• Initial model file saved with designated course naming format`;
-    } else if (courseCode.startsWith("INTE1027")) {
-      setupInstruction = `[WHAT TO DO]: Configure the compiler exploration and parsing environment.\n[HOW TO DO IT]: 1. Open VS Code or preferred IDE. 2. Create directory 'C:/SmartLab/${courseCode}/${blockId}/'. 3. Initialize starter grammar file 'grammar_${blockId}.bnf' and test input script.\n[CHECKPOINT]: Editor loads syntax highlighting and terminal passes compiler CLI version check.`;
-      setupOutput = `Configured compiler project directory with verified CLI environment and empty starter grammar specification.`;
-      setupCriteria = `• Node.js/Python or GCC parser toolchain verified on PATH\n• Project folder initialized with clean starter files\n• Terminal executes compilation check with zero errors`;
-    } else if (courseCode.startsWith("INTE1015")) {
-      setupInstruction = `[WHAT TO DO]: Initialize architecture simulator or performance profiling tool.\n[HOW TO DO IT]: 1. Launch simulation environment or terminal profiler. 2. Configure baseline processor parameters (clock cycle 1.0 GHz, cache line 64 bytes). 3. Create project log directory.\n[CHECKPOINT]: Profiler dashboard confirms baseline hardware parameters ready for workload execution.`;
-      setupOutput = `Architecture profiler loaded with verified CPU and cache baseline parameters.`;
-      setupCriteria = `• Simulator binary configured and responsive\n• Log directory created for benchmark output\n• Baseline parameters verified`;
-    } else {
-      setupInstruction = `[WHAT TO DO]: Prepare laboratory workstation, software environment, and test assets.\n[HOW TO DO IT]: 1. Open assigned laboratory IDE or instrumentation utility. 2. Verify dependencies and connection ports. 3. Initialize workspace 'C:/SmartLab/${courseCode}/${blockId}/'.\n[CHECKPOINT]: System diagnostic test passes with clean status indicator.`;
-      setupOutput = `Workstation and software environment initialized with confirmed device/software connectivity.`;
-      setupCriteria = `• Assigned toolchain loaded without missing libraries\n• Workspace directory verified\n• System diagnostics confirm readiness`;
-    }
-
-    inLab.push({
-      id: `in_${blockId}_p${partNum}_s1`,
-      step: setupStepNum,
-      part: partLabel,
-      task: setupTitle,
-      instruction: setupInstruction,
-      expectedOutput: setupOutput,
-      verificationCriteria: setupCriteria,
-      subtopic: assignedSubtopics[0] || topic,
-      co: coForInLab,
-      assessmentTask: primaryAssessmentTask,
-      points: 10,
-    });
-
-    // STEP X.2+: Subtopic Execution Steps
-    assignedSubtopics.forEach((sub, sIdx) => {
-      const stepNumber = inLab.length + 1;
-      const subStepNum = sIdx + 2;
-      let taskTitle = "";
-      let instructionText = "";
-      let expectedOutputText = "";
-      let criteriaText = "";
-
-      if (courseCode.startsWith("INTE1019")) {
-        taskTitle = `Step ${partNum}.${subStepNum} - Model ${sub} viewpoints and relationships`;
-        instructionText = `[WHAT TO DO]: Construct the formal architectural diagram representing '${sub}'.\n[HOW TO DO IT]: Drag required elements from the Palette (Business Processes, Application Services, or Data Objects) onto the view canvas. Connect them using standard ArchiMate relationships (Serving, Realization, Association). Label each element clearly.\n[CHECKPOINT]: All elements are cleanly connected with zero crossing lines and pass model validation.`;
-        expectedOutputText = `Validated ArchiMate diagram view for '${sub}' exhibiting complete structural relationships and clean layout.`;
-        criteriaText = `• All required subtopic elements placed on the active canvas\n• Valid relationship types mapped without dangling nodes\n• Consistent element naming and layout alignment\n• Passes model validation check with zero warnings`;
-      } else if (courseCode.startsWith("INTE1027")) {
-        taskTitle = `Step ${partNum}.${subStepNum} - Define BNF production rules for ${sub}`;
-        instructionText = `[WHAT TO DO]: Write unambiguous grammar rules and generate parse tree for '${sub}'.\n[HOW TO DO IT]: Specify terminals and non-terminals in Backus-Naur Form. Test the grammar against positive and negative sample token inputs.\n[CHECKPOINT]: Parser compiles grammar and produces concrete syntax tree for valid input tokens.`;
-        expectedOutputText = `Generated syntax parse tree with zero syntax errors, accurately reducing input tokens for '${sub}'.`;
-        criteriaText = `• Formal BNF/EBNF production rules defined without ambiguity\n• Positive test case reduces to start symbol successfully\n• Negative syntax input produces proper syntax error message`;
-      } else if (courseCode.startsWith("INTE1015")) {
-        taskTitle = `Step ${partNum}.${subStepNum} - Benchmark access latency and throughput for ${sub}`;
-        instructionText = `[WHAT TO DO]: Execute benchmark workload measuring performance metrics for '${sub}'.\n[HOW TO DO IT]: Run the benchmark test suite under standardized test harness workload. Record CPI, execution time, and cache hit/miss statistics.\n[CHECKPOINT]: Terminal displays completed benchmark run with valid numerical metrics.`;
-        expectedOutputText = `Benchmark output table displaying execution time, CPI, and throughput metrics for '${sub}'.`;
-        criteriaText = `• Workload executed to 100% completion without premature termination\n• Raw execution data recorded in designated results file\n• Comparative metrics calculated against baseline`;
-      } else if (courseCode.startsWith("INTE1049") || courseCode.startsWith("IT1919") || courseCode.startsWith("ENGR1037") || courseCode.startsWith("INTE1051")) {
-        taskTitle = `Step ${partNum}.${subStepNum} - Assemble and program ${sub}`;
-        instructionText = `[WHAT TO DO]: Wire interface circuit and upload control program for '${sub}'.\n[HOW TO DO IT]: Connect signal lines according to schematic. Upload embedded control sketch and calibrate sensor threshold values.\n[CHECKPOINT]: Hardware responds predictably and serial output reports stable feedback values.`;
-        expectedOutputText = `Operational hardware unit executing designated control routine with confirmed serial telemetry.`;
-        criteriaText = `• Pinout connections verified before power application\n• Embedded code compiled and flashed without errors\n• Measured response meets designated tolerance window`;
-      } else {
-        taskTitle = `Step ${partNum}.${subStepNum} - Implement and configure ${sub}`;
-        instructionText = `[WHAT TO DO]: Execute configuration and implementation steps for '${sub}'.\n[HOW TO DO IT]: Follow procedural steps, apply configuration settings, and run verification test.\n[CHECKPOINT]: Feature operates as intended with zero errors.`;
-        expectedOutputText = `Verified configuration artifact and operational test output for '${sub}'.`;
-        criteriaText = `• Implementation satisfies subtopic functional requirements\n• Configuration adheres to university lab standards\n• Verified output recorded`;
-      }
-
-      inLab.push({
-        id: `in_${blockId}_p${partNum}_s${subStepNum}`,
-        step: stepNumber,
-        part: partLabel,
-        task: taskTitle,
-        instruction: instructionText,
-        expectedOutput: expectedOutputText,
-        verificationCriteria: criteriaText,
-        subtopic: sub,
-        co: coForInLab,
-        assessmentTask: primaryAssessmentTask,
-        points: 10,
-      });
-    });
-
-    // FINAL STEP OF PART: Final Output, Self-Check, and Submission
-    const finalStepNum = inLab.length + 1;
-    const finalSubNum = assignedSubtopics.length + 2;
-
-    if (isLastPart) {
-      inLab.push({
-        id: `in_${blockId}_p${partNum}_s${finalSubNum}`,
-        step: finalStepNum,
-        part: partLabel,
-        task: `Step ${partNum}.${finalSubNum} - Final output export, self-check, and submission`,
-        instruction: `[WHAT TO DO]: Finalize all laboratory artifacts, perform quality self-check, and submit the final assessment deliverable.\n[HOW TO DO IT]: 1. Save all open model views and workspace files. 2. Export the complete deliverable as PDF and native format. 3. Format the filename strictly as: '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf'. 4. Upload to SmartLab for instructor grading.\n[CHECKPOINT]: File exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required subtopics (${subtopics.join(', ')}) are comprehensively addressed in the submission.\n• Checked: All diagrams/files include student title block, course code, and date.\n• Checked: Zero unlinked elements or dangling relationships exist in the project.\n\n[COMMON MISTAKES & FIXES]:\n• Mistake: Submitting empty or unsaved diagram views. Fix: Click File > Save All before running export.\n• Mistake: Incorrect filename. Fix: Verify the naming format '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' before submitting.`,
-        expectedOutput: `Submitted final deliverable '${courseCode}_${blockId}_LabExercise_LastName_FirstName.pdf' containing complete verified outputs for ${topic}.`,
-        verificationCriteria: `• Final deliverable exported in correct PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student\n• Uploaded to SmartLab assessment portal`,
-        subtopic: assignedSubtopics[assignedSubtopics.length - 1] || topic,
-        co: coForInLab,
-        assessmentTask: primaryAssessmentTask,
-        points: 10,
-      });
-    } else {
-      inLab.push({
-        id: `in_${blockId}_p${partNum}_s${finalSubNum}`,
-        step: finalStepNum,
-        part: partLabel,
-        task: `Step ${partNum}.${finalSubNum} - Part ${partNum} verification and milestone export`,
-        instruction: `[WHAT TO DO]: Perform quality self-check on Part ${partNum} deliverables and save milestone checkpoint.\n[HOW TO DO IT]: Save model state and export progress snapshot as '${courseCode}_${blockId}_Part${partNum}_Milestone.pdf'.\n[CHECKPOINT]: All views created in Part ${partNum} are saved and clean in the model explorer.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All Part ${partNum} subtopics (${assignedSubtopics.join(', ')}) are implemented.\n• Checked: No unsaved modifications remain.\n\n[COMMON MISTAKES & FIXES]:\n• Mistake: Closing application without saving. Fix: Confirm file timestamp in explorer.`,
-        expectedOutput: `Saved milestone checkpoint '${courseCode}_${blockId}_Part${partNum}_Milestone.pdf' verified in local project directory.`,
-        verificationCriteria: `• Part ${partNum} artifacts fully saved\n• Milestone checkpoint exported without errors\n• Ready for continuation in Part ${partNum + 1}`,
-        subtopic: assignedSubtopics[assignedSubtopics.length - 1] || topic,
-        co: coForInLab,
-        assessmentTask: primaryAssessmentTask,
-        points: 10,
-      });
-    }
+  // 2. Generate Partitioned In-Lab Procedures (True Task-by-Task & Step-by-Step from Setup to Submission)
+  const inLab = buildProgressiveInLabTasks({
+    courseCode,
+    blockId,
+    topic,
+    subtopics,
+    cos,
+    primaryAssessmentTask,
+    weekList,
+    numWeeks,
   });
 
   // 3. Generate Domain-Specific Post-Lab Questions

@@ -4,6 +4,10 @@
  * API keys and secrets are NEVER exposed in frontend code, browser requests, or VITE_ variables.
  */
 
+const API_BASE = (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL)
+  ? String(import.meta.env.VITE_API_URL).replace(/\/$/, "")
+  : "";
+
 /**
  * Attempts to repair truncated or lightly malformed JSON from LLM completions
  * by closing unclosed quotes, brackets, and braces.
@@ -136,10 +140,10 @@ export async function generateLabManual(params) {
   if (params.manualSourceText) formData.append("manualSourceText", params.manualSourceText);
   if (params.file) formData.append("file", params.file);
 
-  const response = await fetch("/api/generate-manual", {
+  const response = await fetchWithTimeout(`${API_BASE}/api/generate-manual`, {
     method: "POST",
     body: formData,
-  });
+  }, 120000);
 
   return parseSafeJsonResponse(response, "generateLabManual");
 }
@@ -151,11 +155,11 @@ export async function generateLabManual(params) {
  * @returns {Promise<Object>}
  */
 export async function generateSyllabusLab(params) {
-  const response = await fetch("/api/generate-syllabus-lab", {
+  const response = await fetchWithTimeout(`${API_BASE}/api/generate-syllabus-lab`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params),
-  });
+  }, 120000);
 
   return parseSafeJsonResponse(response, "generateSyllabusLab");
 }
@@ -191,7 +195,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
  * @returns {Promise<Object>}
  */
 export async function generateWeekBlockManual(params) {
-  const endpoint = "/api/generate-week-block-manual";
+  const endpoint = `${API_BASE}/api/generate-week-block-manual`;
   const fetchOptions = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -229,7 +233,7 @@ export async function generateWeekBlockManual(params) {
  */
 export async function checkBackendHealth() {
   try {
-    const res = await fetch("/api/health");
+    const res = await fetch(`${API_BASE}/api/health`);
     if (!res.ok) return { online: false, error: `HTTP ${res.status}` };
     const rawText = await res.text();
     if (!rawText || !rawText.trim()) return { online: false, error: "Empty health check response" };

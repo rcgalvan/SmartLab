@@ -23,6 +23,14 @@ import {
   parseSyllabusWithAI,
   normalizeParsedSyllabus,
 } from './syllabusParser.js';
+import {
+  createAgentSession,
+  connectAgentEnvironment,
+  disconnectAgentEnvironment,
+  createAndConnectAgentSession,
+  generateFullManualWithAgentSession,
+  sanitize as sanitizeLog,
+} from './agentSession.js';
 
 // Load environment variables. Check .env, then .env.local
 dotenv.config();
@@ -96,6 +104,7 @@ async function extractTextFromFile(file) {
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   const hasKey = !!(process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY);
+  const hasCodexKey = !!process.env.CODEX_API_KEY;
   const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
   res.json({
     status: 'ok',
@@ -103,7 +112,93 @@ app.get('/api/health', (req, res) => {
     agentId,
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     hasOpenAIKey: hasKey,
+    hasCodexApiKey: hasCodexKey,
   });
+});
+
+// Create Agent Session endpoint
+// Creates an OpenAI Agents API session, retrieves session.environment.remote_url and session.environment.id,
+// and optionally triggers the environment connection workflow using CODEX_API_KEY.
+app.post('/api/agent/session', async (req, res) => {
+  try {
+    const { agentId, environmentConfig, connect = false, input } = req.body || {};
+    const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({ error: 'Server configuration error: OPENAI_API_KEY is missing.' });
+    }
+
+    const sessionInfo = await createAgentSession({
+      agentId,
+      environmentConfig: environmentConfig || 'self_hosted',
+      input,
+    });
+
+    let connectionResult = null;
+    if (connect && sessionInfo.remoteUrl && sessionInfo.environmentId) {
+      connectionResult = await connectAgentEnvironment({
+        remoteUrl: sessionInfo.remoteUrl,
+        environmentId: sessionInfo.environmentId,
+      });
+    }
+
+    // Return safe session and environment details (never expose API keys)
+    return res.json({
+      success: true,
+      sessionId: sessionInfo.sessionId,
+      environmentId: sessionInfo.environmentId,
+      remoteUrl: sessionInfo.remoteUrl,
+      environmentType: sessionInfo.environmentType,
+      agentId: sessionInfo.agentId,
+      status: sessionInfo.status,
+      connection: connectionResult,
+    });
+  } catch (error) {
+    const safeError = sanitizeLog(error.message);
+    console.error('[SmartLab Backend] /api/agent/session error:', safeError);
+    return res.status(500).json({ error: safeError });
+  }
+});
+
+// Connect Environment endpoint
+// Connects an execution environment to the remote session using session.environment.remote_url and session.environment.id
+// Authenticates with restricted CODEX_API_KEY.
+app.post('/api/agent/connect-environment', async (req, res) => {
+  try {
+    const { remoteUrl, environmentId, name } = req.body || {};
+
+    if (!remoteUrl || !environmentId) {
+      return res.status(400).json({
+        error: 'Both session.environment.remote_url and session.environment.id are required for environment connection.',
+      });
+    }
+
+    const result = await connectAgentEnvironment({
+      remoteUrl,
+      environmentId,
+      name,
+    });
+
+    return res.json(result);
+  } catch (error) {
+    const safeError = sanitizeLog(error.message);
+    console.error('[SmartLab Backend] /api/agent/connect-environment error:', safeError);
+    return res.status(500).json({ error: safeError });
+  }
+});
+
+// Disconnect Environment endpoint
+app.post('/api/agent/disconnect-environment', (req, res) => {
+  try {
+    const { environmentId } = req.body || {};
+    if (!environmentId) {
+      return res.status(400).json({ error: 'environmentId is required' });
+    }
+    const success = disconnectAgentEnvironment(environmentId);
+    return res.json({ success, environmentId });
+  } catch (error) {
+    return res.status(500).json({ error: sanitizeLog(error.message) });
+  }
 });
 
 // In-memory store for high-performance PDF preview and native browser printing
@@ -328,17 +423,43 @@ app.post('/api/manual/generate-full', upload.single('file'), async (req, res) =>
 
     const openai = new OpenAI({ apiKey });
     const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
 
-    console.log(`[SmartLab Backend] Generating Step B Full Content from Outline for "${topicContract.topicTitle}" (${topicContract.subjectCode})`);
+    let manual = null;
+    let agentSessionDetails = null;
 
-    // 1. Generate full content from approved outline
-    let manual = await generateFullManualFromOutline({
-      openai,
-      model,
-      topicContract,
-      approvedOutline,
-      referenceText,
-    });
+    // Check if Agent Session creation is preferred or if Managed Agent is configured
+    const preferAgentSession = req.body.useAgentSession === 'true' || req.body.useAgentSession === true || !!process.env.OPENAI_AGENT_ID;
+
+    if (preferAgentSession && agentId) {
+      try {
+        console.log(`[SmartLab Backend] Executing Step B Full Content via OpenAI Agent Session for "${topicContract.topicTitle}" (${topicContract.subjectCode})`);
+        const agentResult = await generateFullManualWithAgentSession({
+          openai,
+          agentId,
+          topicContract,
+          approvedOutline,
+          referenceText,
+        });
+
+        manual = agentResult.manual;
+        agentSessionDetails = agentResult.agentSession;
+      } catch (agentErr) {
+        console.warn(`[SmartLab Backend] Agent Session generation attempt failed, falling back to chat completions:`, sanitizeLog(agentErr.message));
+      }
+    }
+
+    // Fallback: If not generated by Agent Session, execute standard generateFullManualFromOutline
+    if (!manual) {
+      console.log(`[SmartLab Backend] Generating Step B Full Content from Outline for "${topicContract.topicTitle}" (${topicContract.subjectCode})`);
+      manual = await generateFullManualFromOutline({
+        openai,
+        model,
+        topicContract,
+        approvedOutline,
+        referenceText,
+      });
+    }
 
     // 2. Initial Validation Pass
     console.log(`[SmartLab Backend] Running Academic Validation Pass for "${topicContract.topicTitle}"...`);
@@ -379,6 +500,7 @@ app.post('/api/manual/generate-full', upload.single('file'), async (req, res) =>
       repairAttempts,
       topicContract,
       approvedOutline,
+      agentSession: agentSessionDetails,
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
@@ -1276,4 +1398,5 @@ app.listen(PORT, () => {
   console.log(`[SmartLab Backend] Running on http://localhost:${PORT}`);
   console.log(`[SmartLab Backend] Configured OpenAI Agent: ${process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5'}`);
   console.log(`[SmartLab Backend] OpenAI Key status: ${process.env.OPENAI_API_KEY ? 'Present' : 'Not set (will check .env.local)'}`);
+  console.log(`[SmartLab Backend] Codex Environment Key status: ${process.env.CODEX_API_KEY ? 'Present' : 'Not set'}`);
 });

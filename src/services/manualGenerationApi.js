@@ -5,6 +5,29 @@
  */
 import { parseSafeJsonResponse } from "../agent";
 
+const API_BASE = (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL)
+  ? String(import.meta.env.VITE_API_URL).replace(/\/$/, "")
+  : "";
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } catch (err) {
+    if (err.name === "AbortError" || controller.signal?.aborted) {
+      throw new Error("Generation request timed out. The server is taking longer than expected. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Step A: Generates the structured outline strictly locked to the Topic Contract.
  * @param {Object} params
@@ -34,10 +57,10 @@ export async function generateManualOutline(params) {
     fd.append('file', file);
   }
 
-  const res = await fetch('/api/manual/generate-outline', {
+  const res = await fetchWithTimeout(`${API_BASE}/api/manual/generate-outline`, {
     method: 'POST',
     body: fd,
-  });
+  }, 120000);
 
   return parseSafeJsonResponse(res, "generateManualOutline");
 }
@@ -64,10 +87,10 @@ export async function generateFullManualFromApprovedOutline(params) {
     fd.append('file', file);
   }
 
-  const res = await fetch('/api/manual/generate-full', {
+  const res = await fetchWithTimeout(`${API_BASE}/api/manual/generate-full`, {
     method: 'POST',
     body: fd,
-  });
+  }, 120000);
 
   return parseSafeJsonResponse(res, "generateFullManualFromApprovedOutline");
 }
@@ -80,11 +103,11 @@ export async function generateFullManualFromApprovedOutline(params) {
 export async function validateManual(params) {
   const { topicContract, manual } = params;
 
-  const res = await fetch('/api/manual/validate', {
+  const res = await fetchWithTimeout(`${API_BASE}/api/manual/validate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topicContract, manual }),
-  });
+  }, 60000);
 
   return parseSafeJsonResponse(res, "validateManual");
 }

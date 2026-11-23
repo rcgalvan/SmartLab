@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import "./manualStyles.css";
+import STILabManualHeader from "../common/STILabManualHeader";
+import OfficialLabManualTableDoc from "./OfficialLabManualTableDoc";
 import {
   exportStudentManualPdf,
   exportStudentManualDocx,
@@ -25,6 +27,7 @@ export default function StudentManualDocument({
   const [proofs, setProofs] = useState({});
   const [activeTab, setActiveTab] = useState("overview");
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [viewFormat, setViewFormat] = useState("table");
 
   if (!manual || !block || !activeCourse) {
     return (
@@ -181,6 +184,14 @@ export default function StudentManualDocument({
         </div>
 
         <div className="manual-topbar-actions">
+          <button
+            className="btn btn-outline"
+            onClick={() => setViewFormat(viewFormat === "table" ? "cards" : "table")}
+            style={{ background: viewFormat === "table" ? "#FFFF00" : "#ffffff", borderColor: "#000000", color: "#000000", fontWeight: 700 }}
+            title="Toggle between Official STI Table Format and Interactive Cards View"
+          >
+            {viewFormat === "table" ? "📝 Cards View" : "📋 Official Table Format"}
+          </button>
           {onStartInteractiveRunner && (
             <button className="btn btn-outline" onClick={onStartInteractiveRunner} title="One Question at a Time Mode">
               🚀 Interactive Runner
@@ -240,13 +251,28 @@ export default function StudentManualDocument({
       </div>
 
       {/* ── Centered Document Canvas (Max 960px) ── */}
-      <div className="manual-document-paper">
-        {/* Official Letterhead */}
-        <div className="manual-doc-header">
-          <div className="manual-doc-inst-title">SmartLab • College of Information Technology</div>
-          <div className="manual-doc-sub">{activeCourse.code}: {activeCourse.title} — Official Laboratory Manual</div>
-          <div className="manual-doc-sub">Syllabus Term Module • Hands-on Laboratory Experimentation</div>
-        </div>
+      <div className="manual-document-paper" style={{ padding: viewFormat === "table" ? "12px" : "32px", background: viewFormat === "table" ? "transparent" : "#ffffff", border: viewFormat === "table" ? "none" : undefined }}>
+        {viewFormat === "table" ? (
+          <div style={{ background: "#ffffff", padding: "20px 24px", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 16px rgba(0,0,0,0.08)" }}>
+            <OfficialLabManualTableDoc
+              manual={manual}
+              activeCourse={activeCourse}
+              block={block}
+              isInstructorCopy={false}
+              studentAnswers={studentAnswers}
+              onAnswerChange={(qId, val) => setStudentAnswers((prev) => ({ ...prev, [qId]: val }))}
+              completedSteps={completedSteps}
+              onToggleStep={(idx) => setCompletedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }))}
+              studentUser={studentUser}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Official Letterhead */}
+            <STILabManualHeader
+              courseCode={activeCourse?.code || "INTE1015"}
+              isInstructorCopy={false}
+            />
 
         {/* ── Two-Column Info Block Table ── */}
         <table className="manual-doc-meta-table">
@@ -606,6 +632,8 @@ export default function StudentManualDocument({
           <div>SmartLab Academic Learning Management System • Automated Evaluation Engine</div>
           <div>Course: {activeCourse.code} • {block.weekLabel} • Master Laboratory Document</div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

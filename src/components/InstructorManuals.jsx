@@ -11,6 +11,7 @@ import {
   detectWeekBlockFromReference,
 } from "../services/courseWeekBlocksService";
 import { generateWeekBlockManual } from "../agent";
+import { generateAlignedManualForBlock } from "../services/manualTemplateGenerator";
 import { exportLabToPdf, exportLabToDocx, formatWeekLabelForFilename } from "../services/labExportService";
 import Sidebar from "./Sidebar";
 import BackButton from "./common/BackButton";
@@ -538,19 +539,33 @@ export default function InstructorManuals({
       setGenStepText(`2/4 Scaling activities to ${block.labHours} lab hrs...`);
       setTimeout(() => setGenStepText("3/4 Aligning questions to subtopics and COs..."), 700);
 
-      const res = await generateWeekBlockManual({
-        courseCode: activeCourse.code,
-        courseTitle: activeCourse.title,
-        block,
-        uploadedReference: uploadedFileText,
-        existingCourseManuals: existingManuals,
-      });
+      let res = null;
+      try {
+        res = await generateWeekBlockManual({
+          courseCode: activeCourse.code,
+          courseTitle: activeCourse.title,
+          block,
+          uploadedReference: uploadedFileText,
+          existingCourseManuals: existingManuals,
+        });
+      } catch (genErr) {
+        console.warn("[SmartLab InstructorManuals] Remote generator unreachable, using syllabus-aligned generator fallback...", genErr);
+        const fallbackManual = generateAlignedManualForBlock(
+          { code: activeCourse.code, title: activeCourse.title },
+          block,
+          { status: "draft", customNotes: uploadedFileText || "" }
+        );
+        res = { ok: true, success: true, manual: fallbackManual };
+      }
       setGenStepText("4/4 Running uniqueness verification...");
 
       if (res && res.manual) {
         const generatedManual = { ...res.manual, status: "draft", updatedAt: new Date().toISOString() };
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
         setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "draft" } : b));
+        if (activeManual && (activeManual._block?.blockId === block.blockId || activeManual.blockId === block.blockId)) {
+          setActiveManual({ ...generatedManual, _block: block });
+        }
         setSaveStatus(`Manual for ${block.weekLabel} generated and saved as a private draft!`);
         setTimeout(() => setSaveStatus(""), 4500);
       } else {

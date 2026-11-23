@@ -8,19 +8,22 @@ import {
   exportInstructorManualPdf,
   exportStudentManualPdf,
 } from "../../services/labExportService";
+import { buildProgressiveInLabTasks } from "../../services/manualTemplateGenerator";
 import LabSheetHeader from "../LabSheetHeader";
 import GradingRubricCard from "../GradingRubricCard";
+import STILabManualHeader from "../common/STILabManualHeader";
+import OfficialLabManualTableDoc from "./OfficialLabManualTableDoc";
 
 const DEFAULT_STEPS = [
   {
-    t: "Part 1 (Week 1): Execute hands-on investigation of Computer Systems (Von Neumann architectural tracing)",
-    task: "Part 1 (Week 1): Execute hands-on investigation of Computer Systems (Von Neumann architectural tracing)",
-    i: "Step 1: Configure test harness and parameters for “Computer Systems”. Carry out physical or software actions aligned with “Von Neumann architectural tracing and CPU clock frequency vs transistor density Moore’s Law benchmarking”. Verify measurements, signal waveforms, or data structures, recording all milestone telemetry into the laboratory log.",
-    instruction: "Step 1: Configure test harness and parameters for “Computer Systems”. Carry out physical or software actions aligned with “Von Neumann architectural tracing and CPU clock frequency vs transistor density Moore’s Law benchmarking”. Verify measurements, signal waveforms, or data structures, recording all milestone telemetry into the laboratory log.",
-    g: "Verified system state or measurement recorded in the lab log.",
-    expectedOutput: "Verified system state or measurement recorded in the lab log.",
-    v: "",
-    verificationCriteria: "",
+    t: "Task 1: Workspace & Toolchain Configuration",
+    task: "Task 1: Workspace & Toolchain Configuration",
+    i: "Step 1: Verify that required compiler/interpreter/modeling software versions are installed and accessible on the workstation PATH.\nStep 2: Create the designated project directory structure under 'C:/SmartLab/' with dedicated subfolders for source, test fixtures, and documentation.\nStep 3: Initialize configuration/manifest files and execute an initial toolchain diagnostics check to confirm environment readiness.\n[CHECKPOINT]: Terminal/tool dashboard displays successful diagnostic verification with zero configuration errors.",
+    instruction: "Step 1: Verify that required compiler/interpreter/modeling software versions are installed and accessible on the workstation PATH.\nStep 2: Create the designated project directory structure under 'C:/SmartLab/' with dedicated subfolders for source, test fixtures, and documentation.\nStep 3: Initialize configuration/manifest files and execute an initial toolchain diagnostics check to confirm environment readiness.\n[CHECKPOINT]: Terminal/tool dashboard displays successful diagnostic verification with zero configuration errors.",
+    g: "Verified project workspace initialized with operational toolchain diagnostics and clean directory structure.",
+    expectedOutput: "Verified project workspace initialized with operational toolchain diagnostics and clean directory structure.",
+    v: "• Workstation toolchain verified on system PATH\n• Project directory structure created according to course specifications\n• Initial diagnostics test passes without errors",
+    verificationCriteria: "• Workstation toolchain verified on system PATH\n• Project directory structure created according to course specifications\n• Initial diagnostics test passes without errors",
     a: "",
     instructorNotes: "",
     part: "Part 1 (Week 1)",
@@ -30,14 +33,14 @@ const DEFAULT_STEPS = [
     points: 10,
   },
   {
-    t: "Part 1 (Week 1): Execute hands-on investigation of Computer System Elements",
-    task: "Part 1 (Week 1): Execute hands-on investigation of Computer System Elements",
-    i: "Step 2: Identify and document each major element of the system under test.",
-    instruction: "Step 2: Identify and document each major element of the system under test.",
-    g: "",
-    expectedOutput: "",
-    v: "",
-    verificationCriteria: "",
+    t: "Task 2: Core Specification & Implementation",
+    task: "Task 2: Core Specification & Implementation",
+    i: "Step 1: Analyze formal syntax, data models, or architectural requirements for the laboratory exercise.\nStep 2: Construct foundational source code, grammar rules, or architectural entities adhering to standard conventions.\nStep 3: Implement internal data validation and mapping logic linking the core elements.\n[CHECKPOINT]: Core module compiles/renders cleanly without syntax violations or structural defects.",
+    instruction: "Step 1: Analyze formal syntax, data models, or architectural requirements for the laboratory exercise.\nStep 2: Construct foundational source code, grammar rules, or architectural entities adhering to standard conventions.\nStep 3: Implement internal data validation and mapping logic linking the core elements.\n[CHECKPOINT]: Core module compiles/renders cleanly without syntax violations or structural defects.",
+    g: "Functional core implementation passing syntax verification and baseline checks.",
+    expectedOutput: "Functional core implementation passing syntax verification and baseline checks.",
+    v: "• Core logic/model strictly conforms to technical specification\n• Source code/model compiles or parses with zero syntax errors\n• Structural relationships and data types correctly bound",
+    verificationCriteria: "• Core logic/model strictly conforms to technical specification\n• Source code/model compiles or parses with zero syntax errors\n• Structural relationships and data types correctly bound",
     a: "",
     instructorNotes: "",
     part: "Part 1 (Week 1)",
@@ -47,14 +50,14 @@ const DEFAULT_STEPS = [
     points: 10,
   },
   {
-    t: "Part 1 (Week 1): Trace instruction flow through the CPU",
-    task: "Part 1 (Week 1): Trace instruction flow through the CPU",
-    i: "Step 3: Follow a sample instruction from memory to execution.",
-    instruction: "Step 3: Follow a sample instruction from memory to execution.",
-    g: "",
-    expectedOutput: "",
-    v: "",
-    verificationCriteria: "",
+    t: "Task 3: Operational Analysis & Comparative Benchmarking",
+    task: "Task 3: Operational Analysis & Comparative Benchmarking",
+    i: "Step 1: Develop operational test cases and driver routines exercising required functional operations.\nStep 2: Execute the test scenarios and observe runtime execution paths, state transitions, or abstract syntax tree generation.\nStep 3: Tabulate analytical measurements, behavioral differences, and paradigm trade-offs in the laboratory log.\n[CHECKPOINT]: Runtime execution logs confirm correct state flow and analytical results table is fully populated.",
+    instruction: "Step 1: Develop operational test cases and driver routines exercising required functional operations.\nStep 2: Execute the test scenarios and observe runtime execution paths, state transitions, or abstract syntax tree generation.\nStep 3: Tabulate analytical measurements, behavioral differences, and paradigm trade-offs in the laboratory log.\n[CHECKPOINT]: Runtime execution logs confirm correct state flow and analytical results table is fully populated.",
+    g: "Verified execution logs, populated evaluation matrix, and analytical findings.",
+    expectedOutput: "Verified execution logs, populated evaluation matrix, and analytical findings.",
+    v: "• Execution routines successfully process valid inputs\n• Analytical metrics and observations accurately recorded\n• Comparative findings reflect sound technical analysis",
+    verificationCriteria: "• Execution routines successfully process valid inputs\n• Analytical metrics and observations accurately recorded\n• Comparative findings reflect sound technical analysis",
     a: "",
     instructorNotes: "",
     part: "Part 1 (Week 1)",
@@ -64,14 +67,14 @@ const DEFAULT_STEPS = [
     points: 10,
   },
   {
-    t: "Part 1 (Week 1): Benchmark clock frequency across CPU generations",
-    task: "Part 1 (Week 1): Benchmark clock frequency across CPU generations",
-    i: "Step 4: Collect clock frequency data and tabulate the results.",
-    instruction: "Step 4: Collect clock frequency data and tabulate the results.",
-    g: "",
-    expectedOutput: "",
-    v: "",
-    verificationCriteria: "",
+    t: "Task 4: Error Handling, Boundary Testing & Fault Injection",
+    task: "Task 4: Error Handling, Boundary Testing & Fault Injection",
+    i: "Step 1: Formulate negative test vectors containing malformed syntax, boundary overflow conditions, or invalid configuration parameters.\nStep 2: Execute the fault injection suite and monitor system response, panic recovery, or exception trap handling.\nStep 3: Verify that diagnostics produce clear, meaningful error messages and prevent system crash or memory corruption.\n[CHECKPOINT]: All fault conditions are gracefully trapped with accurate line/type diagnostic reporting.",
+    instruction: "Step 1: Formulate negative test vectors containing malformed syntax, boundary overflow conditions, or invalid configuration parameters.\nStep 2: Execute the fault injection suite and monitor system response, panic recovery, or exception trap handling.\nStep 3: Verify that diagnostics produce clear, meaningful error messages and prevent system crash or memory corruption.\n[CHECKPOINT]: All fault conditions are gracefully trapped with accurate line/type diagnostic reporting.",
+    g: "Error diagnostic trace verifying robust exception handling across all boundary conditions.",
+    expectedOutput: "Error diagnostic trace verifying robust exception handling across all boundary conditions.",
+    v: "• Negative test inputs trigger proper diagnostic reporting\n• System recovers gracefully without unhandled crashes\n• Error logs document expected failure states accurately",
+    verificationCriteria: "• Negative test inputs trigger proper diagnostic reporting\n• System recovers gracefully without unhandled crashes\n• Error logs document expected failure states accurately",
     a: "",
     instructorNotes: "",
     part: "Part 1 (Week 1)",
@@ -81,31 +84,14 @@ const DEFAULT_STEPS = [
     points: 10,
   },
   {
-    t: "Part 1 (Week 1): Plot transistor density against time",
-    task: "Part 1 (Week 1): Plot transistor density against time",
-    i: "Step 5: Chart transistor count per year against Moore’s Law.",
-    instruction: "Step 5: Chart transistor count per year against Moore’s Law.",
-    g: "",
-    expectedOutput: "",
-    v: "",
-    verificationCriteria: "",
-    a: "",
-    instructorNotes: "",
-    part: "Part 1 (Week 1)",
-    type: "Hands-on Exercise",
-    activityType: "Hands-on Exercise",
-    pts: 10,
-    points: 10,
-  },
-  {
-    t: "Part 1 (Week 1): Summarize findings in the laboratory log",
-    task: "Part 1 (Week 1): Summarize findings in the laboratory log",
-    i: "Step 6: Consolidate telemetry and conclusions into the final log entry.",
-    instruction: "Step 6: Consolidate telemetry and conclusions into the final log entry.",
-    g: "",
-    expectedOutput: "",
-    v: "",
-    verificationCriteria: "",
+    t: "Task 5: Deliverable Compilation, Quality Self-Check & Portal Submission",
+    task: "Task 5: Deliverable Compilation, Quality Self-Check & Portal Submission",
+    i: "Step 1: Consolidate verified source code, execution transcripts, analytical tables, and visual models into the final laboratory deliverable.\nStep 2: Execute student self-check checklist verifying all requirements and naming conventions are satisfied.\nStep 3: Export formatted deliverable and submit via SmartLab portal.\n[CHECKPOINT]: Deliverable file exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required laboratory tasks (Tasks 1 through 4) completed with documented evidence.\n• Checked: Deliverable naming format adheres strictly to course submission standards.\n• Checked: Student verification confirmation completed prior to submission.",
+    instruction: "Step 1: Consolidate verified source code, execution transcripts, analytical tables, and visual models into the final laboratory deliverable.\nStep 2: Execute student self-check checklist verifying all requirements and naming conventions are satisfied.\nStep 3: Export formatted deliverable and submit via SmartLab portal.\n[CHECKPOINT]: Deliverable file exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required laboratory tasks (Tasks 1 through 4) completed with documented evidence.\n• Checked: Deliverable naming format adheres strictly to course submission standards.\n• Checked: Student verification confirmation completed prior to submission.",
+    g: "Submitted final deliverable containing complete verified outputs ready for evaluation.",
+    expectedOutput: "Submitted final deliverable containing complete verified outputs ready for evaluation.",
+    v: "• Complete laboratory deliverable exported in designated PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student\n• Uploaded to SmartLab assessment portal",
+    verificationCriteria: "• Complete laboratory deliverable exported in designated PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student\n• Uploaded to SmartLab assessment portal",
     a: "",
     instructorNotes: "",
     part: "Part 1 (Week 1)",
@@ -122,6 +108,75 @@ function gr(el) {
   el.style.height = el.scrollHeight + "px";
 }
 
+function cleanStepTitle(rawTitle, idx) {
+  if (!rawTitle) return `Task ${idx + 1}: Core Procedure`;
+  let t = String(rawTitle).trim();
+  // Strip redundant parenthetical repetition
+  t = t.replace(/\s*\([^)]*(?:benchmark|criteria|investigation|tracing|architecture|evaluation|paradigm)[^)]*\)/gi, "");
+  // Clean redundant nested prefixes
+  t = t.replace(/^Part\s*\d+\s*(?:\([^)]+\))?\s*(?:Task\s*\d+\s*)?:\s*/gi, "");
+  t = t.replace(/^Step\s*\d+(?:\.\d+)?\s*[-:]\s*/gi, "");
+  t = t.replace(/^Task\s*\d+\s*[-:]\s*/gi, "");
+  t = t.replace(/Execute hands-on investigation of\s*/gi, "Investigation of ");
+  t = t.replace(/Hands-on investigation of\s*/gi, "Investigation of ");
+  t = t.replace(/[:\-]\s*$/, "").trim();
+  if (!t) return `Task ${idx + 1}: Core Procedure`;
+  return `Task ${idx + 1}: ${t}`;
+}
+
+function cleanStepInstruction(rawInst, subtopic, stepNum, totalSteps = 5, courseCode = "", topic = "") {
+  let inst = String(rawInst || "").trim();
+  const isRedundant =
+    inst.includes("Configure test harness and parameters") ||
+    inst.includes("Carry out physical or software actions") ||
+    inst.includes("signal waveforms") ||
+    inst.includes("milestone telemetry") ||
+    inst.includes("Write context-free production rules in BNF/EBNF for") ||
+    inst.includes("Implement and evaluate") ||
+    !inst;
+
+  if (isRedundant) {
+    if (stepNum === 1) {
+      return `Step 1: Verify required software toolchain, compilers, or modeling utilities on system PATH.\nStep 2: Initialize project directory 'C:/SmartLab/${courseCode || "INTE"}/' with required starter assets.\nStep 3: Run environment diagnostics test to verify operational readiness.\n[CHECKPOINT]: Diagnostics report clean status with zero missing dependencies.`;
+    }
+    if (stepNum === 2) {
+      return `Step 1: Analyze formal syntax, data models, or architectural requirements for '${subtopic || topic}'.\nStep 2: Construct foundational source code, grammar rules, or architectural entities adhering to standard conventions.\nStep 3: Implement internal data validation and mapping logic linking the core elements.\n[CHECKPOINT]: Core module compiles/renders cleanly without syntax violations or structural defects.`;
+    }
+    if (stepNum === 3) {
+      return `Step 1: Develop operational test cases and driver routines exercising '${subtopic || topic}'.\nStep 2: Execute the test scenarios and observe runtime execution paths, state transitions, or abstract syntax tree generation.\nStep 3: Tabulate analytical measurements, behavioral differences, and paradigm trade-offs in the laboratory log.\n[CHECKPOINT]: Runtime execution logs confirm correct state flow and analytical results table is fully populated.`;
+    }
+    if (stepNum === 4 || (stepNum < totalSteps && stepNum >= 4)) {
+      return `Step 1: Formulate negative test vectors containing malformed syntax, boundary overflow conditions, or invalid configuration parameters for '${subtopic || topic}'.\nStep 2: Execute the fault injection suite and monitor system response, panic recovery, or exception trap handling.\nStep 3: Verify that diagnostics produce clear, meaningful error messages and prevent system crash or memory corruption.\n[CHECKPOINT]: All fault conditions are gracefully trapped with accurate line/type diagnostic reporting.`;
+    }
+    return `Step 1: Consolidate verified source code, execution transcripts, analytical tables, and visual models into the final laboratory deliverable.\nStep 2: Execute student self-check checklist verifying all requirements and naming conventions are satisfied.\nStep 3: Export formatted deliverable and submit via SmartLab portal.\n[CHECKPOINT]: Deliverable file exported successfully, confirmed under 10MB, and verified readable.\n\n[SELF-CHECK CHECKLIST]:\n• Checked: All required laboratory tasks completed with documented evidence.\n• Checked: Deliverable naming format adheres strictly to course submission standards.\n• Checked: Student verification confirmation completed prior to submission.`;
+  }
+  return inst;
+}
+
+function cleanExpectedOutput(rawOutput, subtopic, stepNum) {
+  let out = String(rawOutput || "").trim();
+  if (!out || out.includes("showing compliant operation of") || out.includes("zero configuration faults") || out.includes("matching specifications")) {
+    if (stepNum === 1) return "Verified project workspace initialized with operational toolchain diagnostics.";
+    if (stepNum === 2) return `Functional core implementation of ${subtopic || "core module"} passing baseline checks.`;
+    if (stepNum === 3) return `Verified execution logs, populated evaluation matrix, or AST for ${subtopic || "the task"}.`;
+    if (stepNum === 4) return "Error diagnostic trace verifying robust exception handling across all boundary conditions.";
+    return "Submitted final laboratory deliverable containing complete verified outputs ready for evaluation.";
+  }
+  return out;
+}
+
+function cleanCriteria(rawCriteria, subtopic, stepNum) {
+  let crit = String(rawCriteria || "").trim();
+  if (!crit || crit.includes("Practical implementation completed for this procedure")) {
+    if (stepNum === 1) return "• Toolchain verified on system PATH\n• Workspace directory tree properly structured\n• Baseline diagnostics pass with zero errors";
+    if (stepNum === 2) return `• Core logic/model strictly conforms to technical specification\n• Implementation compiles or renders with zero syntax errors\n• Structural relationships and data types correctly bound`;
+    if (stepNum === 3) return "• Execution routines successfully process valid inputs\n• Analytical metrics and observations accurately recorded\n• Comparative findings reflect sound technical analysis";
+    if (stepNum === 4) return "• Negative test inputs trigger proper diagnostic reporting\n• System recovers gracefully without unhandled crashes\n• Error logs document expected failure states accurately";
+    return "• Complete laboratory deliverable exported in designated PDF format\n• Filename adheres strictly to required naming convention\n• All self-check checklist items confirmed by student";
+  }
+  return crit;
+}
+
 export default function InstructorManualEditor({
   manual: initialManual,
   activeCourse,
@@ -132,30 +187,110 @@ export default function InstructorManualEditor({
   const [manual, setManual] = useState(initialManual);
   const blk = manual._block || initialBlock;
 
-  const normalizeInitialSteps = () => {
-    const raw = manual.inLab;
-    if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_STEPS;
-    return raw.map((s, idx) => ({
-      id: s.id || idx + 1,
-      t: s.t || s.task || `Part 1 (Week 1): Step ${idx + 1}`,
-      task: s.task || s.t || `Part 1 (Week 1): Step ${idx + 1}`,
-      i: s.i || s.instruction || "",
-      instruction: s.instruction || s.i || "",
-      g: s.g || s.expectedOutput || "",
-      expectedOutput: s.expectedOutput || s.g || "",
-      v: s.v || s.verificationCriteria || "",
-      verificationCriteria: s.verificationCriteria || s.v || "",
-      a: s.a || s.instructorNotes || "",
-      instructorNotes: s.instructorNotes || s.a || "",
-      part: s.part || "Part 1 (Week 1)",
-      type: s.type || s.activityType || "Hands-on Exercise",
-      activityType: s.activityType || s.type || "Hands-on Exercise",
-      pts: Number(s.pts !== undefined ? s.pts : s.points) || 10,
-      points: Number(s.points !== undefined ? s.points : s.pts) || 10,
-    }));
+  const normalizeInitialSteps = (sourceManual = manual) => {
+    const raw = sourceManual?.inLab;
+    const courseCode = activeCourse?.code || sourceManual?.courseCode || blk?.courseCode || "";
+    const topic = blk?.topic || sourceManual?.topic || "";
+    const subtopics = blk?.subtopics || sourceManual?.subtopics || [];
+    const blockId = blk?.id || blk?.blockId || sourceManual?.blockId || "block";
+
+    // Detect if raw steps are empty OR if they suffer from the redundant copy-paste pattern
+    const isRedundantSet = (() => {
+      if (!Array.isArray(raw) || raw.length === 0) return true;
+      if (raw.length > 1) {
+        const inst0 = String(raw[0]?.i || raw[0]?.instruction || "").trim();
+        const inst1 = String(raw[1]?.i || raw[1]?.instruction || "").trim();
+        if (inst0 && inst0 === inst1) return true;
+      }
+      return raw.some((s) => {
+        const text = String(s.i || s.instruction || "");
+        return (
+          text.includes("Write context-free production rules in BNF/EBNF for") ||
+          text.includes("Implement and evaluate") ||
+          text.includes("Configure test harness and parameters") ||
+          text.includes("signal waveforms")
+        );
+      });
+    })();
+
+    if (isRedundantSet) {
+      const progressiveTasks = buildProgressiveInLabTasks({
+        courseCode,
+        blockId,
+        topic,
+        subtopics,
+        cos: blk?.cos || sourceManual?.cos || ["CO1", "CO2", "CO3"],
+        primaryAssessmentTask: blk?.assessmentTasks?.[0] || sourceManual?.assessmentTask || "Laboratory Exercise",
+        weekList: blk?.weekList || [1],
+        numWeeks: blk?.numWeeks || 1,
+      });
+      return progressiveTasks.map((s, idx) => ({
+        id: s.id || idx + 1,
+        t: s.task || s.t,
+        task: s.task || s.t,
+        i: s.instruction || s.i,
+        instruction: s.instruction || s.i,
+        g: s.expectedOutput || s.g,
+        expectedOutput: s.expectedOutput || s.g,
+        v: s.verificationCriteria || s.v,
+        verificationCriteria: s.verificationCriteria || s.v,
+        a: s.instructorNotes || s.a || "",
+        instructorNotes: s.instructorNotes || s.a || "",
+        part: s.part || "Part 1 (Week 1)",
+        type: s.activityType || s.type || "Hands-on Exercise",
+        activityType: s.activityType || s.type || "Hands-on Exercise",
+        pts: Number(s.pts !== undefined ? s.pts : s.points) || 10,
+        points: Number(s.points !== undefined ? s.points : s.pts) || 10,
+        subtopic: s.subtopic || subtopics[idx % (subtopics.length || 1)] || topic,
+        co: s.co || "CO2",
+      }));
+    }
+
+    return raw.map((s, idx) => {
+      const sub = s.subtopic || blk?.subtopics?.[idx % (blk?.subtopics?.length || 1)] || blk?.topic || "";
+      const cleanedTitle = cleanStepTitle(s.t || s.task, idx);
+      const cleanedInst = cleanStepInstruction(s.i || s.instruction, sub, idx + 1, raw.length, courseCode, topic);
+      const cleanedOut = cleanExpectedOutput(s.g || s.expectedOutput, sub, idx + 1);
+      const cleanedCrit = cleanCriteria(s.v || s.verificationCriteria, sub, idx + 1);
+
+      return {
+        id: s.id || idx + 1,
+        t: cleanedTitle,
+        task: cleanedTitle,
+        i: cleanedInst,
+        instruction: cleanedInst,
+        g: cleanedOut,
+        expectedOutput: cleanedOut,
+        v: cleanedCrit,
+        verificationCriteria: cleanedCrit,
+        a: s.a || s.instructorNotes || "",
+        instructorNotes: s.instructorNotes || s.a || "",
+        part: s.part || "Part 1 (Week 1)",
+        type: s.type || s.activityType || "Hands-on Exercise",
+        activityType: s.activityType || s.type || "Hands-on Exercise",
+        pts: Number(s.pts !== undefined ? s.pts : s.points) || 10,
+        points: Number(s.points !== undefined ? s.points : s.pts) || 10,
+        subtopic: sub,
+        co: s.co || "CO2",
+      };
+    });
   };
 
-  const [steps, setSteps] = useState(normalizeInitialSteps);
+  const [steps, setSteps] = useState(() => normalizeInitialSteps(initialManual));
+
+  // Sync internal state if initialManual updates from parent (e.g. after Re-gen)
+  useEffect(() => {
+    if (initialManual) {
+      setManual(initialManual);
+      const raw = initialManual.inLab;
+      if (Array.isArray(raw) && raw.length > 0) {
+        setSteps(normalizeInitialSteps(initialManual));
+      }
+      if (initialManual.labFocus) setLabFocus(initialManual.labFocus);
+      if (initialManual.labHours) setLabHours(initialManual.labHours);
+      if (initialManual.assessmentTask) setAssessmentTask(initialManual.assessmentTask);
+    }
+  }, [initialManual]);
   const [sel, setSel] = useState(0);
   const [activeSec, setActiveSec] = useState(0);
   const [rightTab, setRightTab] = useState("s"); // "s" | "m"
@@ -275,14 +410,14 @@ export default function InstructorManualEditor({
   const addStep = () => {
     const newStep = {
       id: Date.now(),
-      t: "Part 1 (Week 1): New step",
-      task: "Part 1 (Week 1): New step",
-      i: "",
-      instruction: "",
-      g: "",
-      expectedOutput: "",
-      v: "",
-      verificationCriteria: "",
+      t: `Task ${steps.length + 1}: New Task`,
+      task: `Task ${steps.length + 1}: New Task`,
+      i: "Step 1: Define task objectives and procedural steps.\nStep 2: Carry out hands-on implementation.\nStep 3: Verify execution outputs.\n[CHECKPOINT]: Verified execution output displays compliant results.",
+      instruction: "Step 1: Define task objectives and procedural steps.\nStep 2: Carry out hands-on implementation.\nStep 3: Verify execution outputs.\n[CHECKPOINT]: Verified execution output displays compliant results.",
+      g: "Verified task deliverable matching specifications.",
+      expectedOutput: "Verified task deliverable matching specifications.",
+      v: "• Task procedure completed according to specifications\n• Execution passes with zero errors\n• Verified output recorded in report",
+      verificationCriteria: "• Task procedure completed according to specifications\n• Execution passes with zero errors\n• Verified output recorded in report",
       a: "",
       instructorNotes: "",
       part: steps[sel]?.part || "Part 1 (Week 1)",
@@ -542,73 +677,77 @@ export default function InstructorManualEditor({
 
       {/* ── PREVIEW MODE OVERLAY (WHEN INSTRUCTOR OR STUDENT PREVIEW IS SELECTED) ── */}
       {previewMode ? (
-        <div className="cms-preview-overlay">
-          <div className="cms-preview-card">
-            <div className="fb fac mb16" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 14 }}>
+        <div className="cms-preview-overlay" style={{ overflowY: "auto", padding: "20px" }}>
+          <div className="cms-preview-card" style={{ maxWidth: "1000px", margin: "0 auto", background: "#f8fafc", padding: "24px", borderRadius: "10px", boxShadow: "0 10px 30px rgba(0,0,0,0.2)" }}>
+            <div className="fb fac mb16" style={{ background: "#ffffff", padding: "14px 20px", borderRadius: "8px", border: "1px solid var(--line)" }}>
               <div>
-                <span className="pill" style={{ background: previewMode === "instructor" ? "#fef3c7" : "#e0f2fe", color: previewMode === "instructor" ? "#b45309" : "#0369a1", borderColor: "transparent" }}>
-                  {previewMode === "instructor" ? "📘 INSTRUCTOR PREVIEW (WITH ANSWER KEY & VERIFICATION)" : "📗 STUDENT PREVIEW (WITHOUT ANSWER KEY)"}
+                <span className="pill" style={{ background: previewMode === "instructor" ? "#FFFF00" : "#E0F2FE", color: "#000000", borderColor: "#000000", fontWeight: 700 }}>
+                  {previewMode === "instructor" ? "📋 OFFICIAL INSTRUCTOR COPY FORMAT (WITH ANSWER KEY)" : "📋 OFFICIAL STUDENT COPY FORMAT"}
                 </span>
-                <h2 style={{ margin: "8px 0 0", fontSize: 20 }}>
+                <h2 style={{ margin: "6px 0 0", fontSize: 18, color: "var(--navy)" }}>
                   {activeCourse?.code} • {blk?.weekLabel}: {blk?.topic}
                 </h2>
               </div>
-              <button className="b" onClick={() => setPreviewMode(null)}>
-                ← Back to Editor
-              </button>
+              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <button
+                  className="b p"
+                  onClick={() => exportInstructorManualPdf({
+                    topic: {
+                      ...blk,
+                      title: blk?.topic,
+                      header: {
+                        courseCode: activeCourse?.code,
+                        courseTitle: activeCourse?.title,
+                        credit: activeCourse?.credit || "2 units lec, 1 unit lab",
+                        prerequisite: activeCourse?.prerequisite || "None",
+                      },
+                      labMeta: {
+                        assessmentTask: blk?.assessmentTasks?.[0] || "01 Laboratory Exercise 1",
+                        week: blk?.weekLabel,
+                        labHours: blk?.labHours || 10,
+                        topic: blk?.topic,
+                        subtopics: blk?.subtopics || [],
+                      },
+                    },
+                    subject: activeCourse,
+                    questions: {
+                      prelab: preLab,
+                      inlab: steps.map((s, idx) => ({
+                        step: idx + 1,
+                        task: s.t,
+                        instruction: s.i,
+                        expectedOutput: s.g,
+                        verificationCriteria: s.v,
+                        instructorNotes: s.a,
+                        part: s.part,
+                        points: s.pts,
+                        type: s.type,
+                      })),
+                      postlab: postLab,
+                    },
+                    isInstructorCopy: previewMode === "instructor",
+                  })}
+                >
+                  📥 Download PDF
+                </button>
+                <button className="b" onClick={() => setPreviewMode(null)}>
+                  ← Back to Editor
+                </button>
+              </div>
             </div>
 
-            {/* In-Lab Steps Preview */}
-            <div style={{ marginBottom: 28 }}>
-              <h3 style={{ fontSize: 17, marginBottom: 14, color: "var(--navy)" }}>
-                ⚙️ In-Lab Procedures
-              </h3>
-              {steps.map((s, idx) => (
-                <div key={idx} style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: 18, marginBottom: 16 }}>
-                  <div className="fb fac mb8">
-                    <span className="tag" style={{ margin: 0 }}>
-                      Step {idx + 1} • {s.type} • {s.pts} pts
-                    </span>
-                    <span style={{ fontSize: 12, color: "var(--mut)" }}>{s.part}</span>
-                  </div>
-                  <h4 style={{ margin: "4px 0 8px", fontSize: 16 }}>{s.t}</h4>
-                  <div style={{ fontSize: 14, lineHeight: 1.7, color: "var(--tx)", whiteSpace: "pre-wrap", marginBottom: 12 }}>
-                    {s.i}
-                  </div>
-
-                  {s.g && (
-                    <div style={{ background: "#f0fdf4", borderLeft: "4px solid var(--g)", padding: "10px 14px", borderRadius: 6, marginBottom: 8, fontSize: 13 }}>
-                      <strong style={{ color: "var(--g)" }}>Expected Output:</strong> {s.g}
-                    </div>
-                  )}
-
-                  {previewMode === "instructor" ? (
-                    <>
-                      {s.v && (
-                        <div style={{ background: "#f8fafc", borderLeft: "4px solid var(--v)", padding: "10px 14px", borderRadius: 6, marginBottom: 8, fontSize: 13 }}>
-                          <strong style={{ color: "var(--v)" }}>Verification Criteria:</strong> {s.v}
-                        </div>
-                      )}
-                      {s.a && (
-                        <div style={{ background: "#fffbeb", borderLeft: "4px solid var(--a)", padding: "10px 14px", borderRadius: 6, fontSize: 13 }}>
-                          <strong style={{ color: "var(--a)" }}>Instructor Notes (Private):</strong> {s.a}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div style={{ background: "var(--bg)", border: "1px dashed var(--line)", padding: "12px 14px", borderRadius: 6, fontSize: 13, color: "var(--mut)" }}>
-                      <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "not-allowed" }}>
-                        <input type="checkbox" disabled />
-                        <span style={{ fontWeight: 600 }}>Step Completed & Telemetry Verified</span>
-                      </label>
-                      <div style={{ fontStyle: "italic", marginTop: 4 }}>Student observations and results space...</div>
-                    </div>
-                  )}
-                </div>
-              ))}
+            {/* Official Academic Table Document Format */}
+            <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "20px", boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}>
+              <OfficialLabManualTableDoc
+                manual={manual}
+                activeCourse={activeCourse}
+                block={blk}
+                steps={steps}
+                preLab={preLab}
+                postLab={postLab}
+                isInstructorCopy={previewMode === "instructor"}
+              />
             </div>
-
-            <GradingRubricCard />
           </div>
         </div>
       ) : (
@@ -631,7 +770,7 @@ export default function InstructorManualEditor({
             </div>
 
             <div className="ol">
-              <div className="ph">Outline</div>
+              <div className="ph">Tasks</div>
               <div id="ol">
                 {steps.map((d, k) => (
                   <div
@@ -716,7 +855,7 @@ export default function InstructorManualEditor({
                         </div>
 
                         <div className="tag">
-                          Step {k + 1} • {d.type.toLowerCase()} • {d.pts} pts
+                          Task {k + 1} • {d.type.toLowerCase()} • {d.pts} pts
                         </div>
 
                         <textarea
@@ -779,7 +918,7 @@ export default function InstructorManualEditor({
                   </div>
 
                   <button className="add" id="ad" onClick={addStep}>
-                    + Add step
+                    + Add task
                   </button>
                 </>
               ) : (
@@ -798,7 +937,7 @@ export default function InstructorManualEditor({
                 data-t="s"
                 onClick={() => setRightTab("s")}
               >
-                Step
+                Task
               </button>
               <button
                 className={rightTab === "m" ? "on" : ""}
@@ -812,7 +951,7 @@ export default function InstructorManualEditor({
             {rightTab === "s" ? (
               <div id="ps">
                 <div className="f">
-                  <label>Part</label>
+                  <label>Task Part</label>
                   <select
                     className="in p"
                     id="pt"

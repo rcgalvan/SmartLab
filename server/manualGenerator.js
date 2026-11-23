@@ -583,7 +583,89 @@ RETURN JSON WITH THE REPAIRED SECTIONS:
 }
 
 import { checkManualUniqueness } from '../src/constants/courseSyllabusData.js';
-import { generateAlignedManualForBlock } from '../src/services/manualTemplateGenerator.js';
+import { generateAlignedManualForBlock, buildProgressiveInLabTasks } from '../src/services/manualTemplateGenerator.js';
+
+export function sanitizeAndEnrichInLabSteps(inLab, courseCode, topic, subtopics = [], primaryTask = 'Laboratory Exercise', blockId = 'block') {
+  if (!Array.isArray(inLab) || inLab.length === 0) {
+    return buildProgressiveInLabTasks({
+      courseCode,
+      blockId,
+      topic,
+      subtopics,
+      primaryAssessmentTask: primaryTask,
+    });
+  }
+
+  // Detect redundant copy-paste across steps
+  const isRedundantSet = (() => {
+    if (inLab.length > 1) {
+      const inst0 = String(inLab[0]?.instruction || inLab[0]?.i || '').trim();
+      const inst1 = String(inLab[1]?.instruction || inLab[1]?.i || '').trim();
+      if (inst0 && inst0 === inst1) return true;
+    }
+    return inLab.some((s) => {
+      const text = String(s.instruction || s.i || '');
+      return (
+        text.includes('Write context-free production rules in BNF/EBNF for') ||
+        text.includes('Configure test harness and parameters') ||
+        text.includes('signal waveforms') ||
+        text.includes('Implement and evaluate')
+      );
+    });
+  })();
+
+  if (isRedundantSet) {
+    return buildProgressiveInLabTasks({
+      courseCode,
+      blockId,
+      topic,
+      subtopics,
+      primaryAssessmentTask: primaryTask,
+    });
+  }
+
+  return inLab.map((step, idx) => {
+    let task = String(step.task || step.t || `Task ${idx + 1}`).trim();
+    // 1. Remove ugly repeated parenthetical like (Benchmark language evaluation criteria...)
+    task = task.replace(/\s*\([^)]*(?:benchmark|criteria|investigation|tracing|architecture|evaluation|paradigm)[^)]*\)/gi, '');
+    task = task.replace(/^Part\s*\d+\s*(?:\([^)]+\))?\s*(?:Task\s*\d+\s*)?:\s*/gi, '');
+    task = task.replace(/^Step\s*\d+(?:\.\d+)?\s*[-:]\s*/gi, '');
+    task = task.replace(/^Task\s*\d+\s*[-:]\s*/gi, '');
+    task = task.replace(/Execute hands-on investigation of\s*/gi, 'Investigation of ');
+    task = task.replace(/Hands-on investigation of\s*/gi, 'Investigation of ');
+    task = task.replace(/[:\-]\s*$/, '').trim();
+    if (!task) task = `Core Procedure`;
+    task = `Task ${idx + 1}: ${task}`;
+
+    let instruction = String(step.instruction || step.i || '').trim();
+    const sub = step.subtopic || subtopics[idx % (subtopics.length || 1)] || topic;
+
+    let expectedOutput = String(step.expectedOutput || step.g || '').trim();
+    if (!expectedOutput || expectedOutput.includes('showing compliant operation of') || expectedOutput.includes('zero configuration faults')) {
+      expectedOutput = `Verified laboratory artifact and execution output for ${sub} matching specifications.`;
+    }
+
+    let verificationCriteria = String(step.verificationCriteria || step.v || '').trim();
+    if (!verificationCriteria) {
+      verificationCriteria = `• Implementation completed for ${sub}\n• Output verified with zero execution errors\n• Completed artifact documented in laboratory submission`;
+    }
+
+    return {
+      ...step,
+      task,
+      t: task,
+      instruction,
+      i: instruction,
+      expectedOutput,
+      g: expectedOutput,
+      verificationCriteria,
+      v: verificationCriteria,
+      subtopic: sub,
+      points: Number(step.points || step.pts) || 10,
+      pts: Number(step.pts || step.points) || 10,
+    };
+  });
+}
 
 // Helper: Recursively strip undefined properties
 export function stripUndefined(obj) {
@@ -680,22 +762,25 @@ Primary Assessment Task: "${primaryTask}"
 MANDATORY PEDAGOGICAL & TECHNICAL DIRECTIVES:
 1. "labFocus": Define ONE specific, distinctive hands-on activity that can ONLY belong to this block's topic (${topic}). Match activity type to the subject (modeling, coding, database, network, benchmarking, or troubleshooting). For software subjects (like Enterprise Architecture or Programming Languages), NEVER use electronics/hardware terms (circuits, signal waveforms, telemetry, test harness).
 
-2. In-Lab TRUE STEP-BY-STEP PROCEDURE (Execute from zero to final submitted deliverable):
-   - Structure In-Lab into exactly ${numWeeks} part(s):
-${weekParts.map((p, idx) => `     * ${p}`).join('\n')}
-   - For EACH Part:
-     * Start with a Setup Step (e.g. "Step 1.1 - Prepare environment and workspace"): Specify exact tools, software versions, accounts, directory paths, and starter files.
-     * Continue with ordered, executable sub-steps (Step 1.2, Step 1.3, etc.).
-     * Use short, clear titles like "Step 1.1 - Set up the comparison table" (NEVER long ugly titles with parenthetical criteria).
-     * In each step's "instruction", state:
-       [WHAT TO DO]: Exact action to perform.
-       [HOW TO DO IT]: Exact menu path, CLI command, code syntax, or modeling tool navigation.
-       [CHECKPOINT]: What the student must observe or verify on screen.
-     * Include worked examples or sample input where useful with placeholders instead of invented results.
-     * AUTO-FILL "verificationCriteria": Must contain 2 to 4 concrete, checkable bullet points (never empty string).
-     * "expectedOutput": Concrete screen output, generated diagram, or compiled result.
-     * End of each Part must specify: Final Output (exact file type and filename format e.g. "${courseCode}_${blockId}_PartX_LastName.ext"), Self-Check checklist, and Common Mistakes with fixes.
-     * The last step of the final Part MUST be producing, saving, and submitting the final output required by "${primaryTask}".
+2. In-Lab TRUE TASK-BY-TASK & STEP-BY-STEP PROCEDURE:
+   - Structure In-Lab into 4 to 5 progressive, non-redundant TASKS (Task 1 to Task 5).
+   - Each task MUST have a distinct pedagogical objective:
+     * Task 1: Workspace & Toolchain Configuration (Setup tools, versions, directories, starter templates).
+     * Task 2: Core Specification & Implementation of ${subtopics[0] || topic}.
+     * Task 3: Operational Analysis, Parsing & Comparative Benchmarking of ${subtopics[1] || topic}.
+     * Task 4: Error Handling, Boundary Testing & Fault Injection.
+     * Task 5: Deliverable Compilation, Quality Self-Check & Portal Submission.
+   - For EACH Task:
+     * "task": MUST be formatted strictly as "Task X: <Descriptive Task Name>" (e.g. "Task 1: Workspace & Toolchain Configuration").
+     * "instruction": MUST contain concrete numbered sequential STEPS inside:
+       Step 1: <Exact action to perform>
+       Step 2: <Exact command, code, or tool navigation>
+       Step 3: <Verification step>
+       [CHECKPOINT]: <What student observes on screen>
+     * "expectedOutput": Unique screen output or deliverable for this specific task.
+     * "verificationCriteria": 2 to 4 checkable bullet points specific to this task.
+   - CRITICAL ANTI-REDUNDANCY DIRECTIVE: NEVER repeat the same sentence pattern or copy-paste template across tasks! Each task must be completely unique and progressive.
+   - The final Task 5 MUST be producing, saving, self-checking, and submitting the final output required by "${primaryTask}".
 
 3. SUPER DEEP TERMINOLOGY & BACKGROUND THEORY (College BSIT Level):
    - In "background": Provide a deep, accessible conceptual background explaining ${topic}.
@@ -772,8 +857,8 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
       "id": "in-1",
       "step": 1,
       "part": "${weekParts[0] || 'Part 1'}",
-      "task": "Step 1.1 - Prepare environment and workspace",
-      "instruction": "[WHAT TO DO]: ...\\n[HOW TO DO IT]: ...\\n[CHECKPOINT]: ...",
+      "task": "Task 1: Workspace & Toolchain Configuration",
+      "instruction": "Step 1: Verify toolchain installation on system PATH.\\nStep 2: Create directory structure and initialize starter project files.\\nStep 3: Run sanity compilation check.\\n[CHECKPOINT]: Terminal displays operational status with zero errors.",
       "expectedOutput": "Specific, verifiable deliverable or screen display",
       "verificationCriteria": "• Criterion 1\\n• Criterion 2\\n• Criterion 3",
       "subtopic": "${subtopics[0] || topic}",
@@ -848,6 +933,14 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
       candidateManual.assessmentTask = primaryTask;
       candidateManual.status = candidateManual.status || 'draft';
       candidateManual.updatedAt = new Date().toISOString();
+      candidateManual.inLab = sanitizeAndEnrichInLabSteps(
+        candidateManual.inLab,
+        courseCode,
+        topic,
+        subtopics,
+        primaryTask,
+        blockId
+      );
 
       // Check uniqueness against existing manuals in course
       uniquenessResult = checkManualUniqueness(candidateManual, existingCourseManuals);

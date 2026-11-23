@@ -15,7 +15,7 @@ export function exportManualToPdf(manual, meta = {}) {
   const contentWidth = pageWidth - margin * 2;
 
   // Letterhead geometry
-  const logoWidth = 98;
+  const logoWidth = 105;
   const logoHeight = logoWidth * STI_LETTERHEAD_RATIO;
   const topOffset = 26; // where body content starts on every page (leaving 3.5mm padding below divider at 22.5mm)
   let y = topOffset;
@@ -232,32 +232,52 @@ export function exportManualToPdf(manual, meta = {}) {
 
   // Header and Footer stamped on EVERY page (1 to totalPages)
   const totalPages = doc.internal.getNumberOfPages();
+  const courseCode = (manual.courseCode || manual.subject || meta.subjectCode || "BSIT").toUpperCase();
+  const isInstructorCopy = meta.isInstructorCopy !== undefined ? Boolean(meta.isInstructorCopy) : true;
+
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
 
-    // 1. STI CICT Letterhead Header
+    // 1. Official STI CICT Letterhead Header
+    let renderedLogo = false;
     if (STI_LETTERHEAD) {
       try {
         doc.addImage(STI_LETTERHEAD, "PNG", margin, 5, logoWidth, logoHeight);
+        renderedLogo = true;
       } catch (err) {
         console.warn("Could not render STI letterhead image:", err);
       }
     }
+    if (!renderedLogo) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(...primaryColor);
+      doc.text("College of Information and Communications Technology", margin, 9);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text("Burgos Street, Bacolod City,", margin, 13);
+      doc.text("Negros Occidental, Philippines 6100", margin, 16.5);
+      doc.text("Tel. (034) 434 4561 local (157)", margin, 20);
+    }
+
+    // Right: Document title & Course Code & Copy Designation
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
     doc.setTextColor(...primaryColor);
     doc.text("LABORATORY MANUAL", pageWidth - margin, 11, { align: "right" });
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
+    doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
-    doc.text((manual.subject || meta.subjectCode || "").toUpperCase(), pageWidth - margin, 15.5, { align: "right" });
+    doc.text(courseCode, pageWidth - margin, 15.5, { align: "right" });
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(140, 150, 165);
-    doc.text(meta.instructorName ? `Instructor: ${meta.instructorName}` : "CICT DEPARTMENT", pageWidth - margin, 19.5, { align: "right" });
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY", pageWidth - margin, 19.5, { align: "right" });
 
+    // Blue horizontal divider line
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(0.4);
     doc.line(margin, 22.5, pageWidth - margin, 22.5);

@@ -1654,6 +1654,315 @@ export const PREPARSED_SYLLABI = {
     "fileName": "IT1919-Robot-Dynamics.pdf",
     "version": 1,
     "confirmedAt": "2026-10-27T20:39:00.256Z"
+  },
+  "INTE1027": {
+    "course": {
+      "code": "INTE1027",
+      "title": "PROGRAMMING LANGUAGES",
+      "units": "2 Units (2 Hours Lecture, 1 Hour Laboratory per Week)",
+      "prerequisite": "IT ELECTIVE 2 (INTE1019)",
+      "description": "Comparative study of programming language design paradigms, formal syntax, semantics, and execution models. Covers syntax analysis, semantic verification, type checking, imperative, functional, and object-oriented paradigms.",
+      "lectureHours": 2,
+      "labHours": 1
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Analyze lexical and syntactic structures across programming paradigms;"
+      },
+      {
+        "id": "CO2",
+        "text": "Implement grammar parsers, AST trees, and runtime evaluators;"
+      },
+      {
+        "id": "CO3",
+        "text": "Compare memory management, type inference, and concurrency mechanisms."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-03",
+        "weeksLabel": "Weeks 1-3",
+        "weekStart": 1,
+        "weekEnd": 3,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Examine language evaluation criteria including readability, writability, reliability, and cost across languages",
+            "co": "CO1"
+          },
+          {
+            "id": "LO2",
+            "text": "Distinguish between compilation, pure interpretation, and hybrid implementation systems",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Intro to Programming Languages",
+          "Reasons for Studying Concepts",
+          "Programming Domains",
+          "Language Evaluation Criteria",
+          "Language Categories",
+          "Implementation Methods",
+          "Programming Environments"
+        ],
+        "teachingActivities": ["Lecture", "Demonstration", "Hands-on Evaluation"],
+        "assessmentTasks": ["01 Seatwork 1", "01 Laboratory Exercise 1"],
+        "hours": 9,
+        "type": "laboratory"
+      },
+      {
+        "id": "w04",
+        "weeksLabel": "Week 4",
+        "weekStart": 4,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Trace the lineage and design decisions of early and structured programming languages",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Evolution of Major Languages",
+          "Early Programming Languages",
+          "ALGOL-Based Languages",
+          "Object-Oriented Languages"
+        ],
+        "teachingActivities": ["Interactive Discussion", "Code Paradigm Tracing"],
+        "assessmentTasks": ["02 Quiz 1", "02 Laboratory Exercise 1"],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO4",
+            "text": "Formulate formal context-free grammars using Backus-Naur Form (BNF) and Extended BNF",
+            "co": "CO2"
+          },
+          {
+            "id": "LO5",
+            "text": "Construct concrete syntax trees and evaluate parse ambiguity in grammar productions",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Syntax and Semantics",
+          "Describing Syntax",
+          "Formal Methods of Describing Syntax",
+          "Attribute Grammars",
+          "Dynamic Semantics"
+        ],
+        "teachingActivities": ["Grammar Specification Workshop", "Syntax Tree Modeling"],
+        "assessmentTasks": ["03 Seatwork 1", "03 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08",
+        "weeksLabel": "Week 8",
+        "weekStart": 8,
+        "weekEnd": 8,
+        "learningObjectives": [
+          {
+            "id": "LO6",
+            "text": "Develop recursive-descent lexers and parsers for arithmetic and logical expressions",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Lexical and Syntax Analysis",
+          "Lexical Analysis",
+          "The Parsing Problem",
+          "Recursive-Descent Parsing",
+          "Bottom-Up Parsing"
+        ],
+        "teachingActivities": ["Live Coding Demonstration", "Parser Implementation"],
+        "assessmentTasks": ["04 Quiz 1", "04 Laboratory Exercise 1"],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w09",
+        "weeksLabel": "Week 9",
+        "weekStart": 9,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Analyze variable attributes, static vs dynamic binding, and scope resolution rules",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Names, Bindings, Scopes",
+          "Names and Variables",
+          "Concept of Binding",
+          "Scope Rules",
+          "Lifetime and Referencing Environments"
+        ],
+        "teachingActivities": ["Symbol Table Tracing", "Scope Resolution Exercises"],
+        "assessmentTasks": ["05 Seatwork 1", "05 Laboratory Exercise 1"],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Evaluate data types, pointer safety, and type compatibility checking",
+            "co": "CO1"
+          },
+          {
+            "id": "LO9",
+            "text": "Investigate heap and stack memory allocation models and garbage collection algorithms",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Data Types and Memory Management",
+          "Primitive Data Types",
+          "Character String Types",
+          "User-Defined Ordinal Types",
+          "Array Types and Associative Arrays",
+          "Record Types",
+          "Pointer and Reference Types",
+          "Type Checking and Strong Typing"
+        ],
+        "teachingActivities": ["Memory Layout Inspection", "Type Checking Laboratory"],
+        "assessmentTasks": ["06 Seatwork 1", "06 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13-14",
+        "weeksLabel": "Weeks 13-14",
+        "weekStart": 13,
+        "weekEnd": 14,
+        "learningObjectives": [
+          {
+            "id": "LO10",
+            "text": "Analyze expression evaluation order, operator precedence, and short-circuit optimizations",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Expressions and Statement-Level Control",
+          "Arithmetic Expressions",
+          "Overloaded Operators",
+          "Type Conversions",
+          "Relational and Boolean Expressions",
+          "Short-Circuit Evaluation",
+          "Assignment Statements",
+          "Selection Statements",
+          "Iterative Statements"
+        ],
+        "teachingActivities": ["Control Flow Benchmarking", "Short-Circuit Execution Profiling"],
+        "assessmentTasks": ["07 Seatwork 1", "07 Laboratory Exercise 1", "07 Task Performance 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w16-17",
+        "weeksLabel": "Weeks 16-17",
+        "weekStart": 16,
+        "weekEnd": 17,
+        "learningObjectives": [
+          {
+            "id": "LO11",
+            "text": "Trace activation records, stack frames, and parameter-passing methods during subprogram execution",
+            "co": "CO2"
+          },
+          {
+            "id": "LO12",
+            "text": "Evaluate closures, generic subprograms, and coroutine control transfers",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Subprograms and Runtime Execution",
+          "Fundamentals of Subprograms",
+          "Design Issues for Subprograms",
+          "Local Referencing Environments",
+          "Parameter-Passing Methods",
+          "Overloaded Subprograms",
+          "Generic Subprograms",
+          "Semantics of Calls and Returns",
+          "Stack-Dynamic Local Variables"
+        ],
+        "teachingActivities": ["Call Stack Tracing", "Subprogram Activation Lab"],
+        "assessmentTasks": ["08 Seatwork 1", "08 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w18",
+        "weeksLabel": "Week 18",
+        "weekStart": 18,
+        "weekEnd": 18,
+        "learningObjectives": [
+          {
+            "id": "LO13",
+            "text": "Compare object-oriented, functional, and logic programming paradigms with hands-on implementation",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Object-Oriented and Functional Paradigms",
+          "Object-Oriented Programming Concepts",
+          "Design Issues for OOP Languages",
+          "Polymorphism and Dynamic Dispatch",
+          "Mathematical Functions",
+          "Fundamentals of Functional Programming",
+          "Introduction to Logic Programming"
+        ],
+        "teachingActivities": ["Multi-Paradigm Implementation Workshop", "Final Project Assessment"],
+        "assessmentTasks": ["09 Final Project", "09 Laboratory Exercise 1"],
+        "hours": 3,
+        "type": "laboratory"
+      }
+    ],
+    "examWeeks": [
+      {
+        "name": "Preliminary Examination",
+        "afterBlockId": "w04"
+      },
+      {
+        "name": "Midterm Examination",
+        "afterBlockId": "w09"
+      },
+      {
+        "name": "Pre-Final Examination",
+        "afterBlockId": "w13-14"
+      },
+      {
+        "name": "Final Examination",
+        "afterBlockId": "w18"
+      }
+    ],
+    "references": [
+      "Sebesta, R. W. (2016). Concepts of Programming Languages (11th ed.). Boston: Pearson.",
+      "Scott, M. L. (2015). Programming Language Pragmatics (4th ed.). Waltham: Morgan Kaufmann.",
+      "Tucker, A. & Noonan, R. (2007). Programming Languages: Principles and Paradigms (2nd ed.). McGraw-Hill."
+    ],
+    "signatories": {
+      "preparedBy": "Faculty, CICT",
+      "reviewedBy": "WINNA F. BUCAO",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "fileName": "INTE1027-Programming-Languages.pdf",
+    "version": 1,
+    "confirmedAt": "2026-10-27T20:39:00.256Z"
   }
 };
 

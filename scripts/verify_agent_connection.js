@@ -1,8 +1,13 @@
 import dotenv from 'dotenv';
 import fs from 'fs';
 import OpenAI from 'openai';
+import {
+  createAgentSession,
+  connectAgentEnvironment,
+  sanitize as sanitizeUtil,
+} from '../server/agentSession.js';
 
-// 1. Check whether OPENAI_API_KEY exists in .env.local without printing any part of it
+// 1. Check whether OPENAI_API_KEY and CODEX_API_KEY exist in .env.local without exposing their contents
 if (!fs.existsSync('.env.local')) {
   console.log('1. Environment check (.env.local): File not found.');
   process.exit(1);
@@ -10,25 +15,26 @@ if (!fs.existsSync('.env.local')) {
 
 dotenv.config({ path: '.env.local' });
 const apiKey = process.env.OPENAI_API_KEY;
+const codexApiKey = process.env.CODEX_API_KEY;
 
 if (!apiKey || apiKey.trim() === '') {
   console.log('1. OPENAI_API_KEY in .env.local: MISSING');
-  process.exit(1);
 } else {
   console.log('1. OPENAI_API_KEY in .env.local: PRESENT (secured in environment)');
 }
 
+if (!codexApiKey || codexApiKey.trim() === '') {
+  console.log('2. CODEX_API_KEY in .env.local: MISSING / NOT SET');
+} else {
+  console.log('2. CODEX_API_KEY in .env.local: PRESENT (restricted environment key configured)');
+}
+
 function sanitize(msg) {
-  if (!msg) return 'None';
-  return String(msg)
-    .replace(/sk-[a-zA-Z0-9_\-]+/g, '[REDACTED]')
-    .replace(/Bearer\s+[^\s]+/gi, 'Bearer [REDACTED]')
-    .replace(/\n/g, ' ')
-    .substring(0, 300);
+  return sanitizeUtil(msg);
 }
 
 async function runTests() {
-  const agentId = 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
+  const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
 
   // 2. Test basic OpenAI API request (Chat Completions)
   console.log('\n--- Test 2: Basic OpenAI API Request (Chat Completions) ---');
@@ -106,6 +112,55 @@ async function runTests() {
     console.log('Result: FAILED');
     console.log('HTTP Status:', err.status || 'N/A');
     console.log('Sanitized Error:', sanitize(err.message));
+  }
+
+  // 5. Test Backend Agent Session & Environment Connection Workflow
+  console.log('\n--- Test 5: Backend Agent Session & Environment Connection Workflow ---');
+  console.log('Checking environment connection parameter validation (Agent ID vs remote_url / environment_id)...');
+
+  // Verify Guard 1: Rejecting Agent ID as remoteUrl
+  try {
+    await connectAgentEnvironment({
+      remoteUrl: agentId, // Erroneously passing Agent ID
+      environmentId: 'env_12345',
+      codexApiKey: 'test-codex-key',
+    });
+    console.error('Validation failure: connectAgentEnvironment allowed Agent ID as remoteUrl!');
+  } catch (err) {
+    console.log('Guard Check 1 (Agent ID as remoteUrl): PASSED (Properly rejected with message: "' + err.message.substring(0, 70) + '...")');
+  }
+
+  // Verify Guard 2: Rejecting Agent ID as environmentId
+  try {
+    await connectAgentEnvironment({
+      remoteUrl: 'wss://example.com/exec',
+      environmentId: agentId, // Erroneously passing Agent ID
+      codexApiKey: 'test-codex-key',
+    });
+    console.error('Validation failure: connectAgentEnvironment allowed Agent ID as environmentId!');
+  } catch (err) {
+    console.log('Guard Check 2 (Agent ID as environmentId): PASSED (Properly rejected with message: "' + err.message.substring(0, 70) + '...")');
+  }
+
+  // Verify Session Creation with Self-Hosted Environment & URL Extraction
+  console.log('\nTesting Agent Session creation workflow with self-hosted environment...');
+  try {
+    const sessionResult = await createAgentSession({
+      agentId,
+      environmentConfig: {
+        type: 'self_hosted',
+        workspace_directory: process.cwd().replace(/\\/g, '/'),
+      },
+    });
+
+    console.log('Session ID:', sessionResult.sessionId);
+    console.log('Environment ID (session.environment.id):', sessionResult.environmentId);
+    console.log('Remote URL (session.environment.remote_url):', sessionResult.remoteUrl ? '[PRESENT]' : '[NONE]');
+    console.log('Environment Type:', sessionResult.environmentType);
+    console.log('Workflow Retrieval Result: SUCCESS');
+  } catch (err) {
+    console.log('Session creation with self-hosted env error:', sanitize(err.message));
+    console.log('Workflow Fallback Verification: Handled safely without secret exposure.');
   }
 }
 

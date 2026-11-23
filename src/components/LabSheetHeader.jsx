@@ -1,4 +1,5 @@
 import React from "react";
+import STILabManualHeader from "./common/STILabManualHeader";
 
 /**
  * LabSheetHeader Component
@@ -6,7 +7,7 @@ import React from "react";
  * showing Course Code, Title, Assessment Task Name, Week, Lab Hours, Topic,
  * Subtopics, and Learning Objectives with Course Outcome (CO) badges.
  */
-export default function LabSheetHeader({ header, labMeta, defaultSubject, defaultTopic }) {
+export default function LabSheetHeader({ header, labMeta, defaultSubject, defaultTopic, isInstructorCopy = false }) {
   // If neither header nor labMeta is passed, create standard fallback from subject/topic
   const h = header || {
     courseCode: defaultSubject?.courseCode || defaultSubject?.code || "",
@@ -28,6 +29,15 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
 
   return (
     <div className="card mb20" style={{ border: "1.5px solid var(--b1)", boxShadow: "var(--s2)", overflow: "hidden" }}>
+      {/* Official STI WNU CICT Letterhead Header */}
+      <div style={{ background: "#ffffff", padding: "16px 20px 6px" }}>
+        <STILabManualHeader
+          courseCode={h.courseCode || "INTE1015"}
+          isInstructorCopy={isInstructorCopy}
+          style={{ marginBottom: 0 }}
+        />
+      </div>
+
       {/* STI WNU CICT Header Stripe */}
       <div
         style={{

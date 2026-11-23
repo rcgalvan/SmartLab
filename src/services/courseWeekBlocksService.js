@@ -166,7 +166,19 @@ export async function fetchWeekBlocks(courseCode) {
         }));
     }
 
-    // 1b. If custom subject has manual topics, dynamically generate week blocks
+    // 1b. Check authoritative canonical course definitions from COURSES_DATA
+    const fallbackCourse = getCourseByCode(cClean) || getCourseByCode(cAlpha);
+    if (fallbackCourse && fallbackCourse.weekBlocks && fallbackCourse.weekBlocks.length > 0) {
+      return [...fallbackCourse.weekBlocks]
+        .filter(
+          (b) =>
+            b.type !== "exam" &&
+            !String(b.weekLabel || b.weeksLabel || "").toLowerCase().includes("exam")
+        )
+        .sort((a, b) => a.order - b.order);
+    }
+
+    // 1c. If custom non-canonical subject has manual topics, dynamically generate week blocks
     if (sub) {
       const subTopics = (DB?.topics || []).filter(
         (t) => t.subjectId === sub.id || String(t.subjectId) === String(sub.id)

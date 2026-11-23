@@ -61,7 +61,7 @@ export async function exportLabToPdf({
   questions,
   section = "complete",
   isInstructorCopy = false,
-  includeVisionMission = false,
+  includeVisionMission = true,
   signatories = null,
   autoDownload = true,
   autoPrint = false,
@@ -130,7 +130,7 @@ export async function exportLabToPdf({
     currentY = doc.lastAutoTable.finalY + 4;
   }
 
-  // Document Version Banner (Instructor with Answer Key vs Student without Answer Key)
+  // Document Version Banner Table (Instructor with Answer Key vs Student without Answer Key)
   const bannerTitle = isInstructorCopy
     ? "INSTRUCTOR VERSION – WITH ANSWER KEY"
     : "STUDENT VERSION – WITHOUT ANSWER KEY";
@@ -144,10 +144,10 @@ export async function exportLabToPdf({
     theme: "grid",
     styles: { font: "helvetica", fontSize: 8, lineColor: borderColor, lineWidth: 0.2, halign: "center" },
     headStyles: {
-      fillColor: isInstructorCopy ? [254, 240, 138] : [224, 242, 254],
-      textColor: isInstructorCopy ? [133, 77, 14] : [3, 105, 161],
+      fillColor: yellowHeaderColor,
+      textColor: blackTextColor,
       fontStyle: "bold",
-      fontSize: 10,
+      fontSize: 9.5,
     },
     head: [[bannerTitle]],
     body: [[bannerSubtitle]],
@@ -503,14 +503,26 @@ export async function exportLabToPdf({
     doc.setPage(i);
 
     // 1. Official STI Letterhead Banner matching official STI WNU CICT standard
-    const headerWidth = 98;
-    const headerHeight = headerWidth * STI_LETTERHEAD_RATIO; // 98 * (127/756) = 16.48 mm
+    const headerWidth = 105;
+    const headerHeight = headerWidth * STI_LETTERHEAD_RATIO; // 105 * (146/1024) = 14.97 mm
+    let renderedImage = false;
     if (STI_LETTERHEAD) {
       try {
         doc.addImage(STI_LETTERHEAD, "PNG", margin, 5, headerWidth, headerHeight);
+        renderedImage = true;
       } catch (err) {
         console.warn("Could not render STI letterhead image:", err);
       }
+    }
+    if (!renderedImage) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(0, 51, 102);
+      doc.text("College of Information and Communications Technology", margin, 9);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(71, 85, 105);
+      doc.text("Burgos Street, Bacolod City,\nNegros Occidental, Philippines 6100\nTel. (034) 434 4561 local (157)", margin, 13);
     }
 
     // Right: Document Title & Metadata
@@ -521,12 +533,12 @@ export async function exportLabToPdf({
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    doc.setTextColor(71, 85, 105);
+    doc.setTextColor(51, 65, 85);
     doc.text(courseCode.toUpperCase(), pageWidth - margin, 15.5, { align: "right" });
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(140, 150, 165);
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
     doc.text(
       isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
       pageWidth - margin,
@@ -610,7 +622,7 @@ export async function exportLabToDocx({
   questions,
   section = "complete",
   isInstructorCopy = false,
-  includeVisionMission = false,
+  includeVisionMission = true,
   signatories = null,
 }) {
   const {
@@ -699,46 +711,6 @@ export async function exportLabToDocx({
       children: paragraphs.length > 0 ? paragraphs : [new Paragraph({})],
     });
   };
-
-  // 1. Prominent Document Header Banner (Instructor with Answer Key vs Student without Answer Key)
-  const docVersionTitle = isInstructorCopy
-    ? "INSTRUCTOR VERSION – WITH ANSWER KEY"
-    : "STUDENT VERSION – WITHOUT ANSWER KEY";
-  const docVersionSub = isInstructorCopy
-    ? "CONFIDENTIAL FACULTY EVALUATION & ASSESSMENT GUIDE\nContains complete answer keys, suggested responses, step-by-step verification criteria, expected outputs, and grading rubrics."
-    : "OFFICIAL STUDENT LABORATORY ACTIVITY MANUAL\nComplete all assigned Pre-Lab readiness questions, In-Lab hands-on procedures, and Post-Lab reflection analysis.";
-
-  bodyParagraphs.push(
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
-      rows: [
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(docVersionTitle, {
-              bold: true,
-              size: 26,
-              alignment: AlignmentType.CENTER,
-              shading: isInstructorCopy ? instructorBannerShading : studentBannerShading,
-              color: isInstructorCopy ? "854D0E" : "0369A1",
-            }),
-          ],
-        }),
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(docVersionSub, {
-              alignment: AlignmentType.CENTER,
-              size: 18,
-              color: "334155",
-            }),
-          ],
-        }),
-      ],
-    })
-  );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
 
   // 2. Student Submission Information Block (Student Copy Only)
   if (!isInstructorCopy) {
@@ -1319,7 +1291,7 @@ export async function exportLabToDocx({
                 width: { size: 100, type: WidthType.PERCENTAGE },
                 borders: {
                   top: { style: BorderStyle.NONE },
-                  bottom: { style: BorderStyle.SINGLE, size: 6, color: "003366" },
+                  bottom: { style: BorderStyle.SINGLE, size: 12, color: "0056B3" },
                   left: { style: BorderStyle.NONE },
                   right: { style: BorderStyle.NONE },
                   insideHorizontal: { style: BorderStyle.NONE },
@@ -1329,44 +1301,30 @@ export async function exportLabToDocx({
                   new TableRow({
                     children: [
                       new TableCell({
-                        width: { size: 25, type: WidthType.PERCENTAGE },
+                        width: { size: 60, type: WidthType.PERCENTAGE },
                         children: [
                           new Paragraph({
                             children: [
-                              new TextRun({ text: "STI CICT", bold: true, size: 26, color: "003366", font: "Calibri" }),
+                              new TextRun({ text: "College of Information and Communications Technology\n", bold: true, size: 20, color: "003366", font: "Calibri" }),
+                              new TextRun({ text: "Burgos Street, Bacolod City,\nNegros Occidental, Philippines 6100\nTel. (034) 434 4561 local (157)", size: 15, color: "475569", font: "Calibri" }),
                             ],
                           }),
                         ],
                       }),
                       new TableCell({
-                        width: { size: 50, type: WidthType.PERCENTAGE },
-                        children: [
-                          new Paragraph({
-                            alignment: AlignmentType.CENTER,
-                            children: [
-                              new TextRun({ text: "LABORATORY MANUAL", bold: true, size: 22, font: "Calibri" }),
-                              new TextRun({
-                                text: `\n${isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY"}`,
-                                bold: true,
-                                size: 16,
-                                font: "Calibri",
-                                color: isInstructorCopy ? "854D0E" : "0369A1",
-                              }),
-                            ],
-                          }),
-                        ],
-                      }),
-                      new TableCell({
-                        width: { size: 25, type: WidthType.PERCENTAGE },
+                        width: { size: 40, type: WidthType.PERCENTAGE },
                         children: [
                           new Paragraph({
                             alignment: AlignmentType.RIGHT,
                             children: [
+                              new TextRun({ text: "LABORATORY MANUAL\n", bold: true, size: 24, font: "Calibri", color: "0056B3" }),
+                              new TextRun({ text: `${courseCode.toUpperCase()}\n`, bold: true, size: 18, font: "Calibri", color: "334155" }),
                               new TextRun({
-                                text: "College of Information and Communications Technology\nSTI West Negros University",
-                                size: 16,
-                                color: "003366",
+                                text: isInstructorCopy ? "INSTRUCTOR COPY" : "STUDENT COPY",
+                                bold: true,
+                                size: 15,
                                 font: "Calibri",
+                                color: "64748B",
                               }),
                             ],
                           }),
@@ -1386,7 +1344,7 @@ export async function exportLabToDocx({
                 alignment: AlignmentType.CENTER,
                 children: [
                   new TextRun({
-                    text: `${courseCode} - ${assessmentTask} • ${isInstructorCopy ? "INSTRUCTOR COPY (WITH ANSWER KEY)" : "STUDENT COPY (WITHOUT ANSWER KEY)"} — Page `,
+                    text: `${courseCode} - ${assessmentTask} • ${isInstructorCopy ? "INSTRUCTOR COPY" : "STUDENT COPY"} — Page `,
                     size: 18,
                     font: "Calibri",
                   }),

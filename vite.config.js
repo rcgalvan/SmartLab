@@ -32,7 +32,7 @@ function apiFallbackPlugin() {
             const { courseCode, courseTitle, block, uploadedReference = '', existingCourseManuals = [] } = data;
             if (!courseCode || !block) {
               res.statusCode = 400;
-              res.end(JSON.stringify({ error: 'courseCode and block object are required.', success: false }));
+              res.end(JSON.stringify({ ok: false, error: 'courseCode and block object are required.', success: false }));
               return;
             }
             const course = { code: courseCode, title: courseTitle || courseCode };
@@ -44,11 +44,11 @@ function apiFallbackPlugin() {
               existingCourseManuals,
             });
             res.statusCode = 200;
-            res.end(JSON.stringify({ success: true, manual }));
+            res.end(JSON.stringify({ ok: true, success: true, manual }));
           } catch (err) {
             console.error('[Vite Dev API] Error generating manual:', err);
             res.statusCode = 500;
-            res.end(JSON.stringify({ error: err.message || 'Generation failed', success: false }));
+            res.end(JSON.stringify({ ok: false, error: err.message || 'Generation failed', success: false }));
           }
         });
       });
@@ -73,12 +73,6 @@ export default defineConfig({
           if (id.includes('node_modules')) {
             if (id.includes('firebase')) {
               return 'vendor-firebase';
-            }
-            if (id.includes('docx') || id.includes('xml') || id.includes('jszip')) {
-              return 'vendor-docx';
-            }
-            if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('purify')) {
-              return 'vendor-pdf';
             }
             if (id.includes('xlsx')) {
               return 'vendor-xlsx';

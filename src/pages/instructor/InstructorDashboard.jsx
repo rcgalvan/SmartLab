@@ -96,7 +96,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
   if (page === "submissions")
     return <InstructorSubmissions user={user} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} onSchoolYearChange={handleSchoolYearChange} />;
   if (page && page.startsWith("generate:"))
-    return <GenerateQuestions user={user} topicId={Number(page.split(":")[1])} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
+    return <GenerateQuestions user={user} topicId={page.slice("generate:".length)} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
   if (page && page.startsWith("view_sub:"))
     return <ViewSubmission user={user} subId={page.replace("view_sub:", "")} setPage={handleNav} sidebar={sidebarItems} selectedSchoolYear={currentSY} />;
 

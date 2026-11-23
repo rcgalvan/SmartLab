@@ -35,8 +35,6 @@ import { INSTRUCTOR_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
 
 /* ── CSS injected once ── */
 const MANUALS_STYLE = `
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
-
 :root {
   --sl-card-radius: 16px;
   --sl-card-shadow: 0 2px 12px rgba(0,0,0,.07);
@@ -550,11 +548,10 @@ export default function InstructorManuals({
       setGenStepText("4/4 Running uniqueness verification...");
 
       if (res && res.manual) {
-        const generatedManual = { ...res.manual, status: "published", updatedAt: new Date().toISOString() };
+        const generatedManual = { ...res.manual, status: "draft", updatedAt: new Date().toISOString() };
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
-        await publishLabManual(activeCourse.code, block.blockId, generatedManual);
-        setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "published" } : b));
-        setSaveStatus(`Manual for ${block.weekLabel} generated and published!`);
+        setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "draft" } : b));
+        setSaveStatus(`Manual for ${block.weekLabel} generated and saved as a private draft!`);
         setTimeout(() => setSaveStatus(""), 4500);
       } else {
         throw new Error("No manual returned.");

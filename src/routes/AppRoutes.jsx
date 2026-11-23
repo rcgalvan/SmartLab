@@ -394,7 +394,7 @@ export default function AppRoutes() {
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
         <GenerateQuestions
           user={user}
-          topicId={Number(matchGenQuestions.params.topicId)}
+          topicId={matchGenQuestions.params.topicId}
           setPage={handleSetPage}
           sidebar={INSTRUCTOR_SIDEBAR_ITEMS}
         />

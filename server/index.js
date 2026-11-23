@@ -1150,12 +1150,13 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
     }
 
     return res.json({
+      ok: true,
       success: true,
       manual,
     });
   } catch (error) {
     console.error('[SmartLab Backend] Full stack trace in /api/generate-week-block-manual:\n', error.stack || error);
-    return res.status(500).json({ error: error.message || 'Generation failed', success: false });
+    return res.status(500).json({ ok: false, error: error.message || 'Generation failed', success: false });
   }
 });
 

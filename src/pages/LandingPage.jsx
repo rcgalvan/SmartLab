@@ -19,57 +19,44 @@ export default function LandingPage() {
   useEffect(() => {
     const sections = ["home", "features", "autonomous", "manuals", "roles", "helpdesk", "faq"];
 
-    let rafId = null;
+    // 1. Passive scroll listener strictly for header shadow (zero forced reflow / zero layout reads)
     let ticking = false;
-
     const handleScroll = () => {
       if (ticking) return;
       ticking = true;
-
-      rafId = window.requestAnimationFrame(() => {
-        const scrollPos = window.scrollY;
-        setIsScrolled(scrollPos > 10);
-
-        if (!isManualScrollRef.current) {
-          const windowHeight = window.innerHeight;
-          const documentHeight = document.documentElement.scrollHeight;
-
-          // 1. If at or near bottom of page, highlight the FAQ section
-          if (scrollPos + windowHeight >= documentHeight - 60) {
-            setActiveSection("faq");
-          } else if (scrollPos < 100) {
-            // 2. If at or near top of page, highlight Home
-            setActiveSection("home");
-          } else {
-            // 3. Highlight currently focused section below the 72px sticky header
-            const navOffset = 76;
-            let currentSection = "home";
-
-            for (const sectionId of sections) {
-              const el = document.getElementById(sectionId);
-              if (el) {
-                const rect = el.getBoundingClientRect();
-                if (rect.top <= navOffset + 80 && rect.bottom > navOffset + 20) {
-                  currentSection = sectionId;
-                  break;
-                }
-              }
-            }
-            setActiveSection(currentSection);
-          }
-        }
+      window.requestAnimationFrame(() => {
+        setIsScrolled(window.scrollY > 10);
         ticking = false;
       });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    // Defer initial calculation until after initial render to avoid layout thrashing during paint
-    const timer = setTimeout(handleScroll, 100);
+    setIsScrolled(window.scrollY > 10);
+
+    // 2. High-performance IntersectionObserver for active section tracking (zero forced reflow)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (isManualScrollRef.current) return;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      {
+        rootMargin: "-80px 0px -60% 0px",
+        threshold: 0,
+      }
+    );
+
+    sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-      clearTimeout(timer);
+      observer.disconnect();
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     };
   }, []);
@@ -300,8 +287,16 @@ export default function LandingPage() {
 
       {/* 2. HERO SECTION WITH 3RD PICTURE (CAMPUS PHOTO) AS BACKGROUND */}
       <section id="home" className="lp-hero">
-        {/* Background photo of STI WNU Autonomous Campus */}
-        <div className="lp-hero-bg" />
+        {/* Background photo of STI WNU Autonomous Campus (semantic <img> with high priority for instant LCP discovery & explicit dimensions) */}
+        <img
+          className="lp-hero-bg"
+          src="/sti-wnu-campus.webp"
+          alt="STI West Negros University Autonomous Campus"
+          width="632"
+          height="316"
+          fetchpriority="high"
+          decoding="async"
+        />
         {/* Smooth Gradient Overlay (Ref 2 style) */}
         <div className="lp-hero-overlay" />
         <div className="lp-hero-accent-glow" />
@@ -552,6 +547,15 @@ export default function LandingPage() {
       <section id="autonomous" className="lp-section" style={{ paddingTop: 0 }}>
         <div className="lp-campus-showcase">
           <div className="lp-showcase-image-col">
+            <img
+              className="lp-showcase-img"
+              src="/sti-wnu-campus.webp"
+              alt="STI West Negros University Campus Facilities"
+              width="632"
+              height="316"
+              loading="lazy"
+              decoding="async"
+            />
             <div className="lp-showcase-image-overlay">
               <span className="lp-showcase-image-badge">CHED Milestone</span>
               <div className="lp-showcase-image-caption">

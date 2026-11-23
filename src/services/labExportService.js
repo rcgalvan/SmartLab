@@ -1,21 +1,3 @@
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
-import {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-  Table,
-  TableRow,
-  TableCell,
-  WidthType,
-  AlignmentType,
-  BorderStyle,
-  Header,
-  Footer,
-  PageNumber,
-  ShadingType,
-} from "docx";
 import {
   LAB_POINTS,
   OFFICIAL_SIGNATORIES,
@@ -24,64 +6,8 @@ import {
   sortAndNormalizeChoices,
 } from "../constants/syllabusConfig.js";
 import { STI_LETTERHEAD, STI_LETTERHEAD_RATIO } from "./stiLetterhead.js";
-
-export function formatWeekLabelForFilename(weekLabel) {
-  if (!weekLabel) return "";
-  const clean = String(weekLabel).trim();
-  const rangeMatch = clean.match(/(?:weeks?|w)?\s*(\d+)\s*[-_]\s*(\d+)/i);
-  if (rangeMatch) {
-    const s = rangeMatch[1].padStart(2, "0");
-    const e = rangeMatch[2].padStart(2, "0");
-    return `Weeks${s}-${e}`;
-  }
-  const singleMatch = clean.match(/(?:weeks?|w)?\s*(\d+)/i);
-  if (singleMatch) {
-    const s = singleMatch[1].padStart(2, "0");
-    return `Weeks${s}`;
-  }
-  return clean.replace(/\s+/g, "");
-}
-
-/**
- * Generates standardized filename:
- * e.g. INTE1015_Weeks06-07_LabManual_INSTRUCTOR_VERSION_WITH_ANSWER_KEY.docx
- *      INTE1015_Weeks06-07_LabManual_STUDENT_VERSION_WITHOUT_ANSWER_KEY.docx
- */
-export function getExportFilename({
-  courseCode = "BSIT",
-  assessmentTask = "LabExercise",
-  section = "Complete",
-  isInstructorCopy = false,
-  extension = "docx",
-  weekLabel = "",
-}) {
-  const sanitize = (str, fallback = "") =>
-    String(str || fallback)
-      .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^a-zA-Z0-9_-]/g, "")
-      .replace(/_+/g, "_");
-
-  const code = sanitize(courseCode, "BSIT") || "BSIT";
-  const ext = extension.startsWith(".") ? extension.slice(1) : extension;
-  const copyLabel = isInstructorCopy
-    ? "INSTRUCTOR_VERSION_WITH_ANSWER_KEY"
-    : "STUDENT_VERSION_WITHOUT_ANSWER_KEY";
-
-  if (weekLabel) {
-    const formattedWeek = formatWeekLabelForFilename(weekLabel);
-    return `${code}_${formattedWeek}_LabManual_${copyLabel}.${ext}`;
-  }
-
-  const task = sanitize(assessmentTask, "LabExercise") || "LabExercise";
-  let sec = "Complete";
-  const sLower = String(section).toLowerCase();
-  if (sLower.includes("pre")) sec = "PreLab";
-  else if (sLower.includes("in")) sec = "InLab";
-  else if (sLower.includes("post")) sec = "PostLab";
-
-  return `${code}_${task}_${sec}_LabManual_${copyLabel}.${ext}`;
-}
+export { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
+import { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
 
 /**
  * Normalizes questions into prelab, inlab, and postlab arrays
@@ -129,7 +55,7 @@ function extractQuestions(topic, rawQuestions) {
 // PDF EXPORT SERVICE
 // ============================================================================
 
-export function exportLabToPdf({
+export async function exportLabToPdf({
   topic,
   subject,
   questions,
@@ -140,6 +66,10 @@ export function exportLabToPdf({
   autoDownload = true,
   autoPrint = false,
 }) {
+  const { jsPDF } = await import("jspdf");
+  const autoTableModule = await import("jspdf-autotable");
+  const autoTable = autoTableModule.default || autoTableModule;
+
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -683,6 +613,23 @@ export async function exportLabToDocx({
   includeVisionMission = false,
   signatories = null,
 }) {
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    Table,
+    TableRow,
+    TableCell,
+    WidthType,
+    AlignmentType,
+    BorderStyle,
+    Header,
+    Footer,
+    PageNumber,
+    ShadingType,
+  } = await import("docx");
+
   const headerMeta = topic?.header || topic?.syllabusLab?.header || {};
   const labMeta = topic?.labMeta || topic?.syllabusLab?.labMeta || {};
   const courseCode = headerMeta.courseCode || subject?.code || "BSIT";
@@ -1516,15 +1463,15 @@ export async function exportBothManualVersionsDocx(params) {
 /**
  * Exports the PDF Instructor Version (With Answer Key)
  */
-export function exportInstructorManualPdf(params) {
-  return exportLabToPdf({ ...params, isInstructorCopy: true });
+export async function exportInstructorManualPdf(params) {
+  return await exportLabToPdf({ ...params, isInstructorCopy: true });
 }
 
 /**
  * Exports the PDF Student Version (Without Answer Key)
  */
-export function exportStudentManualPdf(params) {
-  return exportLabToPdf({ ...params, isInstructorCopy: false });
+export async function exportStudentManualPdf(params) {
+  return await exportLabToPdf({ ...params, isInstructorCopy: false });
 }
 
 /**
@@ -1533,8 +1480,8 @@ export function exportStudentManualPdf(params) {
  * 2. Student Version (Without Answer Key)
  */
 export async function exportBothManualVersionsPdf(params) {
-  const instructorPdf = exportInstructorManualPdf(params);
+  const instructorPdf = await exportInstructorManualPdf(params);
   await new Promise((resolve) => setTimeout(resolve, 800));
-  const studentPdf = exportStudentManualPdf(params);
+  const studentPdf = await exportStudentManualPdf(params);
   return { instructorPdf, studentPdf };
 }

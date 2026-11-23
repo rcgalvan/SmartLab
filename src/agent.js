@@ -68,13 +68,23 @@ export function repairTruncatedJson(rawText) {
 
 /**
  * Robust safe response parser for SmartLab AI endpoints.
- * Prevents "Failed to execute 'json' on 'Response': Unexpected end of JSON input".
+ * Prevents "Failed to execute 'json' on 'Response': Unexpected end of JSON input"
+ * and gracefully traps HTML error pages.
  */
 export async function parseSafeJsonResponse(response, actionDescription = "AI Request") {
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
   const rawText = await response.text();
+
   console.log(
-    `[SmartLab API] ${actionDescription} status: ${response.status}, body length: ${rawText ? rawText.length : 0}`
+    `[SmartLab API] ${actionDescription} status: ${response.status}, content-type: ${contentType}, body length: ${rawText ? rawText.length : 0}`
   );
+
+  // If the server returned HTML instead of JSON (e.g. SPA index.html or 404/500 HTML page)
+  if (!contentType.includes("application/json")) {
+    const preview = (rawText || "").slice(0, 200).replace(/\s+/g, " ");
+    console.error(`[SmartLab API] Non-JSON response received for ${actionDescription}. Body preview (first 200 chars):`, preview);
+    throw new Error("Generation service unreachable. Check API route and deployment.");
+  }
 
   let data = null;
   if (rawText && rawText.trim()) {
@@ -151,20 +161,67 @@ export async function generateSyllabusLab(params) {
 }
 
 /**
+ * Helper to fetch with a timeout
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } catch (err) {
+    if (err.name === "AbortError" || controller.signal.aborted) {
+      throw new Error("Generation request timed out. The server is taking longer than expected. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Calls the secure backend to generate an official syllabus week-block laboratory manual
  * with topic-specific labFocus, scaled activities, multi-week parts, subtopic coverage,
  * and automated uniqueness verification.
+ * Includes 1 automatic retry on network failure and a 120s timeout.
  * @param {Object} params
  * @returns {Promise<Object>}
  */
 export async function generateWeekBlockManual(params) {
-  const response = await fetch("/api/generate-week-block-manual", {
+  const endpoint = "/api/generate-week-block-manual";
+  const fetchOptions = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params),
-  });
+  };
 
-  return parseSafeJsonResponse(response, "generateWeekBlockManual");
+  let lastError = null;
+  // Try up to 2 times (1 initial + 1 automatic retry on network failure)
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await fetchWithTimeout(endpoint, fetchOptions, 120000);
+      return await parseSafeJsonResponse(response, "generateWeekBlockManual");
+    } catch (err) {
+      lastError = err;
+      // Do not auto-retry if aborted by timeout or if server responded with explicit business error
+      const isNetworkFailure =
+        err.name === "TypeError" ||
+        err.message?.includes("Failed to fetch") ||
+        err.message?.includes("NetworkError");
+
+      if (attempt === 1 && isNetworkFailure) {
+        console.warn("[SmartLab API] Network failure on attempt 1, retrying automatically once...", err.message);
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError || new Error("Failed to generate laboratory manual.");
 }
 
 /**

@@ -30,8 +30,52 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
   const [submitting, setSubmitting] = useState(false);
   const [, forceUpdate] = useState(0);
 
-  const topic = DB.topics.find(t => String(t.id) === String(topicId));
-  const subject = topic ? DB.subjects.find(s => s.id === topic.subjectId) : null;
+  const sTopicId = String(topicId ?? "").trim();
+  const topic = (DB.topics || []).find(
+    (t) =>
+      String(t.id) === sTopicId ||
+      String(t.topicId) === sTopicId ||
+      (t.docId && String(t.docId) === sTopicId)
+  );
+
+  const subject = (() => {
+    if (!topic) return null;
+    const sSubId = String(topic.subjectId ?? "").trim();
+    let found = (DB.subjects || []).find((s) => String(s.id) === sSubId);
+    if (found) return found;
+
+    if (topic.subjectCode || topic.courseCode) {
+      const code = String(topic.subjectCode || topic.courseCode).trim().toUpperCase();
+      found = (DB.subjects || []).find(
+        (s) =>
+          String(s.code || "").trim().toUpperCase() === code ||
+          String(s.courseCode || "").trim().toUpperCase() === code
+      );
+      if (found) return found;
+    }
+
+    const title = String(topic.title || "").toUpperCase();
+    found = (DB.subjects || []).find((s) => {
+      const sCode = String(s.code || "").toUpperCase();
+      const sCourse = String(s.courseCode || "").toUpperCase();
+      return (sCourse && title.includes(sCourse)) || (sCode && title.includes(sCode));
+    });
+    if (found) return found;
+
+    found = CENTRAL_SUBJECTS.find(
+      (s) =>
+        String(s.id) === sSubId ||
+        s.code === sSubId ||
+        s.courseCode === sSubId
+    );
+    if (found) return found;
+
+    return CENTRAL_SUBJECTS.find((s) => {
+      const sCode = String(s.code || "").toUpperCase();
+      const sCourse = String(s.courseCode || "").toUpperCase();
+      return (sCourse && title.includes(sCourse)) || (sCode && title.includes(sCode));
+    }) || null;
+  })();
   const phaseOrder = { prelab: 1, inlab: 2, postlab: 3 };
   const allTopicQuestions = DB.questions.filter(q => String(q.topicId) === String(topicId));
   const currentQuestions = allTopicQuestions

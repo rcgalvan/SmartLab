@@ -20,8 +20,61 @@ import { ROUTES } from "../../routes/routeConfig";
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
-  const topic = DB.topics.find(t => t.id === topicId);
-  const subject = topic ? DB.subjects.find(s => s.id === topic.subjectId) : null;
+  const sTopicId = String(topicId ?? "").trim();
+  const topic = (DB.topics || []).find(
+    (t) =>
+      String(t.id) === sTopicId ||
+      String(t.topicId) === sTopicId ||
+      (t.docId && String(t.docId) === sTopicId)
+  );
+
+  const subject = useMemo(() => {
+    if (!topic) return null;
+    const sSubId = String(topic.subjectId ?? "").trim();
+
+    // 1. Direct match by ID in DB.subjects
+    let found = (DB.subjects || []).find((s) => String(s.id) === sSubId);
+    if (found) return found;
+
+    // 2. Match by code or courseCode
+    if (topic.subjectCode || topic.courseCode) {
+      const code = String(topic.subjectCode || topic.courseCode).trim().toUpperCase();
+      found = (DB.subjects || []).find(
+        (s) =>
+          String(s.code || "").trim().toUpperCase() === code ||
+          String(s.courseCode || "").trim().toUpperCase() === code
+      );
+      if (found) return found;
+    }
+
+    // 3. Match from topic.title (e.g. "INTE1019 IT ELECTIVE 2")
+    const title = String(topic.title || "").toUpperCase();
+    found = (DB.subjects || []).find((s) => {
+      const sCode = String(s.code || "").toUpperCase();
+      const sCourse = String(s.courseCode || "").toUpperCase();
+      return (sCourse && title.includes(sCourse)) || (sCode && title.includes(sCode));
+    });
+    if (found) return found;
+
+    // 4. Fallback to CENTRAL_SUBJECTS by id or code
+    found = CENTRAL_SUBJECTS.find(
+      (s) =>
+        String(s.id) === sSubId ||
+        s.code === sSubId ||
+        s.courseCode === sSubId
+    );
+    if (found) return found;
+
+    // 5. Fallback match in CENTRAL_SUBJECTS by title
+    found = CENTRAL_SUBJECTS.find((s) => {
+      const sCode = String(s.code || "").toUpperCase();
+      const sCourse = String(s.courseCode || "").toUpperCase();
+      return (sCourse && title.includes(sCourse)) || (sCode && title.includes(sCode));
+    });
+    if (found) return found;
+
+    return null;
+  }, [topic]);
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState("");
   const [deleteQConfirm, setDeleteQConfirm] = useState(null);

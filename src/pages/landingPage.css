@@ -442,10 +442,10 @@ html {
   left: 0;
   right: 0;
   bottom: 0;
-  background-image: url('/sti-wnu-campus.webp');
-  background-size: cover;
-  background-position: center right;
-  background-repeat: no-repeat;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center right;
   z-index: 1;
 }
 
@@ -982,9 +982,18 @@ html {
 .lp-showcase-image-col {
   position: relative;
   min-height: 420px;
-  background-image: url('/sti-wnu-campus.webp');
-  background-size: cover;
-  background-position: center;
+  overflow: hidden;
+}
+
+.lp-showcase-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
 }
 
 .lp-showcase-image-overlay {

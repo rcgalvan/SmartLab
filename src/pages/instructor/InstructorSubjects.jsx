@@ -21,6 +21,107 @@ import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
+/* ── Colour palette icons for courses matching Lab Manuals ── */
+const COVER_PALETTES = [
+  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "💻" },
+  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "🔒" },
+  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "🌐" },
+  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "🛡️" },
+  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "⚙️" },
+  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "📡" },
+  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
+];
+
+function getSubjectCover(sub, idx = 0) {
+  const code = ((sub?.code || sub?.courseCode || "") + " " + (sub?.name || sub?.title || "")).toUpperCase();
+  if (code.includes("INTE1015") || code.includes("ELECTIVE 1")) return COVER_PALETTES[0];
+  if (code.includes("INTE1019") || code.includes("ELECTIVE 2") || code.includes("ENTERPRISE")) return COVER_PALETTES[1];
+  if (code.includes("INTE1051") || code.includes("ELECTIVE 3") || code.includes("ROBOT ASSEMBLY")) return COVER_PALETTES[2];
+  if (code.includes("ENGR1037") || code.includes("ELECTIVE 4") || code.includes("AUTOMATION")) return COVER_PALETTES[3];
+  if (code.includes("IT1919") || code.includes("DYNAMICS")) return COVER_PALETTES[4];
+  if (code.includes("INTE1027") || code.includes("PROGRAMMING LANGUAGES")) return COVER_PALETTES[5];
+  if (code.includes("INTE1049") || code.includes("ROBOTICS FOUNDATIONS")) return COVER_PALETTES[6];
+  return COVER_PALETTES[idx % COVER_PALETTES.length];
+}
+
+/* ── CSS injected once to match Lab Manuals course cards ── */
+const SUBJECTS_CARD_STYLE = `
+.sl-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+@media (max-width: 1100px) { .sl-cards-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 768px)  { .sl-cards-grid { grid-template-columns: 1fr; } }
+
+.sl-course-card {
+  font-family: var(--sl-font, 'Poppins', sans-serif);
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+}
+.sl-course-card:hover { transform: translateY(-4px); box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+.sl-course-card.selected { border-color: #2563EB; }
+
+.sl-course-cover {
+  position: relative;
+  height: 0;
+  padding-bottom: 56%;
+  overflow: hidden;
+}
+.sl-course-cover img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.sl-course-cover-placeholder {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3rem;
+}
+.sl-cover-code {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(255,255,255,.92); color: #0f172a;
+  font-size: .72rem; font-weight: 700; padding: 3px 10px;
+  border-radius: 99px; backdrop-filter: blur(4px);
+  letter-spacing: .03em;
+}
+.sl-course-body {
+  padding: 14px 16px 10px; flex: 1; display: flex; flex-direction: column;
+}
+.sl-course-title {
+  font-weight: 700; font-size: .95rem; line-height: 1.35;
+  color: #0f172a; margin: 0 0 10px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sl-progress-btn {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 8px 12px;
+  border-radius: 99px; border: none; cursor: pointer;
+  font-size: .8rem; font-weight: 600;
+  background: #F1F5F9; color: #0f172a;
+  transition: background .15s;
+}
+.sl-progress-btn:hover { background: #E2E8F0; }
+.sl-progress-label { flex: 1; text-align: left; }
+.sl-play-icon { font-size: .85rem; color: #2563EB; }
+
+.sl-card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px 12px; font-size: .76rem; color: #64748B;
+  border-top: 1px solid #E2E8F0;
+}
+.sl-avatar-sm {
+  width: 24px; height: 24px; border-radius: 50%; background: #2563EB;
+  color: #fff; font-size: .65rem; display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+}
+`;
+
 export default function InstructorSubjects({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
   const [selectedSyId, setSelectedSyId] = useState(
@@ -32,6 +133,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
   const [enrollModalSubject, setEnrollModalSubject] = useState(null);
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [selectedSubjectId, setSelectedSubjectId] = useState(null);
   const [, forceUpdate] = useState(0);
 
   // Syllabus Ingestion & Audit state
@@ -240,177 +342,192 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
             </div>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {mySubjects.map((sub) => {
-              const enrolled = DB.enrollments.filter((e) => String(e.subjectId) === String(sub.id));
-              const topicCount = DB.topics.filter((t) => String(t.subjectId) === String(sub.id)).length;
+          <>
+            {/* ── EXPANDED SUBJECT DETAIL PANEL (When Card is Clicked) ── */}
+            {(() => {
+              const activeDetailSub = mySubjects.find((s) => String(s.id) === String(selectedSubjectId));
+              if (!activeDetailSub) return null;
+              const enrolled = DB.enrollments.filter((e) => String(e.subjectId) === String(activeDetailSub.id));
+              const topicCount = DB.topics.filter((t) => String(t.subjectId) === String(activeDetailSub.id)).length;
+
               return (
-                <div key={sub.id} className="card">
-                  <div className="card-b">
-                    <div className="fb gap16" style={{ flexWrap: "wrap" }}>
-                      <div>
-                        <div className="fac gap8 mb8">
-                          <span className="badge b-blue" style={{ fontSize: "0.85rem", fontWeight: 800 }}>
-                            {sub.code}
-                          </span>
-                          {sub.name && sub.name !== sub.code && (
-                            <h3 style={{ margin: 0, fontSize: "1.2rem", color: "#0f172a" }}>
-                              {sub.name}
-                            </h3>
-                          )}
-                          <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>
-                            {currentSY.schoolYearName}
-                          </span>
-                        </div>
-                        {sub.description && <p className="ts tl mb12">{sub.description}</p>}
-                        <div className="fac gap16 txs tm mb10">
-                          <span>🎓 <strong>{enrolled.length}</strong> student(s)</span>
-                          <span>🔬 <strong>{topicCount}</strong> lab topic(s)</span>
-                          <span>📄 <strong>{sub.credit || "3 Units"}</strong></span>
-                        </div>
-
-                        {sub.learningOutcomes && sub.learningOutcomes.length > 0 && (
-                          <div
-                            style={{
-                              padding: "8px 12px",
-                              background: "rgba(30, 58, 138, 0.03)",
-                              borderRadius: 6,
-                              border: "1px solid rgba(30, 58, 138, 0.08)",
-                            }}
-                          >
-                            <div className="fac gap8 mb4">
-                              <span className="badge b-purple" style={{ fontSize: ".7rem" }}>
-                                🎯 {sub.learningOutcomes.length} Course Outcomes (COs)
-                              </span>
-                              <span className="badge b-blue" style={{ fontSize: ".7rem" }}>
-                                🔬 {sub.learningObjectives.length} Learning Objectives (LOs)
-                              </span>
-                            </div>
-                            <div style={{ fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.4 }}>
-                              {sub.learningOutcomes.slice(0, 2).map((co, i) => (
-                                <div key={i} style={{ textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
-                                  • {co}
-                                </div>
-                              ))}
-                            </div>
+                <div className="card mb24" style={{ border: "2px solid #2563EB", background: "#fff", borderRadius: 16, overflow: "hidden" }}>
+                  <div style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)", color: "#fff", padding: "16px 20px" }}>
+                    <div className="fb fac" style={{ flexWrap: "wrap", gap: 12 }}>
+                      <div className="fac gap10">
+                        <span style={{ fontSize: "1.8rem" }}>{getSubjectCover(activeDetailSub).icon}</span>
+                        <div>
+                          <div className="fac gap8">
+                            <span className="badge" style={{ background: "rgba(255,255,255,.2)", color: "#fff", fontWeight: 800 }}>
+                              {activeDetailSub.code}
+                            </span>
+                            <span className="badge" style={{ background: "rgba(255,255,255,.15)", color: "#fff" }}>
+                              🗓️ {currentSY.schoolYearName}
+                            </span>
+                            <span className="badge" style={{ background: "#10B981", color: "#fff" }}>
+                              📄 {activeDetailSub.credit || activeDetailSub.units || "2 units lec, 1 unit lab"}
+                            </span>
                           </div>
-                        )}
-
-                        {/* Syllabus Status Section */}
-                        <div
-                          style={{
-                            marginTop: 12,
-                            padding: "10px 14px",
-                            background: sub.confirmedSyllabus ? "rgba(16, 185, 129, 0.05)" : "rgba(245, 158, 11, 0.07)",
-                            borderRadius: 8,
-                            border: sub.confirmedSyllabus ? "1px solid rgba(16, 185, 129, 0.2)" : "1px solid rgba(245, 158, 11, 0.25)",
-                          }}
-                        >
-                          <div className="fb gap12" style={{ alignItems: "center", flexWrap: "wrap" }}>
-                            <div>
-                              <div className="fac gap8">
-                                {sub.confirmedSyllabus ? (
-                                  <span className="badge b-green" style={{ fontWeight: 700 }}>
-                                    ✅ Confirmed Syllabus v{sub.confirmedSyllabus.version || 1}
-                                  </span>
-                                ) : (
-                                  <span className="badge b-amber" style={{ fontWeight: 700, color: "#B45309", background: "#FEF3C7" }}>
-                                    ⚠️ Needs syllabus review / import
-                                  </span>
-                                )}
-                                {sub.confirmedSyllabus?.weekBlocks && (
-                                  <span className="txs tm">
-                                    {sub.confirmedSyllabus.weekBlocks.length} Week Blocks • {sub.confirmedSyllabus.courseOutcomes?.length || 0} Course Outcomes
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="fac gap8">
-                              {sub.confirmedSyllabus ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn btn-outline btn-sm"
-                                    onClick={() => handleReviewExisting(sub)}
-                                  >
-                                    🔍 Review Syllabus
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-ghost btn-sm"
-                                    onClick={() => handleUploadClick(sub)}
-                                    disabled={uploading && targetUploadSubject?.id === sub.id}
-                                  >
-                                    {uploading && targetUploadSubject?.id === sub.id ? "⏳ Parsing..." : "🔄 Re-upload"}
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="btn btn-primary btn-sm"
-                                  onClick={() => handleUploadClick(sub)}
-                                  disabled={uploading && targetUploadSubject?.id === sub.id}
-                                >
-                                  {uploading && targetUploadSubject?.id === sub.id ? "⏳ Parsing..." : "📄 Upload Syllabus (PDF/DOCX)"}
-                                </button>
-                              )}
-                            </div>
-                          </div>
+                          <h2 style={{ margin: "4px 0 0", color: "#fff", fontSize: "1.3rem" }}>
+                            {activeDetailSub.name || activeDetailSub.code}
+                          </h2>
                         </div>
                       </div>
 
-                      {/* Fast navigation buttons */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
+                      <div className="fac gap8">
                         <button
-                          className="btn btn-primary btn-sm"
-                          onClick={() => setPage ? setPage("topics") : router?.navigate(ROUTES.INSTRUCTOR.TOPICS)}
+                          className="btn btn-sm"
+                          style={{ background: "#fff", color: "#1E3A8A", fontWeight: 700 }}
+                          onClick={() => (setPage ? setPage("topics") : router?.navigate(ROUTES.INSTRUCTOR.TOPICS))}
                         >
-                          Manage Lab Topics →
+                          🔬 Manage Lab Topics →
                         </button>
                         <button
-                          className="btn btn-outline btn-sm"
-                          onClick={() => setPage ? setPage("manuals") : router?.navigate(ROUTES.INSTRUCTOR.MANUALS)}
+                          className="btn btn-sm"
+                          style={{ background: "rgba(255,255,255,.2)", color: "#fff", border: "1px solid rgba(255,255,255,.4)" }}
+                          onClick={() => (setPage ? setPage("manuals") : router?.navigate(ROUTES.INSTRUCTOR.MANUALS))}
                         >
-                          Lab Manuals
+                          📚 Open in Lab Manuals
+                        </button>
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          style={{ color: "#fff", fontSize: "1rem" }}
+                          onClick={() => setSelectedSubjectId(null)}
+                          title="Close Details"
+                        >
+                          ✕ Close
                         </button>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="sep" style={{ margin: "14px 0" }} />
+                  <div className="card-b" style={{ padding: "20px" }}>
+                    {activeDetailSub.description && (
+                      <p className="ts tl mb16" style={{ color: "#475569" }}>{activeDetailSub.description}</p>
+                    )}
 
-                    {/* Access code bar */}
-                    <div className="fb gap16" style={{ flexWrap: "wrap", alignItems: "center" }}>
+                    {/* Syllabus Status Block */}
+                    <div
+                      style={{
+                        padding: "12px 16px",
+                        background: activeDetailSub.confirmedSyllabus ? "rgba(16, 185, 129, 0.05)" : "rgba(245, 158, 11, 0.07)",
+                        borderRadius: 10,
+                        border: activeDetailSub.confirmedSyllabus ? "1px solid rgba(16, 185, 129, 0.2)" : "1px solid rgba(245, 158, 11, 0.25)",
+                        marginBottom: 18,
+                      }}
+                    >
+                      <div className="fb gap12" style={{ alignItems: "center", flexWrap: "wrap" }}>
+                        <div>
+                          <div className="fac gap8 mb4">
+                            {activeDetailSub.confirmedSyllabus ? (
+                              <span className="badge b-green" style={{ fontWeight: 700 }}>
+                                ✅ Confirmed Syllabus v{activeDetailSub.confirmedSyllabus.version || 1}
+                              </span>
+                            ) : (
+                              <span className="badge b-amber" style={{ fontWeight: 700, color: "#B45309", background: "#FEF3C7" }}>
+                                ⚠️ Needs syllabus review / import
+                              </span>
+                            )}
+                            {activeDetailSub.confirmedSyllabus?.weekBlocks && (
+                              <span className="txs tm">
+                                {activeDetailSub.confirmedSyllabus.weekBlocks.length} Week Blocks • {activeDetailSub.confirmedSyllabus.courseOutcomes?.length || 0} Course Outcomes
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="fac gap8">
+                          {activeDetailSub.confirmedSyllabus ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => handleReviewExisting(activeDetailSub)}
+                              >
+                                🔍 Review Syllabus
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => handleUploadClick(activeDetailSub)}
+                                disabled={uploading && targetUploadSubject?.id === activeDetailSub.id}
+                              >
+                                {uploading && targetUploadSubject?.id === activeDetailSub.id ? "⏳ Parsing..." : "🔄 Re-upload"}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => handleUploadClick(activeDetailSub)}
+                              disabled={uploading && targetUploadSubject?.id === activeDetailSub.id}
+                            >
+                              {uploading && targetUploadSubject?.id === activeDetailSub.id ? "⏳ Parsing..." : "📄 Upload Syllabus (PDF/DOCX)"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Course Outcomes & Learning Objectives Summary */}
+                    {activeDetailSub.learningOutcomes && activeDetailSub.learningOutcomes.length > 0 && (
+                      <div
+                        style={{
+                          padding: "12px 16px",
+                          background: "rgba(30, 58, 138, 0.03)",
+                          borderRadius: 10,
+                          border: "1px solid rgba(30, 58, 138, 0.08)",
+                          marginBottom: 18,
+                        }}
+                      >
+                        <div className="fac gap8 mb6">
+                          <span className="badge b-purple" style={{ fontSize: ".72rem" }}>
+                            🎯 {activeDetailSub.learningOutcomes.length} Course Outcomes (COs)
+                          </span>
+                          <span className="badge b-blue" style={{ fontSize: ".72rem" }}>
+                            🔬 {activeDetailSub.learningObjectives.length} Learning Objectives (LOs)
+                          </span>
+                        </div>
+                        <div style={{ fontSize: ".78rem", color: "var(--t2)", lineHeight: 1.5 }}>
+                          {activeDetailSub.learningOutcomes.map((co, i) => (
+                            <div key={i} style={{ marginBottom: 2 }}>• {co}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Access Code Section */}
+                    <div className="fb gap16 mb18" style={{ flexWrap: "wrap", alignItems: "center", background: "#F8FAFC", padding: "12px 16px", borderRadius: 10, border: "1px solid #E2E8F0" }}>
                       <div>
-                        <div className="txs fw7 tm mb6" style={{ textTransform: "uppercase", letterSpacing: ".05em" }}>
+                        <div className="txs fw7 tm mb4" style={{ textTransform: "uppercase", letterSpacing: ".05em" }}>
                           Student Enrollment Access Code
                         </div>
                         <div className="fac gap8">
-                          <span className="code-pill">{sub.accessCode}</span>
-                          <button className="copy-ic" onClick={() => copyCode(sub)}>
-                            {copiedId === sub.id ? "✓ Copied" : "Copy Code"}
+                          <span className="code-pill">{activeDetailSub.accessCode}</span>
+                          <button className="copy-ic" onClick={() => copyCode(activeDetailSub)}>
+                            {copiedId === activeDetailSub.id ? "✓ Copied" : "Copy Code"}
                           </button>
                         </div>
-                        <div className="fhint">
-                          Students enter this access code in their portal to self-enroll into this subject for {currentSY.schoolYearName}.
+                        <div className="fhint mt4">
+                          Students enter this access code in their portal to self-enroll into {activeDetailSub.code} for {currentSY.schoolYearName}.
                         </div>
                       </div>
-                      <button className="btn btn-outline btn-sm" onClick={() => setRegenConfirm(sub)}>
+                      <button className="btn btn-outline btn-sm" onClick={() => setRegenConfirm(activeDetailSub)}>
                         🔄 Regenerate Code
                       </button>
                     </div>
 
-                    {/* Enrolled Students section */}
-                    <div style={{ marginTop: 14 }}>
-                      <div className="fb" style={{ alignItems: "center", marginBottom: 8 }}>
-                        <div className="txs" style={{ fontWeight: 700, color: "var(--t3)", textTransform: "uppercase", letterSpacing: ".05em" }}>
+                    {/* Enrolled Students Section */}
+                    <div>
+                      <div className="fb fac mb8">
+                        <div className="txs fw7" style={{ color: "var(--t3)", textTransform: "uppercase", letterSpacing: ".05em" }}>
                           Enrolled Students ({enrolled.length})
                         </div>
                         <button
                           type="button"
                           className="btn btn-outline btn-sm"
-                          style={{ fontSize: "0.76rem", padding: "3px 10px" }}
+                          style={{ fontSize: "0.76rem", padding: "4px 12px" }}
                           onClick={() => {
-                            setEnrollModalSubject(sub);
+                            setEnrollModalSubject(activeDetailSub);
                             setStudentSearch("");
                             setSelectedStudentId("");
                           }}
@@ -420,7 +537,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                       </div>
 
                       {enrolled.length === 0 ? (
-                        <div className="txs tm" style={{ fontStyle: "italic", padding: "4px 0" }}>
+                        <div className="txs tm italic" style={{ padding: "8px 0" }}>
                           No students enrolled yet. Students can join using the access code above, or you can add them directly.
                         </div>
                       ) : (
@@ -457,7 +574,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                                     lineHeight: 1,
                                     fontWeight: 700,
                                   }}
-                                  onClick={() => handleRemoveStudent(sub, en.studentId)}
+                                  onClick={() => handleRemoveStudent(activeDetailSub, en.studentId)}
                                 >
                                   ×
                                 </button>
@@ -470,8 +587,95 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                   </div>
                 </div>
               );
-            })}
-          </div>
+            })()}
+
+            {/* ── COURSE CARDS GRID (Matching Lab Manuals 4-col responsive layout) ── */}
+            <div className="sl-cards-grid">
+              {mySubjects.map((sub, idx) => {
+                const palette = getSubjectCover(sub, idx);
+                const enrolled = DB.enrollments.filter((e) => String(e.subjectId) === String(sub.id));
+                const topicCount = DB.topics.filter((t) => String(t.subjectId) === String(sub.id)).length;
+                const isSelected = String(selectedSubjectId) === String(sub.id);
+
+                return (
+                  <div
+                    key={sub.id}
+                    className={`sl-course-card ${isSelected ? "selected" : ""}`}
+                    onClick={() => setSelectedSubjectId(isSelected ? null : sub.id)}
+                    title={`Click to view details and syllabus for ${sub.code}`}
+                  >
+                    {/* Cover Banner */}
+                    <div className="sl-course-cover" style={{ background: sub.coverUrl ? undefined : palette.bg }}>
+                      {sub.coverUrl ? (
+                        <img src={sub.coverUrl} alt={`Cover for ${sub.code}`} width="300" height="140" loading="lazy" />
+                      ) : (
+                        <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                      )}
+                      <span className="sl-cover-code">{sub.code}</span>
+                    </div>
+
+                    {/* Body */}
+                    <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                        <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                          🗓️ {currentSY.schoolYearName}
+                        </span>
+                        <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                          📌 {sub.semester || "1st Semester"}
+                        </span>
+                        <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
+                          📄 {sub.credit || sub.units || "2 units lec, 1 unit lab"}
+                        </span>
+                      </div>
+
+                      <h3 className="sl-course-title" style={{ fontSize: "1.02rem", fontWeight: 700, margin: "0 0 6px 0", color: "#0f172a" }}>
+                        {sub.name && sub.name !== sub.code ? `${sub.code} — ${sub.name}` : sub.code}
+                      </h3>
+
+                      {sub.description && (
+                        <p style={{
+                          fontSize: "0.78rem",
+                          color: "#64748B",
+                          margin: "0 0 12px 0",
+                          lineHeight: 1.45,
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}>
+                          {sub.description}
+                        </p>
+                      )}
+
+                      {/* Status Pill Button */}
+                      <div className="sl-progress-btn" style={{ marginTop: "auto" }}>
+                        <span style={{ fontSize: "0.95rem" }}>
+                          {sub.confirmedSyllabus ? "✅" : "📄"}
+                        </span>
+                        <span className="sl-progress-label" style={{ fontSize: "0.78rem" }}>
+                          {sub.confirmedSyllabus ? "Syllabus Confirmed" : "Review Syllabus"}
+                        </span>
+                        <span className="sl-play-icon">{isSelected ? "▲" : "▼"}</span>
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="sl-card-footer">
+                      <div className="fac gap6">
+                        <div className="sl-avatar-sm">
+                          {(sub.instructorName || user?.name || "I").charAt(0).toUpperCase()}
+                        </div>
+                        <span style={{ fontWeight: 600 }}>{sub.instructorName || user?.name || "Instructor"}</span>
+                      </div>
+                      <span style={{ fontSize: "0.72rem" }}>
+                        🎓 {enrolled.length} students • 🔬 {topicCount} topics
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
 
         <ConfirmModal

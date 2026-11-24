@@ -14,6 +14,7 @@ import AdminStudents from "./AdminStudents";
 import ClassListHistory from "../instructor/ClassListHistory";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
+import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -26,6 +27,8 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
   const [, forceUpdate] = useState(0);
   const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
   const [showSyModal, setShowSyModal] = useState(false);
+  const [showAddSubject, setShowAddSubject] = useState(false);
+  const [msg, setMsg] = useState("");
 
   const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
@@ -124,7 +127,14 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <button
+              onClick={() => setShowAddSubject(true)}
+              className="btn btn-primary"
+              style={{ background: "#f59e0b", borderColor: "#f59e0b", color: "#002244", fontWeight: 800, padding: "10px 18px", borderRadius: 999 }}
+            >
+              ➕ Add Subject →
+            </button>
             <button
               onClick={() => handleNav("instructors")}
               className="btn btn-primary"
@@ -148,6 +158,8 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             </button>
           </div>
         </div>
+
+        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
 
         {/* Stat Cards */}
         <div className="stat-grid">
@@ -175,13 +187,22 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
 
         {/* Subjects & Assignment Overview */}
         <div className="card">
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <h3 style={{ margin: 0 }}>
               Subject Assignments ({currentSY?.schoolYearName})
             </h3>
-            <button className="btn btn-primary btn-sm" onClick={() => handleNav("subjects")}>
-              All Subject Assignments →
-            </button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => setShowAddSubject(true)}
+                style={{ background: "#059669", borderColor: "#059669", fontWeight: 700 }}
+              >
+                ➕ Add Subject
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => handleNav("subjects")}>
+                All Subject Assignments →
+              </button>
+            </div>
           </div>
           <div className="card-b" style={{ padding: 0 }}>
             <div className="tbl-wrap">
@@ -243,6 +264,23 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
           user={user}
           onClose={() => setShowSyModal(false)}
           onUpdated={() => forceUpdate((n) => n + 1)}
+        />
+
+        {/* Add Subject & Assign Faculty Modal */}
+        <AddSubjectModal
+          open={showAddSubject}
+          user={user}
+          defaultSchoolYearId={selectedSyId}
+          onClose={() => setShowAddSubject(false)}
+          onAdded={({ subject, assignment }) => {
+            setMsg(
+              assignment
+                ? `Subject "${subject.name}" (${subject.code}) created and assigned successfully!`
+                : `Subject "${subject.name}" (${subject.code}) created successfully!`
+            );
+            forceUpdate((n) => n + 1);
+            setTimeout(() => setMsg(""), 6000);
+          }}
         />
       </main>
     </div>

@@ -2531,3 +2531,77 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
   });
 }
 
+export function addSubject({
+  code,
+  name,
+  courseCode = "",
+  description = "",
+  credit = "2 units lec, 1 unit lab",
+  prerequisite = "None",
+  yearSemester = "3rd Year, 1st Semester",
+  accessCode = "",
+  facultyId = null,
+  schoolYearId = null,
+  adminId = "",
+}) {
+  if (!code || !name) {
+    throw new Error("Subject code and subject name are required.");
+  }
+
+  // Ensure DB.subjects is initialized from CENTRAL_SUBJECTS if empty
+  if (!DB.subjects || DB.subjects.length === 0) {
+    DB.subjects = [...CENTRAL_SUBJECTS];
+  }
+
+  // Generate unique numeric ID or string ID
+  const existingIds = (DB.subjects || []).map((s) => Number(s.id)).filter((n) => !isNaN(n) && n > 0);
+  const nextId = existingIds.length > 0 ? Math.max(...existingIds) + 1 : 1001;
+
+  const cleanCode = code.trim();
+  const cleanName = name.trim();
+  const cCode = courseCode ? courseCode.trim() : cleanCode;
+  const accCode = accessCode.trim() || `${cleanCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4)}-${nextId}`;
+
+  const newSubject = {
+    id: nextId,
+    code: cleanCode,
+    courseCode: cCode,
+    name: cleanName,
+    description: description.trim(),
+    credit: credit || "2 units lec, 1 unit lab",
+    units: credit || "2 units lec, 1 unit lab",
+    prerequisite: prerequisite.trim() || "None",
+    yearSemester: yearSemester || "3rd Year, 1st Semester",
+    accessCode: accCode,
+    instructorId: facultyId ? String(facultyId) : null,
+    status: "active",
+    learningOutcomes: [
+      `CO1. Demonstrate theoretical and conceptual understanding of ${cleanName};`,
+      `CO2. Execute laboratory experimentation and hands-on procedures for ${cleanName}; and`,
+      `CO3. Evaluate performance findings, telemetry, and system metrics for ${cleanName}.`
+    ],
+    learningObjectives: [
+      `Explain foundational principles and architectural concepts of ${cleanName} (CO1)`,
+      `Apply step-by-step laboratory procedures with compliant expected outputs (CO2)`,
+      `Synthesize analytical findings and troubleshoot edge cases (CO3)`
+    ],
+    createdAt: nowISO(),
+  };
+
+  DB.subjects = [...DB.subjects, newSubject];
+
+  let assignmentRecord = null;
+  if (facultyId && schoolYearId) {
+    assignmentRecord = assignSubject({
+      subjectId: newSubject.id,
+      facultyId,
+      schoolYearId,
+      adminId,
+    });
+  }
+
+  flush();
+  return { subject: newSubject, assignment: assignmentRecord };
+}
+
+

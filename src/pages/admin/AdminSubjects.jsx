@@ -14,6 +14,7 @@ import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
 import AssignFacultyModal from "../../components/admin/AssignFacultyModal";
+import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -24,6 +25,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const [, forceUpdate] = useState(0);
   const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
   const [showSyModal, setShowSyModal] = useState(false);
+  const [showAddSubject, setShowAddSubject] = useState(false);
   const [assignSub, setAssignSub] = useState(null);
   const [editSub, setEditSub] = useState(null);
   const [editForm, setEditForm] = useState({ code: "", name: "", description: "" });
@@ -130,16 +132,25 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
 
         <div className="card">
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#003366" }}>
                 Subjects for School Year: <strong>{currentSY?.schoolYearName || "All Years"}</strong>
                 {currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
               </h3>
             </div>
-            <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
-              Total: {subjectsList.length} subject(s)
-            </span>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => setShowAddSubject(true)}
+                style={{ background: "#059669", borderColor: "#059669", fontWeight: 700, padding: "7px 14px" }}
+              >
+                ➕ Add Subject
+              </button>
+              <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
+                Total: {subjectsList.length} subject(s)
+              </span>
+            </div>
           </div>
 
           <div className="card-b" style={{ padding: 0 }}>
@@ -254,6 +265,23 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           onAssigned={() => {
             setMsg("Faculty assignment updated successfully.");
             forceUpdate(n => n + 1);
+          }}
+        />
+
+        {/* Add Subject & Assign Faculty Modal */}
+        <AddSubjectModal
+          open={showAddSubject}
+          user={user}
+          defaultSchoolYearId={selectedSyId}
+          onClose={() => setShowAddSubject(false)}
+          onAdded={({ subject, assignment }) => {
+            setMsg(
+              assignment
+                ? `Subject "${subject.name}" (${subject.code}) created and assigned successfully!`
+                : `Subject "${subject.name}" (${subject.code}) created successfully!`
+            );
+            forceUpdate((n) => n + 1);
+            setTimeout(() => setMsg(""), 6000);
           }}
         />
 

@@ -9,15 +9,15 @@
 .cms-editor-root {
   --bg: #f9fbfc;
   --card: #fff;
-  --navy: #1a5276;
-  --navy2: #154360;
+  --navy: #10213F;
+  --navy2: #1C335C;
   --line: #e2e8f0;
   --tx: #0f2a3d;
   --mut: #64748b;
   --g: #15803d;
   --v: #4338ca;
   --a: #b45309;
-  --blue: #2563eb;
+  --blue: #2D5F9F;
   position: fixed;
   inset: 0;
   z-index: 9999;

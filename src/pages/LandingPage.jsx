@@ -625,17 +625,17 @@ export default function LandingPage() {
 
         <div className="lp-manuals-grid">
           {/* Instructor Box */}
-          <div style={{ background: "#fff", borderRadius: 18, border: "2px solid #003366", padding: 30, boxShadow: "0 8px 24px rgba(0,51,102,0.06)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div style={{ background: "#fff", borderRadius: 18, border: "2px solid #10213F", padding: 30, boxShadow: "0 8px 24px rgba(16,33,63,0.06)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                <span style={{ background: "#003366", color: "#fff", fontSize: "0.75rem", fontWeight: 800, padding: "4px 12px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <span style={{ background: "#10213F", color: "#fff", fontSize: "0.75rem", fontWeight: 800, padding: "4px 12px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                   Instructor Version
                 </span>
                 <span style={{ color: "#d97706", fontWeight: 700, fontSize: "0.82rem" }}>
                   ★ TEACHING &amp; EVALUATION REFERENCE
                 </span>
               </div>
-              <h3 style={{ fontSize: "1.25rem", color: "#002b49", marginBottom: 12, fontWeight: 700 }}>
+              <h3 style={{ fontSize: "1.25rem", color: "#10213F", marginBottom: 12, fontWeight: 700 }}>
                 Instructor Laboratory Manual
               </h3>
               <p style={{ fontSize: "0.9rem", color: "#475569", lineHeight: 1.6, marginBottom: 18 }}>
@@ -643,7 +643,7 @@ export default function LandingPage() {
               </p>
 
               <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 16, marginBottom: 20 }}>
-                <div style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#003366", marginBottom: 10 }}>
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#10213F", marginBottom: 10 }}>
                   Included In This Manual:
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -655,7 +655,7 @@ export default function LandingPage() {
                     "Expected Outputs",
                   ].map((feat, i) => (
                     <li key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.85rem", color: "#334155" }}>
-                      <span style={{ color: "#003366", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
+                      <span style={{ color: "#10213F", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -674,17 +674,17 @@ export default function LandingPage() {
           </div>
 
           {/* Student Box */}
-          <div style={{ background: "#fff", borderRadius: 18, border: "2px solid #0066cc", padding: 30, boxShadow: "0 8px 24px rgba(0,102,204,0.06)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div style={{ background: "#fff", borderRadius: 18, border: "2px solid #2D5F9F", padding: 30, boxShadow: "0 8px 24px rgba(45,95,159,0.06)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                <span style={{ background: "#0066cc", color: "#fff", fontSize: "0.75rem", fontWeight: 800, padding: "4px 12px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <span style={{ background: "#2D5F9F", color: "#fff", fontSize: "0.75rem", fontWeight: 800, padding: "4px 12px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                   Student Version
                 </span>
                 <span style={{ color: "#16a34a", fontWeight: 700, fontSize: "0.82rem" }}>
                   ✓ GUIDED LEARNING RESOURCE
                 </span>
               </div>
-              <h3 style={{ fontSize: "1.25rem", color: "#002b49", marginBottom: 12, fontWeight: 700 }}>
+              <h3 style={{ fontSize: "1.25rem", color: "#10213F", marginBottom: 12, fontWeight: 700 }}>
                 Student Laboratory Manual
               </h3>
               <p style={{ fontSize: "0.9rem", color: "#475569", lineHeight: 1.6, marginBottom: 18 }}>
@@ -692,7 +692,7 @@ export default function LandingPage() {
               </p>
 
               <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 16, marginBottom: 20 }}>
-                <div style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#0066cc", marginBottom: 10 }}>
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#2D5F9F", marginBottom: 10 }}>
                   Included In This Manual:
                 </div>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -704,7 +704,7 @@ export default function LandingPage() {
                     "Assessment Guidelines",
                   ].map((feat, i) => (
                     <li key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.85rem", color: "#334155" }}>
-                      <span style={{ color: "#0066cc", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
+                      <span style={{ color: "#2D5F9F", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
                       <span>{feat}</span>
                     </li>
                   ))}

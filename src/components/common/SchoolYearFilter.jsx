@@ -52,12 +52,12 @@ export default function SchoolYearFilter({
         onChange={handleChange}
         style={{
           padding: compact ? "4px 10px" : "6px 12px",
-          border: "1.5px solid #003366",
+          border: "1.5px solid #2D5F9F",
           borderRadius: 8,
           fontSize: compact ? "0.82rem" : "0.88rem",
           fontWeight: 700,
-          color: "#003366",
-          background: "#f0f7ff",
+          color: "#10213F",
+          background: "#F0F4FA",
           cursor: "pointer",
           outline: "none",
         }}

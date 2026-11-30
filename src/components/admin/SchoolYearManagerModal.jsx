@@ -79,7 +79,7 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580, width: "100%" }}>
         <div className="modal-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.2rem", color: "#003366", display: "flex", alignItems: "center", gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: "1.2rem", color: "#10213F", display: "flex", alignItems: "center", gap: 8 }}>
               <span>🗓️</span> School Year Management
             </h3>
             <p style={{ margin: "4px 0 0 0", fontSize: "0.8rem", color: "#64748b" }}>
@@ -116,7 +116,7 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
             </div>
             <span
               style={{
-                background: "#2563eb",
+                background: "#2D5F9F",
                 color: "#ffffff",
                 padding: "4px 10px",
                 borderRadius: 999,

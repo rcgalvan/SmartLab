@@ -97,7 +97,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
         {/* Active Academic Year Banner */}
         <div
           style={{
-            background: "linear-gradient(135deg, #003366 0%, #001f3f 100%)",
+            background: "linear-gradient(135deg, #10213F 0%, #1C335C 100%)",
             color: "#ffffff",
             borderRadius: 14,
             padding: "18px 24px",
@@ -107,7 +107,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 16,
-            boxShadow: "0 4px 14px rgba(0, 34, 68, 0.12)",
+            boxShadow: "0 4px 14px rgba(16, 33, 63, 0.15)",
           }}
         >
           <div>
@@ -115,7 +115,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
               <span style={{ fontSize: "0.75rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#fdb813" }}>
                 Active School Year
               </span>
-              <span className="badge" style={{ background: "#fdb813", color: "#002244", fontSize: "0.68rem", fontWeight: 800 }}>
+              <span className="badge" style={{ background: "#fdb813", color: "#10213F", fontSize: "0.68rem", fontWeight: 800 }}>
                 SYSTEM DEFAULT
               </span>
             </div>
@@ -131,21 +131,21 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             <button
               onClick={() => setShowAddSubject(true)}
               className="btn btn-primary"
-              style={{ background: "#f59e0b", borderColor: "#f59e0b", color: "#002244", fontWeight: 800, padding: "10px 18px", borderRadius: 999 }}
+              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", color: "#ffffff", fontWeight: 800, padding: "10px 18px", borderRadius: 999 }}
             >
               ➕ Add Subject →
             </button>
             <button
               onClick={() => handleNav("instructors")}
-              className="btn btn-primary"
-              style={{ background: "#059669", borderColor: "#059669", padding: "10px 18px", borderRadius: 999 }}
+              className="btn btn-outline"
+              style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.3)", color: "#ffffff", padding: "10px 18px", borderRadius: 999 }}
             >
               👨‍🏫 Manage Faculty →
             </button>
             <button
               onClick={() => handleNav("subjects")}
               className="btn btn-primary"
-              style={{ background: "#0066cc", borderColor: "#0066cc", padding: "10px 18px", borderRadius: 999 }}
+              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", padding: "10px 18px", borderRadius: 999 }}
             >
               Assign Faculty →
             </button>
@@ -195,7 +195,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowAddSubject(true)}
-                style={{ background: "#059669", borderColor: "#059669", fontWeight: 700 }}
+                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700 }}
               >
                 ➕ Add Subject
               </button>

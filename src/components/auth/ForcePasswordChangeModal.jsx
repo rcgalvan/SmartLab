@@ -81,7 +81,7 @@ export default function ForcePasswordChangeModal({ user, onPasswordChanged }) {
       >
         <div
           style={{
-            background: "linear-gradient(135deg, #003366 0%, #001f3f 100%)",
+            background: "#10213F",
             color: "#ffffff",
             padding: "24px 28px",
             display: "flex",
@@ -195,8 +195,8 @@ export default function ForcePasswordChangeModal({ user, onPasswordChanged }) {
                 fontSize: "1rem",
                 fontWeight: 700,
                 borderRadius: 8,
-                background: "#0066cc",
-                borderColor: "#0066cc",
+                background: "#2D5F9F",
+                borderColor: "#2D5F9F",
               }}
             >
               {loading ? (

@@ -134,7 +134,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <div className="card">
           <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#003366" }}>
+              <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#10213F" }}>
                 Subjects for School Year: <strong>{currentSY?.schoolYearName || "All Years"}</strong>
                 {currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
               </h3>
@@ -143,11 +143,11 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowAddSubject(true)}
-                style={{ background: "#059669", borderColor: "#059669", fontWeight: 700, padding: "7px 14px" }}
+                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700, padding: "7px 14px" }}
               >
                 ➕ Add Subject
               </button>
-              <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
+              <span style={{ fontSize: "0.82rem", color: "#5B6B82" }}>
                 Total: {subjectsList.length} subject(s)
               </span>
             </div>
@@ -217,7 +217,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                                 className="btn btn-primary btn-sm"
                                 onClick={() => setAssignSub(s)}
                                 style={{
-                                  background: faculty ? "#2563eb" : "#0284c7",
+                                  background: faculty ? "#2D5F9F" : "#1C335C",
                                   fontSize: "0.78rem",
                                   padding: "5px 11px",
                                 }}

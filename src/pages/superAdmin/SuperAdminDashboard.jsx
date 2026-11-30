@@ -68,7 +68,7 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
           <button
             className="btn btn-primary"
             onClick={() => handleNav("accounts")}
-            style={{ background: "#0066cc", borderColor: "#0066cc", borderRadius: 999, fontWeight: 700 }}
+            style={{ background: "#2D5F9F", borderColor: "#2D5F9F", borderRadius: 999, fontWeight: 700 }}
           >
             + Manage & Create Admins
           </button>

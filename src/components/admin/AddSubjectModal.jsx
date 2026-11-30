@@ -131,7 +131,7 @@ export default function AddSubjectModal({
         <div
           className="modal-h"
           style={{
-            background: "linear-gradient(135deg, #002244 0%, #003366 100%)",
+            background: "#10213F",
             color: "#ffffff",
             padding: "16px 20px",
             display: "flex",
@@ -349,8 +349,8 @@ export default function AddSubjectModal({
               className="btn btn-primary"
               disabled={loading}
               style={{
-                background: "#059669",
-                borderColor: "#059669",
+                background: "#2D5F9F",
+                borderColor: "#2D5F9F",
                 fontWeight: 700,
                 padding: "8px 20px",
               }}

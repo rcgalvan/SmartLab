@@ -328,7 +328,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
           <div className="card">
             <div className="card-b" style={{ padding: "48px 24px", textAlign: "center" }}>
               <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
-              <h3 style={{ color: "#003366", marginBottom: 8, fontSize: "1.25rem" }}>
+              <h3 style={{ color: "#10213F", marginBottom: 8, fontSize: "1.25rem" }}>
                 No subjects assigned for {currentSY.schoolYearName}
               </h3>
               <p style={{ maxWidth: 520, margin: "0 auto 16px auto", color: "#64748b", lineHeight: 1.6 }}>

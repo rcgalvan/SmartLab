@@ -171,7 +171,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
             {mySubjects.length === 0 ? (
               <div className="empty" style={{ padding: "20px 0" }}>
                 <div className="ei">📚</div>
-                <h3 style={{ color: "#003366", marginBottom: 6 }}>No subjects assigned for {currentSY.schoolYearName}</h3>
+                <h3 style={{ color: "#10213F", marginBottom: 6 }}>No subjects assigned for {currentSY.schoolYearName}</h3>
                 <p style={{ maxWidth: 460, margin: "0 auto", color: "#64748b" }}>
                   The Administrator assigns subjects to faculty members per academic year. Please contact your academic administrator to assign your teaching subjects.
                 </p>

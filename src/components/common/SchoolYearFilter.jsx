@@ -5,15 +5,20 @@ export default function SchoolYearFilter({
   onChange,
   onManage,
   showManageButton = false,
+  showAllOption = false,
   label = "School Year:",
   compact = false,
 }) {
   const schoolYears = getSchoolYears();
   const activeSY = getActiveSchoolYear();
-  const currentId = selectedYearId || activeSY?.id || (schoolYears[0]?.id ?? "");
+  const currentId = selectedYearId === "ALL" ? "ALL" : selectedYearId || activeSY?.id || (schoolYears[0]?.id ?? "");
 
   const handleChange = (e) => {
     const val = e.target.value;
+    if (val === "ALL") {
+      if (onChange) onChange({ id: "ALL", schoolYearName: "All School Years", isAll: true });
+      return;
+    }
     const found = schoolYears.find((sy) => String(sy.id) === String(val) || sy.schoolYearName === val);
     if (onChange && found) onChange(found);
   };
@@ -62,6 +67,9 @@ export default function SchoolYearFilter({
           outline: "none",
         }}
       >
+        {showAllOption && (
+          <option value="ALL">All School Years</option>
+        )}
         {schoolYears.map((sy) => (
           <option key={sy.id} value={sy.id}>
             {sy.schoolYearName} {sy.isActive ? "★ (Active)" : ""}

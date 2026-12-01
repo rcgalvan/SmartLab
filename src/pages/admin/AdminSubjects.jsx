@@ -21,6 +21,8 @@ import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import {
   YEAR_LEVELS,
   SEMESTERS,
+  parseYearLevelNum,
+  parseSemesterNum,
   extractYearAndSemester,
   parseSubjectUnits,
   getSubjectPrerequisitesList,
@@ -63,7 +65,10 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
   const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const isAllYears = selectedSyId === "ALL";
+  const currentSY = isAllYears
+    ? null
+    : schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -77,12 +82,12 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const filteredSubjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allSubjects.filter((s) => {
-      if (s.schoolYearId && currentSY?.id && String(s.schoolYearId) !== String(currentSY.id)) {
+      if (!isAllYears && currentSY?.id && s.schoolYearId && String(s.schoolYearId) !== String(currentSY.id)) {
         return false;
       }
-      const { yearLevel, semester } = extractYearAndSemester(s);
-      if (selectedYearLevel !== "ALL" && yearLevel !== selectedYearLevel) return false;
-      if (selectedSemester !== "ALL" && semester !== selectedSemester) return false;
+      const { yearLevelNum, semesterNum } = extractYearAndSemester(s);
+      if (selectedYearLevel !== "ALL" && yearLevelNum !== parseYearLevelNum(selectedYearLevel)) return false;
+      if (selectedSemester !== "ALL" && semesterNum !== parseSemesterNum(selectedSemester)) return false;
       if (q) {
         const matchCode = String(s.code || "").toLowerCase().includes(q);
         const matchName = String(s.name || "").toLowerCase().includes(q);
@@ -90,34 +95,33 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
       }
       return true;
     });
-  }, [allSubjects, currentSY?.id, selectedYearLevel, selectedSemester, searchQuery]);
+  }, [allSubjects, isAllYears, currentSY?.id, selectedYearLevel, selectedSemester, searchQuery]);
 
   const filteredTotals = useMemo(() => computeCurriculumTotals(filteredSubjects), [filteredSubjects]);
-  const grandTotals = useMemo(
-    () =>
-      computeCurriculumTotals(
-        allSubjects.filter((s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id))
-      ),
-    [allSubjects, currentSY?.id]
-  );
-
   const sySubjects = useMemo(
     () =>
       allSubjects.filter(
-        (s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+        (s) => isAllYears || !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
       ),
-    [allSubjects, currentSY?.id]
+    [allSubjects, isAllYears, currentSY?.id]
   );
+  const grandTotals = useMemo(() => computeCurriculumTotals(sySubjects), [sySubjects]);
+
+  const editScopeSubjects = useMemo(() => {
+    if (!editSub) return sySubjects;
+    if (!editSub.schoolYearId) return sySubjects;
+    return allSubjects.filter((s) => String(s.schoolYearId) === String(editSub.schoolYearId));
+  }, [editSub, allSubjects, sySubjects]);
 
   const editPrereqOptions = useMemo(() => {
     if (!editSub) return { earlierSubjects: [], validStandings: [] };
-    return getValidPrerequisiteOptions(editForm.yearLevel, editForm.semester, editForm.code, sySubjects);
-  }, [editSub, editForm.yearLevel, editForm.semester, editForm.code, sySubjects]);
+    return getValidPrerequisiteOptions(editForm.yearLevel, editForm.semester, editForm.code, editScopeSubjects);
+  }, [editSub, editForm.yearLevel, editForm.semester, editForm.code, editScopeSubjects]);
 
   const editSuggestedPrereqs = useMemo(() => {
     if (!editSub) return [];
-    return detectSuggestedPrerequisites(editForm.code, editForm.yearLevel, editForm.semester, sySubjects);
-  }, [editSub, editForm.code, editForm.yearLevel, editForm.semester, sySubjects]);
+    return detectSuggestedPrerequisites(editForm.code, editForm.yearLevel, editForm.semester, editScopeSubjects);
+  }, [editSub, editForm.code, editForm.yearLevel, editForm.semester, editScopeSubjects]);
 
   const defaultSidebar = sidebar || ADMIN_SIDEBAR_ITEMS;
 
@@ -161,7 +165,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
       editForm.yearLevel,
       editForm.semester,
       editForm.prerequisites,
-      sySubjects
+      editScopeSubjects
     );
     if (prereqErr) {
       setEditError(prereqErr);
@@ -199,13 +203,18 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   };
 
   const handleQuickUnassign = (s) => {
-    const faculty = getAssignedFaculty(s.id, currentSY.id);
+    const targetSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
+    const targetSyName =
+      s.schoolYearName ||
+      schoolYears.find((sy) => String(sy.id) === String(targetSyId))?.schoolYearName ||
+      targetSyId;
+    const faculty = getAssignedFaculty(s.id, targetSyId);
     if (!faculty) return;
-    if (!window.confirm(`Unassign ${faculty.name} from ${s.code} for School Year ${currentSY.schoolYearName}?`)) {
+    if (!window.confirm(`Unassign ${faculty.name} from ${s.code} for School Year ${targetSyName}?`)) {
       return;
     }
     const asgn = (DB.subjectAssignments || []).find(
-      (a) => String(a.subjectId) === String(s.id) && String(a.schoolYearId) === String(currentSY.id)
+      (a) => String(a.subjectId) === String(s.id) && String(a.schoolYearId) === String(targetSyId)
     );
     if (asgn) {
       removeSubjectAssignment(asgn.id);
@@ -215,7 +224,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
       );
       flush();
     }
-    setMsg(`Unassigned faculty from ${s.code} for ${currentSY.schoolYearName}.`);
+    setMsg(`Unassigned faculty from ${s.code} for ${targetSyName}.`);
     forceUpdate((n) => n + 1);
   };
 
@@ -233,6 +242,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
           <SchoolYearFilter
             selectedYearId={selectedSyId}
+            showAllOption={true}
             onChange={(sy) => {
               setSelectedSyId(sy.id);
               forceUpdate((n) => n + 1);
@@ -250,37 +260,73 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
               <select
                 className="fc"
-                style={{ width: 160 }}
-                value={selectedYearLevel}
-                onChange={(e) => setSelectedYearLevel(e.target.value)}
-                aria-label="Filter by Year Level"
+                style={{ width: 190 }}
+                value={selectedSyId}
+                onChange={(e) => {
+                  setSelectedSyId(e.target.value);
+                  forceUpdate((n) => n + 1);
+                }}
+                aria-label="Filter by School Year"
               >
-                <option value="ALL">All Year Levels</option>
-                {YEAR_LEVELS.map((yl) => (
-                  <option key={yl} value={yl}>{yl}</option>
+                <option value="ALL">All School Years</option>
+                {schoolYears.map((sy) => (
+                  <option key={sy.id} value={sy.id}>
+                    {sy.schoolYearName} {sy.isActive ? "★ (Active)" : ""}
+                  </option>
                 ))}
               </select>
 
               <select
                 className="fc"
                 style={{ width: 165 }}
+                value={selectedYearLevel}
+                onChange={(e) => setSelectedYearLevel(e.target.value)}
+                aria-label="Filter by Year Level"
+              >
+                <option value="ALL">All Year Levels</option>
+                <option value="1st Year">First Year</option>
+                <option value="2nd Year">Second Year</option>
+                <option value="3rd Year">Third Year</option>
+                <option value="4th Year">Fourth Year</option>
+              </select>
+
+              <select
+                className="fc"
+                style={{ width: 170 }}
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(e.target.value)}
                 aria-label="Filter by Semester"
               >
                 <option value="ALL">All Semesters</option>
-                {SEMESTERS.map((sem) => (
-                  <option key={sem} value={sem}>{sem}</option>
-                ))}
+                <option value="1st Semester">First Semester</option>
+                <option value="2nd Semester">Second Semester</option>
               </select>
 
               <input
                 className="fc"
-                style={{ width: 220 }}
+                style={{ width: 210 }}
                 placeholder="Search code or title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+
+              {(selectedSyId !== (activeSY?.id || "") ||
+                selectedYearLevel !== "ALL" ||
+                selectedSemester !== "ALL" ||
+                searchQuery.trim() !== "") && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setSelectedSyId(activeSY?.id || "ALL");
+                    setSelectedYearLevel("ALL");
+                    setSelectedSemester("ALL");
+                    setSearchQuery("");
+                  }}
+                >
+                  Reset Filters
+                </button>
+              )}
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", fontSize: "0.84rem" }}>
@@ -298,12 +344,12 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#10213F" }}>
-                Curriculum for School Year: <strong>{currentSY?.schoolYearName || "All Years"}</strong>
-                {currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
+                Curriculum for School Year: <strong>{isAllYears ? "All School Years" : (currentSY?.schoolYearName || "All Years")}</strong>
+                {!isAllYears && currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
               </h3>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              {sySubjects.length === 0 && (DB.masterCurriculum || []).length > 0 && (
+              {!isAllYears && sySubjects.length === 0 && (DB.masterCurriculum || []).length > 0 && (
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => {
@@ -320,7 +366,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                   📥 Initialize from Master
                 </button>
               )}
-              {sySubjects.length > 0 && (
+              {!isAllYears && sySubjects.length > 0 && (
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => setPromoteConfirm(true)}
@@ -367,14 +413,22 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                   </thead>
                   <tbody>
                     {filteredSubjects.map((s) => {
-                      const faculty = getAssignedFaculty(s.id, currentSY.id);
+                      const rowSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
+                      const faculty = getAssignedFaculty(s.id, rowSyId);
                       const { yearLevel, semester } = extractYearAndSemester(s);
                       const { lecUnits, labUnits, totalUnits } = parseSubjectUnits(s);
                       const prereqs = getSubjectPrerequisitesList(s);
 
                       return (
                         <tr key={s.id}>
-                          <td><span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span></td>
+                          <td>
+                            <span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span>
+                            {isAllYears && s.schoolYearName && (
+                              <div style={{ fontSize: "0.72rem", color: "#64748b", marginTop: 3 }}>
+                                {s.schoolYearName}
+                              </div>
+                            )}
+                          </td>
                           <td className="fw7" style={{ color: "#0f172a" }}>{s.name}</td>
                           <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap" }}>
                             {yearLevel} — {semester}
@@ -455,7 +509,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <AssignFacultyModal
           open={!!assignSub}
           subject={assignSub}
-          defaultSchoolYearId={selectedSyId}
+          defaultSchoolYearId={assignSub?.schoolYearId || (isAllYears ? activeSY?.id : selectedSyId)}
           user={user}
           onClose={() => setAssignSub(null)}
           onAssigned={() => {
@@ -468,7 +522,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <AddSubjectModal
           open={showAddSubject}
           user={user}
-          defaultSchoolYearId={selectedSyId}
+          defaultSchoolYearId={isAllYears ? activeSY?.id : selectedSyId}
           onClose={() => setShowAddSubject(false)}
           onAdded={({ subject, assignment }) => {
             setMsg(

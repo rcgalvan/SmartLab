@@ -553,7 +553,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 <h3 style={{ margin: 0 }}>Edit Curriculum Mapping — {editSub.code}</h3>
                 <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)} aria-label="Close edit subject modal">✕</button>
               </div>
-              <div className="modal-b" style={{ maxHeight: "75vh", overflowY: "auto" }}>
+              <div className="modal-b">
                 {editError && <div className="alert al-err" style={{ marginBottom: 14 }}>⚠️ {editError}</div>}
 
                 <div style={{ display: "grid", gridTemplateColumns: "0.7fr 1.3fr", gap: 12 }}>

@@ -224,7 +224,7 @@ export default function AddSubjectModal({
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="modal-b" style={{ padding: "20px 24px", maxHeight: "75vh", overflowY: "auto" }}>
+          <div className="modal-b" style={{ padding: "20px 24px" }}>
             {error && (
               <div className="alert al-err" style={{ marginBottom: 16 }}>
                 ⚠️ {error}

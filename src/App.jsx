@@ -4,6 +4,7 @@ import { RouterProvider } from "./contexts/RouterContext";
 import Navbar from "./components/layout/Navbar";
 import AppRoutes from "./routes/AppRoutes";
 import Spinner from "./components/common/Spinner";
+import BackToTop from "./components/common/BackToTop";
 import { useAuth } from "./hooks/useAuth";
 import { useRouter } from "./hooks/useRouter";
 import { ROUTES } from "./routes/routeConfig";
@@ -26,6 +27,7 @@ function AppContent() {
       <Suspense fallback={<div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}><Spinner label="Loading SmartLab..." /></div>}>
         <AppRoutes />
       </Suspense>
+      <BackToTop />
     </>
   );
 }

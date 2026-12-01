@@ -1,16 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   DB,
   getSchoolYears,
   getActiveSchoolYear,
   addSubject,
 } from "../../dataLayer";
+import {
+  YEAR_LEVELS,
+  SEMESTERS,
+  getValidPrerequisiteOptions,
+  detectSuggestedPrerequisites,
+  validatePrerequisites,
+  normalizeCode,
+  formatCreditString,
+} from "../../utils/curriculumUtils";
 
 /**
  * AddSubjectModal
- * 
- * Allows Administrators to create a new subject in the curriculum catalog
- * and immediately assign it to a faculty member for a selected academic school year.
+ *
+ * Allows Dean/Program Chair (Admin) to add a subject to the Firestore curriculum
+ * with exact Year Level, Semester, Lecture/Lab Units, validated Prerequisite dropdowns,
+ * duplicate prevention, and optional immediate Faculty Assignment.
  */
 export default function AddSubjectModal({
   open,
@@ -22,35 +32,40 @@ export default function AddSubjectModal({
   const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
   const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const allSubjects = DB.subjects || [];
 
   const [form, setForm] = useState({
     code: "",
-    courseCode: "",
     name: "",
     description: "",
-    credit: "2 units lec, 1 unit lab",
-    prerequisite: "None",
-    yearSemester: "3rd Year, 1st Semester",
+    yearLevel: "1st Year",
+    semester: "1st Semester",
+    lecUnits: 2,
+    labUnits: 1,
+    prerequisites: [],
     accessCode: "",
     facultyId: "",
     schoolYearId: defaultSchoolYearId || activeSY?.id || (schoolYears[0]?.id ?? ""),
   });
 
+  const [prereqPick, setPrereqPick] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
       setError("");
+      setPrereqPick("");
       const initialSyId = defaultSchoolYearId || activeSY?.id || (schoolYears[0]?.id ?? "");
       setForm({
         code: "",
-        courseCode: "",
         name: "",
         description: "",
-        credit: "2 units lec, 1 unit lab",
-        prerequisite: "None",
-        yearSemester: "3rd Year, 1st Semester",
+        yearLevel: "1st Year",
+        semester: "1st Semester",
+        lecUnits: 2,
+        labUnits: 1,
+        prerequisites: [],
         accessCode: "",
         facultyId: "",
         schoolYearId: initialSyId,
@@ -58,61 +73,112 @@ export default function AddSubjectModal({
     }
   }, [open, defaultSchoolYearId]);
 
+  const { earlierSubjects, validStandings } = useMemo(
+    () => getValidPrerequisiteOptions(form.yearLevel, form.semester, form.code, allSubjects),
+    [form.yearLevel, form.semester, form.code, allSubjects]
+  );
+
+  // Automatic prerequisite detection when code or term changes
+  const suggestedPrereqs = useMemo(
+    () => detectSuggestedPrerequisites(form.code, form.yearLevel, form.semester, allSubjects),
+    [form.code, form.yearLevel, form.semester, allSubjects]
+  );
+
   if (!open) return null;
 
+  const totalUnits = (Number(form.lecUnits) || 0) + (Number(form.labUnits) || 0);
+
   const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleAddPrereq = (val) => {
+    if (!val) return;
     setForm((prev) => {
-      const next = { ...prev, [field]: value };
-      // Auto-fill course code if user types subject code like INTE1028
-      if (field === "code" && !prev.courseCode) {
-        const match = value.match(/[A-Z]{4}\d{4}/i);
-        if (match) next.courseCode = match[0].toUpperCase();
-      }
-      return next;
+      if (prev.prerequisites.includes(val)) return prev;
+      return { ...prev, prerequisites: [...prev.prerequisites, val] };
     });
+    setPrereqPick("");
+  };
+
+  const handleRemovePrereq = (val) => {
+    setForm((prev) => ({
+      ...prev,
+      prerequisites: prev.prerequisites.filter((p) => p !== val),
+    }));
+  };
+
+  const handleApplySuggested = () => {
+    if (suggestedPrereqs.length === 0) return;
+    setForm((prev) => ({
+      ...prev,
+      prerequisites: Array.from(new Set([...prev.prerequisites, ...suggestedPrereqs])),
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!form.code.trim()) {
-      setError("Please enter a subject code (e.g. IT Elective 5 or INTE2001).");
+    const cleanCode = form.code.trim();
+    const cleanName = form.name.trim();
+    if (!cleanCode) {
+      setError("Please enter a course code (e.g. CITE1004).");
       return;
     }
-    if (!form.name.trim()) {
-      setError("Please enter the complete subject title (e.g. Cloud Computing & Virtualization).");
+    if (!cleanName) {
+      setError("Please enter the descriptive title.");
       return;
     }
 
-    // Check duplicate code
-    const existing = (DB.subjects || []).find(
-      (s) => s.code.trim().toUpperCase() === form.code.trim().toUpperCase()
+    // Duplicate check
+    const normNew = normalizeCode(cleanCode);
+    const existing = allSubjects.find(
+      (s) =>
+        normalizeCode(s.code || s.courseCode) === normNew &&
+        (!s.schoolYearId || String(s.schoolYearId) === String(form.schoolYearId))
     );
     if (existing) {
-      setError(`A subject with code "${form.code.trim()}" already exists (${existing.name}).`);
+      setError(`Duplicate course code: "${cleanCode}" already exists (${existing.name}).`);
+      return;
+    }
+
+    // Prerequisite validation
+    const prereqErr = validatePrerequisites(
+      cleanCode,
+      form.yearLevel,
+      form.semester,
+      form.prerequisites,
+      allSubjects
+    );
+    if (prereqErr) {
+      setError(prereqErr);
       return;
     }
 
     setLoading(true);
     try {
       const result = addSubject({
-        code: form.code,
-        courseCode: form.courseCode || form.code,
-        name: form.name,
+        code: cleanCode,
+        courseCode: cleanCode,
+        name: cleanName,
         description: form.description,
-        credit: form.credit,
-        prerequisite: form.prerequisite,
-        yearSemester: form.yearSemester,
+        lecUnits: Number(form.lecUnits) || 0,
+        labUnits: Number(form.labUnits) || 0,
+        totalUnits,
+        credit: formatCreditString(form.lecUnits, form.labUnits),
+        prerequisites: form.prerequisites,
+        prerequisite: form.prerequisites.length > 0 ? form.prerequisites.join("; ") : "None",
+        yearLevel: form.yearLevel,
+        semester: form.semester,
+        yearSemester: `${form.yearLevel}, ${form.semester}`,
         accessCode: form.accessCode,
         facultyId: form.facultyId || null,
         schoolYearId: form.schoolYearId || activeSY?.id,
         adminId: user?.id || "admin",
       });
 
-      if (onAdded) {
-        onAdded(result);
-      }
+      if (onAdded) onAdded(result);
       onClose();
     } catch (err) {
       setError(err.message || "Failed to create subject.");
@@ -126,7 +192,7 @@ export default function AddSubjectModal({
       <div
         className="modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 620, width: "95%", borderRadius: 12, overflow: "hidden" }}
+        style={{ maxWidth: 640, width: "95%", borderRadius: 12, overflow: "hidden" }}
       >
         <div
           className="modal-h"
@@ -141,10 +207,10 @@ export default function AddSubjectModal({
         >
           <div>
             <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#ffffff" }}>
-              ➕ Add Subject &amp; Assign Faculty
+              ➕ Add Subject to Curriculum
             </h3>
             <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "#cbd5e1" }}>
-              Register a new subject in the curriculum catalog and assign it to a faculty member.
+              Save a new curriculum subject to Firestore with unit breakdown, prerequisites, and faculty assignment.
             </p>
           </div>
           <button
@@ -165,163 +231,206 @@ export default function AddSubjectModal({
               </div>
             )}
 
-            {/* Subject Code & Course Code */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            {/* Course Code & Descriptive Title */}
+            <div style={{ display: "grid", gridTemplateColumns: "0.7fr 1.3fr", gap: 14 }}>
               <div className="fg">
                 <label className="fl">
-                  Subject Code / Label <span style={{ color: "#dc2626" }}>*</span>
+                  Course Code <span style={{ color: "#dc2626" }}>*</span>
                 </label>
                 <input
                   className="fc"
-                  placeholder="e.g. IT Elective 5"
+                  placeholder="e.g. CITE1004"
                   value={form.code}
                   onChange={(e) => handleChange("code", e.target.value)}
                   required
                   autoFocus
                 />
-                <span style={{ fontSize: "0.72rem", color: "#64748b" }}>
-                  Display label used in curriculum &amp; timetable
-                </span>
               </div>
 
               <div className="fg">
-                <label className="fl">Course Code (Official)</label>
+                <label className="fl">
+                  Descriptive Title <span style={{ color: "#dc2626" }}>*</span>
+                </label>
                 <input
                   className="fc"
-                  placeholder="e.g. INTE2001"
-                  value={form.courseCode}
-                  onChange={(e) => handleChange("courseCode", e.target.value)}
+                  placeholder="e.g. Introduction to Computing"
+                  value={form.name}
+                  onChange={(e) => handleChange("name", e.target.value)}
+                  required
                 />
-                <span style={{ fontSize: "0.72rem", color: "#64748b" }}>
-                  Official STI WNU course code for manual headers
-                </span>
               </div>
             </div>
 
-            {/* Subject Name / Title */}
+            {/* Year Level, Semester, Academic School Year */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <div className="fg">
+                <label className="fl">Year Level</label>
+                <select
+                  className="fc"
+                  value={form.yearLevel}
+                  onChange={(e) => handleChange("yearLevel", e.target.value)}
+                >
+                  {YEAR_LEVELS.map((yl) => (
+                    <option key={yl} value={yl}>{yl}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="fg">
+                <label className="fl">Semester</label>
+                <select
+                  className="fc"
+                  value={form.semester}
+                  onChange={(e) => handleChange("semester", e.target.value)}
+                >
+                  {SEMESTERS.map((sem) => (
+                    <option key={sem} value={sem}>{sem}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="fg">
+                <label className="fl">Academic Year</label>
+                <select
+                  className="fc"
+                  value={form.schoolYearId}
+                  onChange={(e) => handleChange("schoolYearId", e.target.value)}
+                >
+                  {schoolYears.map((sy) => (
+                    <option key={sy.id} value={sy.id}>
+                      {sy.schoolYearName} {sy.isActive ? "★" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Units: LEC, LAB, TOTAL */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <div className="fg">
+                <label className="fl">Lecture Units (LEC)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={12}
+                  className="fc"
+                  value={form.lecUnits}
+                  onChange={(e) => handleChange("lecUnits", Math.max(0, Number(e.target.value)))}
+                />
+              </div>
+
+              <div className="fg">
+                <label className="fl">Laboratory Units (LAB)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={12}
+                  className="fc"
+                  value={form.labUnits}
+                  onChange={(e) => handleChange("labUnits", Math.max(0, Number(e.target.value)))}
+                />
+              </div>
+
+              <div className="fg">
+                <label className="fl">Total Units</label>
+                <input
+                  className="fc"
+                  value={totalUnits}
+                  readOnly
+                  style={{ background: "#f1f5f9", fontWeight: 800, color: "#10213F" }}
+                />
+              </div>
+            </div>
+
+            {/* Prerequisites Dropdown + Validation */}
             <div className="fg">
-              <label className="fl">
-                Subject Title <span style={{ color: "#dc2626" }}>*</span>
-              </label>
-              <input
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <label className="fl" style={{ margin: 0 }}>Prerequisites (Earlier Terms Only)</label>
+                {suggestedPrereqs.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={handleApplySuggested}
+                    style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px" }}
+                  >
+                    ✨ Auto-Detect: {suggestedPrereqs.join(", ")}
+                  </button>
+                )}
+              </div>
+              <select
                 className="fc"
-                placeholder="e.g. Cloud Computing and Virtualization Architecture (INTE2001)"
-                value={form.name}
-                onChange={(e) => handleChange("name", e.target.value)}
-                required
-              />
+                value={prereqPick}
+                onChange={(e) => handleAddPrereq(e.target.value)}
+              >
+                <option value="">-- Select Prerequisite Subject or Standing --</option>
+                <optgroup label="Earlier Term Subjects">
+                  {earlierSubjects.map((s) => (
+                    <option key={s.id} value={s.code}>
+                      {s.code} — {s.name} ({s.yearLevel}, {s.semester})
+                    </option>
+                  ))}
+                </optgroup>
+                {validStandings.length > 0 && (
+                  <optgroup label="Academic Standing">
+                    {validStandings.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+
+              {form.prerequisites.length > 0 ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                  {form.prerequisites.map((p) => (
+                    <span
+                      key={p}
+                      className="badge b-blue"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px" }}
+                    >
+                      {p}
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePrereq(p)}
+                        style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0 }}
+                        aria-label={`Remove ${p}`}
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="fhint">No prerequisites selected (None).</div>
+              )}
             </div>
 
-            {/* Assign Faculty & Academic School Year */}
-            <div style={{ background: "#f0f9ff", border: "1.5px solid #bae6fd", borderRadius: 8, padding: "14px 16px", marginBottom: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                <span style={{ fontSize: "1rem" }}>👨‍🏫</span>
-                <strong style={{ fontSize: "0.88rem", color: "#0369a1" }}>Faculty Assignment</strong>
-                <span className="badge b-blue" style={{ fontSize: "0.68rem" }}>Optional on creation</span>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 12 }}>
-                <div className="fg" style={{ margin: 0 }}>
-                  <label className="fl" style={{ fontSize: "0.78rem" }}>Assigned Faculty Member</label>
-                  <select
-                    className="fc"
-                    value={form.facultyId}
-                    onChange={(e) => handleChange("facultyId", e.target.value)}
-                  >
-                    <option value="">-- Leave Unassigned (Assign Later) --</option>
-                    {instructors.map((inst) => (
-                      <option key={inst.id} value={inst.id}>
-                        👨‍🏫 {inst.name || inst.fullName} ({inst.email || inst.department || "Faculty"})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="fg" style={{ margin: 0 }}>
-                  <label className="fl" style={{ fontSize: "0.78rem" }}>Academic School Year</label>
-                  <select
-                    className="fc"
-                    value={form.schoolYearId}
-                    onChange={(e) => handleChange("schoolYearId", e.target.value)}
-                  >
-                    {schoolYears.map((sy) => (
-                      <option key={sy.id} value={sy.id}>
-                        {sy.schoolYearName} {sy.isActive ? "★ (Active)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Credit Units & Year/Semester */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            {/* Assign Faculty & Access Code */}
+            <div style={{ display: "grid", gridTemplateColumns: "1.3fr 0.7fr", gap: 12 }}>
               <div className="fg">
-                <label className="fl">Credit Units</label>
+                <label className="fl">Assigned Faculty Member (Optional)</label>
                 <select
                   className="fc"
-                  value={form.credit}
-                  onChange={(e) => handleChange("credit", e.target.value)}
+                  value={form.facultyId}
+                  onChange={(e) => handleChange("facultyId", e.target.value)}
                 >
-                  <option value="2 units lec, 1 unit lab">2 units lec, 1 unit lab (Standard)</option>
-                  <option value="3 units lec, 0 units lab">3 units lec, 0 units lab (Lecture Only)</option>
-                  <option value="1 unit lec, 2 units lab">1 unit lec, 2 units lab (Heavy Lab)</option>
-                  <option value="0 units lec, 3 units lab">0 units lec, 3 units lab (Pure Lab)</option>
+                  <option value="">-- Leave Unassigned (Assign Later) --</option>
+                  {instructors.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      👨‍🏫 {inst.name || inst.fullName}
+                    </option>
+                  ))}
                 </select>
-              </div>
-
-              <div className="fg">
-                <label className="fl">Curriculum Term / Semester</label>
-                <select
-                  className="fc"
-                  value={form.yearSemester}
-                  onChange={(e) => handleChange("yearSemester", e.target.value)}
-                >
-                  <option value="3rd Year, 1st Semester">3rd Year, 1st Semester</option>
-                  <option value="3rd Year, 2nd Semester">3rd Year, 2nd Semester</option>
-                  <option value="4th Year, 1st Semester">4th Year, 1st Semester</option>
-                  <option value="4th Year, 2nd Semester">4th Year, 2nd Semester</option>
-                  <option value="2nd Year, 1st Semester">2nd Year, 1st Semester</option>
-                  <option value="2nd Year, 2nd Semester">2nd Year, 2nd Semester</option>
-                  <option value="1st Year, 1st Semester">1st Year, 1st Semester</option>
-                  <option value="1st Year, 2nd Semester">1st Year, 2nd Semester</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Prerequisite & Access Code */}
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 14 }}>
-              <div className="fg">
-                <label className="fl">Prerequisite</label>
-                <input
-                  className="fc"
-                  placeholder="e.g. IT Elective 2 (INTE1019) or None"
-                  value={form.prerequisite}
-                  onChange={(e) => handleChange("prerequisite", e.target.value)}
-                />
               </div>
 
               <div className="fg">
                 <label className="fl">Student Access Code</label>
                 <input
                   className="fc"
-                  placeholder="Auto-generated if blank"
+                  placeholder="Auto from Course Code"
                   value={form.accessCode}
                   onChange={(e) => handleChange("accessCode", e.target.value)}
                 />
               </div>
-            </div>
-
-            {/* Description */}
-            <div className="fg" style={{ marginBottom: 0 }}>
-              <label className="fl">Subject Description / Scope (Optional)</label>
-              <textarea
-                className="fc"
-                rows={3}
-                placeholder="Brief summary of the course content, learning goals, and hands-on laboratory scope..."
-                value={form.description}
-                onChange={(e) => handleChange("description", e.target.value)}
-              />
             </div>
           </div>
 
@@ -336,12 +445,7 @@ export default function AddSubjectModal({
               gap: 10,
             }}
           >
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={onClose}
-              disabled={loading}
-            >
+            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>
               Cancel
             </button>
             <button
@@ -355,7 +459,7 @@ export default function AddSubjectModal({
                 padding: "8px 20px",
               }}
             >
-              {loading ? "Creating Subject..." : "✓ Create & Assign Subject"}
+              {loading ? "Saving..." : "✓ Save Curriculum Subject"}
             </button>
           </div>
         </form>

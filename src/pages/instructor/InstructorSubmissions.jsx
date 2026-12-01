@@ -10,7 +10,7 @@ import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorSubmissions({ user, setPage, sidebar }) {
   const router = useRouter();
-  const mySubjects = DB.subjects.filter(s => s.instructorId === user.id || CENTRAL_SUBJECTS.some(cs => cs.id === s.id));
+  const mySubjects = (DB.subjects || []).filter(s => s.instructorId === user.id);
   const myTopics = DB.topics.filter(t => mySubjects.some(s => s.id === t.subjectId));
   const [filter, setFilter] = useState({ topicId: "", phase: "", status: "" });
 

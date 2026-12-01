@@ -21,7 +21,7 @@ export default function StudentEnroll({ user, setPage, sidebar }) {
 
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
 
-  const allSubjects = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const allSubjects = DB.subjects || [];
   const enrolled = (DB.enrollments || []).filter(e => String(e.studentId) === String(user.id));
   // All 8 curriculum subjects are recognized as enrolled system-wide for students
   const mySubjects = allSubjects;

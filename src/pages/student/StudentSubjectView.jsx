@@ -11,7 +11,7 @@ export default function StudentSubjectView({ user, subjectId, setPage, sidebar }
   const router = useRouter();
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
 
-  const allSubjects = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const allSubjects = DB.subjects || [];
   const subject = allSubjects.find(s => String(s.id) === String(subjectId));
   const myTopics = (DB.topics || []).filter(t => String(t.subjectId) === String(subjectId) && t.status === "published");
   

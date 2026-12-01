@@ -41,6 +41,15 @@ import {
   DEFAULT_ELECTIVES_TOPICS,
   DEFAULT_ELECTIVES_QUESTIONS,
 } from "./constants/defaultElectivesData.js";
+import {
+  formatCreditString,
+  parseYearLevelNum,
+  parseSemesterNum,
+  getTermRank,
+  normalizeCode,
+  validatePrerequisites,
+  extractYearAndSemester,
+} from "./utils/curriculumUtils.js";
 
 export const COLLECTIONS = [
   "users",
@@ -297,7 +306,21 @@ const asc = (key) => (a, b) => String(a[key] || "").localeCompare(String(b[key] 
 const desc = (key) => (a, b) => String(b[key] || "").localeCompare(String(a[key] || ""));
 const SORTERS = {
   users: asc("createdAt"),
-  subjects: num,
+  subjects: (a, b) => {
+    const termA = getTermRank(
+      a.yearLevel || extractYearAndSemester(a).yearLevel,
+      a.semester || extractYearAndSemester(a).semester
+    );
+    const termB = getTermRank(
+      b.yearLevel || extractYearAndSemester(b).yearLevel,
+      b.semester || extractYearAndSemester(b).semester
+    );
+    if (termA !== termB) return termA - termB;
+    const orderA = Number(a.sortOrder ?? 9999);
+    const orderB = Number(b.sortOrder ?? 9999);
+    if (orderA !== orderB) return orderA - orderB;
+    return String(a.code || "").localeCompare(String(b.code || ""));
+  },
   topics: asc("createdAt"),
   questions: num,
   enrollments: () => 0,
@@ -380,9 +403,7 @@ export const DB = {};
 COLLECTIONS.forEach((name) => {
   store[name] = watch(
     name,
-    name === "subjects"
-      ? [...CENTRAL_SUBJECTS]
-      : name === "users"
+    name === "users"
       ? [{ ...CANONICAL_SUPERADMIN }]
       : []
   );
@@ -485,7 +506,7 @@ function resetLocal() {
   activeListeners.length = 0;
 
   COLLECTIONS.forEach((name) => {
-    store[name] = watch(name, name === "subjects" ? [...CENTRAL_SUBJECTS] : []);
+    store[name] = watch(name, []);
     synced[name] = new Map();
   });
 }
@@ -544,24 +565,13 @@ function attachCollectionListener(name, queryRef, transformDoc) {
           items = deduplicateUsers(items);
         }
 
-        // Ensure curriculum subjects remain attached to syllabus references
+        // Attach optional syllabus references to Firestore curriculum subjects without injecting hardcoded subjects
         if (name === "subjects") {
-          CENTRAL_SUBJECTS.forEach((cs) => {
-            let match = items.find(
-              (s) =>
-                String(s.id) === String(cs.id) ||
-                s.code === cs.code ||
-                s.courseCode === cs.courseCode ||
-                (s.code && cs.courseCode && s.code.toUpperCase() === cs.courseCode.toUpperCase())
-            );
-            if (!match) {
-              match = { ...cs };
-              items.push(match);
-            }
-            const fileSyllabus = match.confirmedSyllabus || getConfirmedSyllabusByCode(cs.courseCode || cs.code);
+          items.forEach((match) => {
+            const fileSyllabus = match.confirmedSyllabus || getConfirmedSyllabusByCode(match.courseCode || match.code);
             if (fileSyllabus) {
               match.confirmedSyllabus = fileSyllabus;
-              match.fileName = fileSyllabus.fileName || `${cs.courseCode || cs.code}_Syllabus.pdf`;
+              match.fileName = fileSyllabus.fileName || `${match.courseCode || match.code}_Syllabus.pdf`;
             }
           });
         }
@@ -713,53 +723,10 @@ async function loadForUser(profile) {
     Object.assign(data, { subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
   }
 
-  // Ensure all curriculum subjects exist and bind directly to confirmed syllabus reference files
-  if (!data.subjects || data.subjects.length === 0) {
-    data.subjects = CENTRAL_SUBJECTS.map((cs) => ({ ...cs }));
+  // Bind confirmed syllabus reference files to Firestore curriculum subjects (without overwriting Firestore catalog)
+  if (!Array.isArray(data.subjects)) {
+    data.subjects = [];
   }
-  CENTRAL_SUBJECTS.forEach((cs) => {
-    let match = data.subjects.find(
-      (s) =>
-        String(s.id) === String(cs.id) ||
-        s.code === cs.code ||
-        s.courseCode === cs.courseCode ||
-        (s.code && cs.courseCode && s.code.toUpperCase() === cs.courseCode.toUpperCase())
-    );
-    if (!match) {
-      match = {
-        ...cs,
-        instructorId: isStaff ? profile.id : data.subjects[0]?.instructorId || profile.id,
-      };
-      data.subjects.push(match);
-    }
-
-    const fileSyllabus = match.confirmedSyllabus || getConfirmedSyllabusByCode(cs.courseCode || cs.code);
-    if (fileSyllabus) {
-      match.confirmedSyllabus = fileSyllabus;
-      match.fileName = fileSyllabus.fileName || `${cs.courseCode || cs.code}_Syllabus.pdf`;
-      match.code = cs.code;
-      match.courseCode = fileSyllabus.course?.code || cs.courseCode;
-      match.name = fileSyllabus.course?.title ? `${fileSyllabus.course.title} (${match.courseCode})` : cs.name;
-      match.description = fileSyllabus.course?.description || cs.description || "";
-      match.credit = fileSyllabus.course?.units || cs.credit;
-      match.prerequisite = fileSyllabus.course?.prerequisite || cs.prerequisite;
-      match.learningOutcomes = (fileSyllabus.courseOutcomes || []).map((co) =>
-        typeof co === "string" ? co : `${co.id}. ${co.text}`
-      );
-      match.learningObjectives = (fileSyllabus.weekBlocks || [])
-        .flatMap((b) => b.learningObjectives || [])
-        .map((lo) => (typeof lo === "string" ? lo : `${lo.id || "LO"}: ${lo.text} (${lo.co || "CO1"})`));
-    } else {
-      match.code = cs.code;
-      match.courseCode = cs.courseCode;
-      match.name = cs.name;
-      match.description = cs.description || "";
-      match.credit = cs.credit;
-      match.prerequisite = cs.prerequisite;
-      match.learningOutcomes = cs.learningOutcomes;
-      match.learningObjectives = cs.learningObjectives;
-    }
-  });
 
   data.subjects.forEach((sub) => {
     if (!sub.confirmedSyllabus) {
@@ -794,9 +761,9 @@ async function loadForUser(profile) {
     });
   }
 
-  // Ensure every student has all 8 curriculum subjects permanently enrolled and synchronized with Firestore
+  // Ensure every student has active curriculum subjects enrolled and synchronized with Firestore
   if (!isStaff && data.subjects && data.enrollments) {
-    const subjectsToEnroll = data.subjects.length > 0 ? data.subjects : CENTRAL_SUBJECTS;
+    const subjectsToEnroll = data.subjects;
     subjectsToEnroll.forEach((sub) => {
       const already = data.enrollments.some(
         (e) => String(e.studentId) === String(uid) && String(e.subjectId) === String(sub.id)
@@ -1283,19 +1250,23 @@ export async function signUpPending(form) {
     await setDoc(doc(db, targetCollection, cred.user.uid), uniformDoc);
 
     if (isStudent) {
-      for (const cs of CENTRAL_SUBJECTS) {
-        try {
-          await setDoc(doc(db, "enrollments", `${cred.user.uid}_${cs.id}`), {
-            studentId: cred.user.uid,
-            subjectId: cs.id,
-            subjectCode: cs.code || "",
-            courseCode: cs.courseCode || "",
-            subjectName: cs.name || "",
-            status: "active",
-            enrolledAt: nowISO(),
-          });
-        } catch (e) {}
-      }
+      try {
+        const subSnap = await getDocs(collection(db, "subjects"));
+        const firestoreSubjects = subSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+        for (const cs of firestoreSubjects) {
+          try {
+            await setDoc(doc(db, "enrollments", `${cred.user.uid}_${cs.id}`), {
+              studentId: cred.user.uid,
+              subjectId: cs.id,
+              subjectCode: cs.code || "",
+              courseCode: cs.courseCode || "",
+              subjectName: cs.name || "",
+              status: "active",
+              enrolledAt: nowISO(),
+            });
+          } catch (e) {}
+        }
+      } catch (e) {}
     }
 
     return { isPending: !isStudent };
@@ -2388,7 +2359,7 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
       (String(a.schoolYearId) === String(syId) || a.schoolYearName === syObj.schoolYearName)
   );
 
-  const baseSubjects = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const baseSubjects = DB.subjects || [];
   let matchedSubjects = [];
 
   if (assignments.length > 0) {
@@ -2469,21 +2440,17 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
 
   // Enrich each subject record with complete, uniform metadata across all instructor modules
   return uniqueSubjects.map((s) => {
-    const cs = CENTRAL_SUBJECTS.find(
-      (c) => String(c.id) === String(s.id) || c.code === s.code || c.courseCode === s.code
-    );
     const confirmed = s.confirmedSyllabus || getConfirmedSyllabusByCode(s.courseCode || s.code);
     const relatedAssignment = assignments.find(
       (a) => String(a.subjectId) === String(s.id) || a.subjectCode === s.code
     );
 
-    const code = s.code || s.courseCode || cs?.code || "—";
-    const courseCode = s.courseCode || s.code || cs?.courseCode || "—";
-    const name = s.name || s.subjectName || confirmed?.course?.title || cs?.name || code;
+    const code = s.code || s.courseCode || "—";
+    const courseCode = s.courseCode || s.code || "—";
+    const name = s.name || s.subjectName || confirmed?.course?.title || code;
     const desc =
       s.description ||
       confirmed?.course?.description ||
-      cs?.description ||
       "Structured laboratory coursework and syllabus-aligned activities.";
     const instructorName =
       facultyUser?.name ||
@@ -2491,7 +2458,7 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
       relatedAssignment?.facultyName ||
       s.instructorName ||
       "Assigned Faculty";
-    const units = s.units || s.credit || confirmed?.course?.units || cs?.credit || "3 Units";
+    const units = s.units || s.credit || confirmed?.course?.units || "3 Units";
     const sem = s.semester || relatedAssignment?.semester || "1st Semester";
 
     return {
@@ -2515,16 +2482,10 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
       semester: sem,
       credit: units,
       units,
-      prerequisite: s.prerequisite || confirmed?.course?.prerequisite || cs?.prerequisite || "None",
+      prerequisite: s.prerequisite || confirmed?.course?.prerequisite || "None",
       confirmedSyllabus: confirmed || null,
-      learningOutcomes:
-        s.learningOutcomes && s.learningOutcomes.length
-          ? s.learningOutcomes
-          : cs?.learningOutcomes || [],
-      learningObjectives:
-        s.learningObjectives && s.learningObjectives.length
-          ? s.learningObjectives
-          : cs?.learningObjectives || [],
+      learningOutcomes: s.learningOutcomes && s.learningOutcomes.length ? s.learningOutcomes : [],
+      learningObjectives: s.learningObjectives && s.learningObjectives.length ? s.learningObjectives : [],
       status: s.status || "active",
       accessCode: s.accessCode || "—",
     };
@@ -2536,72 +2497,188 @@ export function addSubject({
   name,
   courseCode = "",
   description = "",
-  credit = "2 units lec, 1 unit lab",
+  credit = "",
+  lecUnits = 2,
+  labUnits = 1,
+  totalUnits = null,
   prerequisite = "None",
-  yearSemester = "3rd Year, 1st Semester",
+  prerequisites = null,
+  yearLevel = "1st Year",
+  semester = "1st Semester",
+  yearSemester = "",
   accessCode = "",
   facultyId = null,
   schoolYearId = null,
   adminId = "",
 }) {
   if (!code || !name) {
-    throw new Error("Subject code and subject name are required.");
+    throw new Error("Course code and descriptive title are required.");
   }
 
-  // Ensure DB.subjects is initialized from CENTRAL_SUBJECTS if empty
-  if (!DB.subjects || DB.subjects.length === 0) {
-    DB.subjects = [...CENTRAL_SUBJECTS];
-  }
-
-  // Generate unique numeric ID or string ID
-  const existingIds = (DB.subjects || []).map((s) => Number(s.id)).filter((n) => !isNaN(n) && n > 0);
-  const nextId = existingIds.length > 0 ? Math.max(...existingIds) + 1 : 1001;
-
+  const allSubjects = DB.subjects || [];
   const cleanCode = code.trim();
   const cleanName = name.trim();
   const cCode = courseCode ? courseCode.trim() : cleanCode;
-  const accCode = accessCode.trim() || `${cleanCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4)}-${nextId}`;
+  const activeSY = getActiveSchoolYear();
+  const syObj =
+    getSchoolYears().find((y) => String(y.id) === String(schoolYearId)) || activeSY;
+  const targetSyId = syObj?.id || schoolYearId || "sy_2026_2027";
+
+  // Duplicate prevention within the same school year (or catalog)
+  const normNew = normalizeCode(cleanCode);
+  const duplicate = allSubjects.find(
+    (s) =>
+      normalizeCode(s.code || s.courseCode) === normNew &&
+      (!s.schoolYearId || String(s.schoolYearId) === String(targetSyId))
+  );
+  if (duplicate) {
+    throw new Error(`Duplicate subject code: "${cleanCode}" already exists in the curriculum (${duplicate.name}).`);
+  }
+
+  // Resolve yearLevel & semester
+  const resolvedYear = yearLevel || (yearSemester ? yearSemester.split(",")[0]?.trim() : "1st Year");
+  const resolvedSem = semester || (yearSemester ? yearSemester.split(",")[1]?.trim() : "1st Semester");
+  const resolvedYearSem = yearSemester || `${resolvedYear}, ${resolvedSem}`;
+
+  // Resolve units
+  const lec = Number(lecUnits) || 0;
+  const lab = Number(labUnits) || 0;
+  const total = totalUnits !== null && totalUnits !== undefined ? Number(totalUnits) : lec + lab;
+  const creditStr = credit || formatCreditString(lec, lab);
+
+  // Resolve & validate prerequisites
+  const prereqList = Array.isArray(prerequisites)
+    ? prerequisites.filter((p) => p && p.toLowerCase() !== "none")
+    : String(prerequisite || "")
+        .split(/[;,]/)
+        .map((p) => p.trim())
+        .filter((p) => p && p.toLowerCase() !== "none");
+
+  const prereqErr = validatePrerequisites(cleanCode, resolvedYear, resolvedSem, prereqList, allSubjects);
+  if (prereqErr) {
+    throw new Error(prereqErr);
+  }
+
+  const docId = normNew || `SUB_${Date.now()}`;
+  const accCode = accessCode.trim() || docId;
 
   const newSubject = {
-    id: nextId,
+    id: docId,
     code: cleanCode,
     courseCode: cCode,
     name: cleanName,
+    title: cleanName,
     description: description.trim(),
-    credit: credit || "2 units lec, 1 unit lab",
-    units: credit || "2 units lec, 1 unit lab",
-    prerequisite: prerequisite.trim() || "None",
-    yearSemester: yearSemester || "3rd Year, 1st Semester",
+    yearLevel: resolvedYear,
+    yearLevelNum: parseYearLevelNum(resolvedYear),
+    semester: resolvedSem,
+    semesterNum: parseSemesterNum(resolvedSem),
+    yearSemester: resolvedYearSem,
+    lecUnits: lec,
+    labUnits: lab,
+    totalUnits: total,
+    credit: creditStr,
+    units: creditStr,
+    prerequisites: prereqList,
+    prerequisite: prereqList.length > 0 ? prereqList.join("; ") : "None",
+    schoolYearId: targetSyId,
+    schoolYearName: syObj?.schoolYearName || "2026–2027",
     accessCode: accCode,
     instructorId: facultyId ? String(facultyId) : null,
+    sortOrder: allSubjects.length + 1,
     status: "active",
-    learningOutcomes: [
-      `CO1. Demonstrate theoretical and conceptual understanding of ${cleanName};`,
-      `CO2. Execute laboratory experimentation and hands-on procedures for ${cleanName}; and`,
-      `CO3. Evaluate performance findings, telemetry, and system metrics for ${cleanName}.`
-    ],
-    learningObjectives: [
-      `Explain foundational principles and architectural concepts of ${cleanName} (CO1)`,
-      `Apply step-by-step laboratory procedures with compliant expected outputs (CO2)`,
-      `Synthesize analytical findings and troubleshoot edge cases (CO3)`
-    ],
+    isCurriculum: true,
     createdAt: nowISO(),
+    updatedAt: nowISO(),
   };
 
-  DB.subjects = [...DB.subjects, newSubject];
+  DB.subjects = [...allSubjects, newSubject];
 
   let assignmentRecord = null;
-  if (facultyId && schoolYearId) {
+  if (facultyId && targetSyId) {
     assignmentRecord = assignSubject({
       subjectId: newSubject.id,
       facultyId,
-      schoolYearId,
+      schoolYearId: targetSyId,
       adminId,
     });
   }
 
   flush();
   return { subject: newSubject, assignment: assignmentRecord };
+}
+
+export function updateSubjectCurriculum(subjectId, updates = {}) {
+  const allSubjects = DB.subjects || [];
+  const existing = allSubjects.find((s) => String(s.id) === String(subjectId));
+  if (!existing) {
+    throw new Error("Subject not found in curriculum.");
+  }
+
+  const nextCode = (updates.code ?? existing.code ?? "").trim();
+  const nextName = (updates.name ?? existing.name ?? "").trim();
+  if (!nextCode || !nextName) {
+    throw new Error("Course code and descriptive title are required.");
+  }
+
+  const targetSyId = updates.schoolYearId ?? existing.schoolYearId ?? getActiveSchoolYear()?.id;
+  const normNext = normalizeCode(nextCode);
+  const duplicate = allSubjects.find(
+    (s) =>
+      String(s.id) !== String(subjectId) &&
+      normalizeCode(s.code || s.courseCode) === normNext &&
+      (!s.schoolYearId || String(s.schoolYearId) === String(targetSyId))
+  );
+  if (duplicate) {
+    throw new Error(`Duplicate course code: "${nextCode}" already exists (${duplicate.name}).`);
+  }
+
+  const resolvedYear = updates.yearLevel ?? existing.yearLevel ?? "1st Year";
+  const resolvedSem = updates.semester ?? existing.semester ?? "1st Semester";
+  const lec = updates.lecUnits !== undefined ? Number(updates.lecUnits) : Number(existing.lecUnits || 0);
+  const lab = updates.labUnits !== undefined ? Number(updates.labUnits) : Number(existing.labUnits || 0);
+  const total = lec + lab;
+  const creditStr = formatCreditString(lec, lab);
+
+  const prereqList = Array.isArray(updates.prerequisites)
+    ? updates.prerequisites.filter((p) => p && p.toLowerCase() !== "none")
+    : updates.prerequisite !== undefined
+    ? String(updates.prerequisite)
+        .split(/[;,]/)
+        .map((p) => p.trim())
+        .filter((p) => p && p.toLowerCase() !== "none")
+    : existing.prerequisites || [];
+
+  const prereqErr = validatePrerequisites(nextCode, resolvedYear, resolvedSem, prereqList, allSubjects);
+  if (prereqErr) {
+    throw new Error(prereqErr);
+  }
+
+  const updated = {
+    ...existing,
+    ...updates,
+    code: nextCode,
+    courseCode: (updates.courseCode ?? nextCode).trim(),
+    name: nextName,
+    title: nextName,
+    yearLevel: resolvedYear,
+    yearLevelNum: parseYearLevelNum(resolvedYear),
+    semester: resolvedSem,
+    semesterNum: parseSemesterNum(resolvedSem),
+    yearSemester: `${resolvedYear}, ${resolvedSem}`,
+    lecUnits: lec,
+    labUnits: lab,
+    totalUnits: total,
+    credit: creditStr,
+    units: creditStr,
+    prerequisites: prereqList,
+    prerequisite: prereqList.length > 0 ? prereqList.join("; ") : "None",
+    updatedAt: nowISO(),
+  };
+
+  DB.subjects = allSubjects.map((s) => (String(s.id) === String(subjectId) ? updated : s));
+  flush();
+  return updated;
 }
 
 

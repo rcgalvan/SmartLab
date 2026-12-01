@@ -360,7 +360,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
             className={"mode-tab" + (activeTab === "standards" ? " active" : "")}
             onClick={() => setActiveTab("standards")}
           >
-            📘 Curriculum Outcomes & Objectives by Subject ({CENTRAL_SUBJECTS.length})
+            📘 Curriculum Outcomes & Objectives by Subject ({(DB.subjects || []).length})
           </button>
         </div>
 
@@ -714,7 +714,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
               📘 <strong>Curriculum Standards Directory:</strong> STI West Negros University official syllabus Course Learning Outcomes (CO) and Learning Objectives (LO) for every IT Elective. Click "+ Create Lab Topic" on any subject to auto-load its outcomes and objectives.
             </div>
 
-            {CENTRAL_SUBJECTS.map(cs => {
+            {(DB.subjects || []).map(cs => {
               const subMatch = mySubjects.find(s => s.code === cs.code || String(s.id) === String(cs.id));
               const existingTopicsCount = DB.topics.filter(t => String(t.subjectId) === String(subMatch?.id || cs.id)).length;
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   DB,
   flush,
@@ -6,6 +6,7 @@ import {
   getSchoolYears,
   getAssignedFaculty,
   removeSubjectAssignment,
+  updateSubjectCurriculum,
   subscribeDB,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
@@ -15,7 +16,18 @@ import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
 import AssignFacultyModal from "../../components/admin/AssignFacultyModal";
 import AddSubjectModal from "../../components/admin/AddSubjectModal";
-import { CENTRAL_SUBJECTS } from "../../constants/subjects";
+import {
+  YEAR_LEVELS,
+  SEMESTERS,
+  extractYearAndSemester,
+  parseSubjectUnits,
+  getSubjectPrerequisitesList,
+  sortCurriculumSubjects,
+  computeCurriculumTotals,
+  getValidPrerequisiteOptions,
+  detectSuggestedPrerequisites,
+  validatePrerequisites,
+} from "../../utils/curriculumUtils";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
@@ -24,11 +36,25 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
   const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
+  const [selectedYearLevel, setSelectedYearLevel] = useState("ALL");
+  const [selectedSemester, setSelectedSemester] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showSyModal, setShowSyModal] = useState(false);
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [assignSub, setAssignSub] = useState(null);
   const [editSub, setEditSub] = useState(null);
-  const [editForm, setEditForm] = useState({ code: "", name: "", description: "" });
+  const [editForm, setEditForm] = useState({
+    code: "",
+    name: "",
+    yearLevel: "1st Year",
+    semester: "1st Semester",
+    lecUnits: 2,
+    labUnits: 1,
+    prerequisites: [],
+    description: "",
+  });
+  const [editPrereqPick, setEditPrereqPick] = useState("");
+  const [editError, setEditError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [msg, setMsg] = useState("");
 
@@ -42,7 +68,45 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
     });
   }, []);
 
-  const subjectsList = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const allSubjects = useMemo(() => sortCurriculumSubjects(DB.subjects || []), [DB.subjects]);
+
+  // Automatic curriculum loading based on academic year, year level, and semester
+  const filteredSubjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allSubjects.filter((s) => {
+      if (s.schoolYearId && currentSY?.id && String(s.schoolYearId) !== String(currentSY.id)) {
+        return false;
+      }
+      const { yearLevel, semester } = extractYearAndSemester(s);
+      if (selectedYearLevel !== "ALL" && yearLevel !== selectedYearLevel) return false;
+      if (selectedSemester !== "ALL" && semester !== selectedSemester) return false;
+      if (q) {
+        const matchCode = String(s.code || "").toLowerCase().includes(q);
+        const matchName = String(s.name || "").toLowerCase().includes(q);
+        if (!matchCode && !matchName) return false;
+      }
+      return true;
+    });
+  }, [allSubjects, currentSY?.id, selectedYearLevel, selectedSemester, searchQuery]);
+
+  const filteredTotals = useMemo(() => computeCurriculumTotals(filteredSubjects), [filteredSubjects]);
+  const grandTotals = useMemo(
+    () =>
+      computeCurriculumTotals(
+        allSubjects.filter((s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id))
+      ),
+    [allSubjects, currentSY?.id]
+  );
+
+  const editPrereqOptions = useMemo(() => {
+    if (!editSub) return { earlierSubjects: [], validStandings: [] };
+    return getValidPrerequisiteOptions(editForm.yearLevel, editForm.semester, editForm.code, allSubjects);
+  }, [editSub, editForm.yearLevel, editForm.semester, editForm.code, allSubjects]);
+
+  const editSuggestedPrereqs = useMemo(() => {
+    if (!editSub) return [];
+    return detectSuggestedPrerequisites(editForm.code, editForm.yearLevel, editForm.semester, allSubjects);
+  }, [editSub, editForm.code, editForm.yearLevel, editForm.semester, allSubjects]);
 
   const defaultSidebar = sidebar || ADMIN_SIDEBAR_ITEMS;
 
@@ -61,29 +125,66 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   };
 
   const openEdit = (s) => {
+    const { yearLevel, semester } = extractYearAndSemester(s);
+    const { lecUnits, labUnits } = parseSubjectUnits(s);
+    const prereqs = getSubjectPrerequisitesList(s);
+    setEditError("");
+    setEditPrereqPick("");
     setEditSub(s);
-    setEditForm({ code: s.code, name: s.name, description: s.description || "" });
+    setEditForm({
+      code: s.code || "",
+      name: s.name || "",
+      yearLevel,
+      semester,
+      lecUnits,
+      labUnits,
+      prerequisites: prereqs,
+      description: s.description || "",
+    });
   };
 
   const saveEdit = () => {
-    DB.subjects = DB.subjects.map(s => s.id === editSub.id ? { ...s, ...editForm } : s);
-    flush();
-    setMsg("Subject updated successfully.");
-    setEditSub(null);
-    forceUpdate(n => n + 1);
+    setEditError("");
+    const prereqErr = validatePrerequisites(
+      editForm.code,
+      editForm.yearLevel,
+      editForm.semester,
+      editForm.prerequisites,
+      allSubjects
+    );
+    if (prereqErr) {
+      setEditError(prereqErr);
+      return;
+    }
+
+    try {
+      updateSubjectCurriculum(editSub.id, {
+        code: editForm.code,
+        courseCode: editForm.code,
+        name: editForm.name,
+        yearLevel: editForm.yearLevel,
+        semester: editForm.semester,
+        lecUnits: Number(editForm.lecUnits) || 0,
+        labUnits: Number(editForm.labUnits) || 0,
+        prerequisites: editForm.prerequisites,
+        description: editForm.description,
+      });
+      setMsg(`Updated curriculum mapping for ${editForm.code} (${editForm.name}).`);
+      setEditSub(null);
+      forceUpdate((n) => n + 1);
+    } catch (err) {
+      setEditError(err.message || "Failed to update curriculum mapping.");
+    }
   };
 
   const deleteSubject = (s) => {
-    DB.subjects = DB.subjects.filter(x => x.id !== s.id);
-    DB.topics = DB.topics.filter(t => t.subjectId !== s.id);
-    DB.questions = DB.questions.filter(q => !DB.topics.some(t => t.id === q.topicId));
-    DB.enrollments = DB.enrollments.filter(e => e.subjectId !== s.id);
-    // Also clean assignments for this subject
-    DB.subjectAssignments = (DB.subjectAssignments || []).filter(a => String(a.subjectId) !== String(s.id));
+    // Preserve student records, grades, enrollment history, and faculty records
+    DB.subjects = (DB.subjects || []).filter((x) => String(x.id) !== String(s.id));
+    DB.subjectAssignments = (DB.subjectAssignments || []).filter((a) => String(a.subjectId) !== String(s.id));
     flush();
-    setMsg("Subject and its assignments were deleted.");
+    setMsg(`Removed "${s.code} — ${s.name}" from the active curriculum catalog.`);
     setDeleteConfirm(null);
-    forceUpdate(n => n + 1);
+    forceUpdate((n) => n + 1);
   };
 
   const handleQuickUnassign = (s) => {
@@ -93,16 +194,18 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
       return;
     }
     const asgn = (DB.subjectAssignments || []).find(
-      a => String(a.subjectId) === String(s.id) && String(a.schoolYearId) === String(currentSY.id)
+      (a) => String(a.subjectId) === String(s.id) && String(a.schoolYearId) === String(currentSY.id)
     );
     if (asgn) {
       removeSubjectAssignment(asgn.id);
     } else {
-      DB.subjects = DB.subjects.map(sub => String(sub.id) === String(s.id) ? { ...sub, instructorId: null } : sub);
+      DB.subjects = (DB.subjects || []).map((sub) =>
+        String(sub.id) === String(s.id) ? { ...sub, instructorId: null } : sub
+      );
       flush();
     }
     setMsg(`Unassigned faculty from ${s.code} for ${currentSY.schoolYearName}.`);
-    forceUpdate(n => n + 1);
+    forceUpdate((n) => n + 1);
   };
 
   return (
@@ -113,16 +216,15 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
           <div className="ph" style={{ margin: 0 }}>
-            <h1>All Subjects &amp; Faculty Assignments</h1>
-            <p>Admin control over subject catalogs, faculty assignments, and school year academic cycles.</p>
+            <h1>Curriculum Mapping &amp; Faculty Assignments</h1>
+            <p>Manage official curriculum subjects, year/semester mapping, unit totals, prerequisites, and faculty assignments.</p>
           </div>
 
-          {/* School Year Filter & Manage Button */}
           <SchoolYearFilter
             selectedYearId={selectedSyId}
             onChange={(sy) => {
               setSelectedSyId(sy.id);
-              forceUpdate(n => n + 1);
+              forceUpdate((n) => n + 1);
             }}
             showManageButton={true}
             onManage={() => setShowSyModal(true)}
@@ -131,11 +233,61 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
         {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
 
+        {/* Automatic Curriculum Filters & Totals Bar */}
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card-b" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "14px 18px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+              <select
+                className="fc"
+                style={{ width: 160 }}
+                value={selectedYearLevel}
+                onChange={(e) => setSelectedYearLevel(e.target.value)}
+                aria-label="Filter by Year Level"
+              >
+                <option value="ALL">All Year Levels</option>
+                {YEAR_LEVELS.map((yl) => (
+                  <option key={yl} value={yl}>{yl}</option>
+                ))}
+              </select>
+
+              <select
+                className="fc"
+                style={{ width: 165 }}
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                aria-label="Filter by Semester"
+              >
+                <option value="ALL">All Semesters</option>
+                {SEMESTERS.map((sem) => (
+                  <option key={sem} value={sem}>{sem}</option>
+                ))}
+              </select>
+
+              <input
+                className="fc"
+                style={{ width: 220 }}
+                placeholder="Search code or title..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", fontSize: "0.84rem" }}>
+              <span className="badge b-blue" style={{ padding: "5px 10px" }}>
+                Showing: {filteredTotals.count} subjects | LEC: {filteredTotals.lec} | LAB: {filteredTotals.lab} | TOTAL: {filteredTotals.total}
+              </span>
+              <span className="badge" style={{ background: "#10213F", color: "#fff", padding: "5px 10px" }}>
+                Grand Total: {grandTotals.count} subjects | {grandTotals.lec} LEC / {grandTotals.lab} LAB / {grandTotals.total} Units
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div className="card">
           <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#10213F" }}>
-                Subjects for School Year: <strong>{currentSY?.schoolYearName || "All Years"}</strong>
+                Curriculum for School Year: <strong>{currentSY?.schoolYearName || "All Years"}</strong>
                 {currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
               </h3>
             </div>
@@ -148,68 +300,63 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 ➕ Add Subject
               </button>
               <span style={{ fontSize: "0.82rem", color: "#5B6B82" }}>
-                Total: {subjectsList.length} subject(s)
+                {filteredSubjects.length} subject(s)
               </span>
             </div>
           </div>
 
           <div className="card-b" style={{ padding: 0 }}>
-            {subjectsList.length === 0 ? (
+            {filteredSubjects.length === 0 ? (
               <div className="empty">
                 <div className="ei">📚</div>
-                <h3>No subjects yet</h3>
+                <h3>No curriculum subjects match the selected filters</h3>
               </div>
             ) : (
               <div className="tbl-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Subject Name</th>
+                      <th>Course Code</th>
+                      <th>Descriptive Title</th>
+                      <th>Year &amp; Sem</th>
+                      <th style={{ textAlign: "center" }}>LEC</th>
+                      <th style={{ textAlign: "center" }}>LAB</th>
+                      <th style={{ textAlign: "center" }}>TOTAL</th>
+                      <th>Pre-requisites</th>
                       <th>Assigned Faculty</th>
-                      <th>School Year</th>
-                      <th>Students</th>
-                      <th>Topics</th>
-                      <th>Access Code</th>
                       <th style={{ textAlign: "right" }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {subjectsList.map(s => {
+                    {filteredSubjects.map((s) => {
                       const faculty = getAssignedFaculty(s.id, currentSY.id);
-                      const tCount = DB.topics.filter(t => String(t.subjectId) === String(s.id)).length;
-                      const eCount = DB.enrollments.filter(e => String(e.subjectId) === String(s.id)).length;
+                      const { yearLevel, semester } = extractYearAndSemester(s);
+                      const { lecUnits, labUnits, totalUnits } = parseSubjectUnits(s);
+                      const prereqs = getSubjectPrerequisitesList(s);
 
                       return (
                         <tr key={s.id}>
                           <td><span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span></td>
-                          <td className="fw7" style={{ color: "#0f172a" }}>
-                            {s.name}
+                          <td className="fw7" style={{ color: "#0f172a" }}>{s.name}</td>
+                          <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap" }}>
+                            {yearLevel} — {semester}
+                          </td>
+                          <td style={{ textAlign: "center", fontWeight: 600 }}>{lecUnits || "—"}</td>
+                          <td style={{ textAlign: "center", fontWeight: 600 }}>{labUnits || "—"}</td>
+                          <td style={{ textAlign: "center", fontWeight: 800, color: "#10213F" }}>{totalUnits}</td>
+                          <td style={{ fontSize: "0.8rem", color: "#334155" }}>
+                            {prereqs.length > 0 ? prereqs.join("; ") : <span style={{ color: "#94a3b8" }}>None</span>}
                           </td>
                           <td>
                             {faculty ? (
-                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                <span style={{ fontWeight: 700, color: "#1e3a8a" }}>
-                                  👨‍🏫 {faculty.name || faculty.fullName}
-                                </span>
-                              </div>
+                              <span style={{ fontWeight: 700, color: "#1e3a8a" }}>
+                                👨‍🏫 {faculty.name || faculty.fullName}
+                              </span>
                             ) : (
                               <span className="badge b-amber" style={{ fontWeight: 700 }}>
                                 Unassigned
                               </span>
                             )}
-                          </td>
-                          <td>
-                            <span style={{ fontSize: "0.82rem", color: "#475569", fontWeight: 600 }}>
-                              {currentSY?.schoolYearName}
-                            </span>
-                          </td>
-                          <td>{eCount}</td>
-                          <td>{tCount}</td>
-                          <td>
-                            <span className="code-pill" style={{ fontSize: ".75rem", padding: "4px 9px" }}>
-                              {s.accessCode || "—"}
-                            </span>
                           </td>
                           <td style={{ textAlign: "right" }}>
                             <div className="fac gap7" style={{ justifyContent: "flex-end" }}>
@@ -223,7 +370,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                                 }}
                                 title="Assign or reassign faculty for this school year"
                               >
-                                {faculty ? "Reassign" : "Assign Faculty"}
+                                {faculty ? "Reassign" : "Assign"}
                               </button>
 
                               {faculty && (
@@ -238,7 +385,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                               )}
 
                               <button className="btn btn-outline btn-sm" onClick={() => openEdit(s)}>
-                                Edit
+                                Map / Edit
                               </button>
                               <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(s)}>
                                 Delete
@@ -249,6 +396,17 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                       );
                     })}
                   </tbody>
+                  <tfoot>
+                    <tr style={{ background: "#f8fafc", fontWeight: 800, borderTop: "2px solid #cbd5e1" }}>
+                      <td colSpan={3} style={{ textAlign: "right", color: "#10213F" }}>
+                        TOTAL UNITS ({filteredTotals.count} subjects)
+                      </td>
+                      <td style={{ textAlign: "center", color: "#10213F" }}>{filteredTotals.lec}</td>
+                      <td style={{ textAlign: "center", color: "#10213F" }}>{filteredTotals.lab}</td>
+                      <td style={{ textAlign: "center", color: "#2D5F9F" }}>{filteredTotals.total}</td>
+                      <td colSpan={3}></td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             )}
@@ -264,7 +422,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           onClose={() => setAssignSub(null)}
           onAssigned={() => {
             setMsg("Faculty assignment updated successfully.");
-            forceUpdate(n => n + 1);
+            forceUpdate((n) => n + 1);
           }}
         />
 
@@ -277,8 +435,8 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           onAdded={({ subject, assignment }) => {
             setMsg(
               assignment
-                ? `Subject "${subject.name}" (${subject.code}) created and assigned successfully!`
-                : `Subject "${subject.name}" (${subject.code}) created successfully!`
+                ? `Subject "${subject.name}" (${subject.code}) added and assigned successfully!`
+                : `Subject "${subject.name}" (${subject.code}) added to curriculum!`
             );
             forceUpdate((n) => n + 1);
             setTimeout(() => setMsg(""), 6000);
@@ -291,33 +449,185 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           user={user}
           onClose={() => setShowSyModal(false)}
           onUpdated={() => {
-            forceUpdate(n => n + 1);
+            forceUpdate((n) => n + 1);
           }}
         />
 
-        {/* Edit Subject Details Modal */}
+        {/* Curriculum Mapping & Edit Modal */}
         {editSub && (
           <div className="modal-bg" onClick={() => setEditSub(null)}>
-            <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600, width: "95%" }}>
               <div className="modal-h">
-                <h3 style={{ margin: 0 }}>Edit Subject</h3>
+                <h3 style={{ margin: 0 }}>Edit Curriculum Mapping — {editSub.code}</h3>
                 <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)} aria-label="Close edit subject modal">✕</button>
               </div>
-              <div className="modal-b">
-                <div className="fg">
-                  <label className="fl">Code</label>
-                  <input className="fc" value={editForm.code} onChange={e => setEditForm(f => ({ ...f, code: e.target.value }))} />
+              <div className="modal-b" style={{ maxHeight: "75vh", overflowY: "auto" }}>
+                {editError && <div className="alert al-err" style={{ marginBottom: 14 }}>⚠️ {editError}</div>}
+
+                <div style={{ display: "grid", gridTemplateColumns: "0.7fr 1.3fr", gap: 12 }}>
+                  <div className="fg">
+                    <label className="fl">Course Code</label>
+                    <input
+                      className="fc"
+                      value={editForm.code}
+                      onChange={(e) => setEditForm((f) => ({ ...f, code: e.target.value }))}
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Descriptive Title</label>
+                    <input
+                      className="fc"
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                    />
+                  </div>
                 </div>
-                <div className="fg">
-                  <label className="fl">Name</label>
-                  <input className="fc" value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} />
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div className="fg">
+                    <label className="fl">Year Level</label>
+                    <select
+                      className="fc"
+                      value={editForm.yearLevel}
+                      onChange={(e) => setEditForm((f) => ({ ...f, yearLevel: e.target.value }))}
+                    >
+                      {YEAR_LEVELS.map((yl) => (
+                        <option key={yl} value={yl}>{yl}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Semester</label>
+                    <select
+                      className="fc"
+                      value={editForm.semester}
+                      onChange={(e) => setEditForm((f) => ({ ...f, semester: e.target.value }))}
+                    >
+                      {SEMESTERS.map((sem) => (
+                        <option key={sem} value={sem}>{sem}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                  <div className="fg">
+                    <label className="fl">LEC Units</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={12}
+                      className="fc"
+                      value={editForm.lecUnits}
+                      onChange={(e) => setEditForm((f) => ({ ...f, lecUnits: Math.max(0, Number(e.target.value)) }))}
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">LAB Units</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={12}
+                      className="fc"
+                      value={editForm.labUnits}
+                      onChange={(e) => setEditForm((f) => ({ ...f, labUnits: Math.max(0, Number(e.target.value)) }))}
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">TOTAL Units</label>
+                    <input
+                      className="fc"
+                      readOnly
+                      value={(Number(editForm.lecUnits) || 0) + (Number(editForm.labUnits) || 0)}
+                      style={{ background: "#f1f5f9", fontWeight: 800 }}
+                    />
+                  </div>
+                </div>
+
+                <div className="fg">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                    <label className="fl" style={{ margin: 0 }}>Prerequisites (Validated)</label>
+                    {editSuggestedPrereqs.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() =>
+                          setEditForm((f) => ({
+                            ...f,
+                            prerequisites: Array.from(new Set([...f.prerequisites, ...editSuggestedPrereqs])),
+                          }))
+                        }
+                        style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px" }}
+                      >
+                        ✨ Auto-Detect: {editSuggestedPrereqs.join(", ")}
+                      </button>
+                    )}
+                  </div>
+                  <select
+                    className="fc"
+                    value={editPrereqPick}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val && !editForm.prerequisites.includes(val)) {
+                        setEditForm((f) => ({ ...f, prerequisites: [...f.prerequisites, val] }));
+                      }
+                      setEditPrereqPick("");
+                    }}
+                  >
+                    <option value="">-- Add Prerequisite Subject or Standing --</option>
+                    <optgroup label="Earlier Term Subjects">
+                      {editPrereqOptions.earlierSubjects.map((s) => (
+                        <option key={s.id} value={s.code}>
+                          {s.code} — {s.name} ({s.yearLevel}, {s.semester})
+                        </option>
+                      ))}
+                    </optgroup>
+                    {editPrereqOptions.validStandings.length > 0 && (
+                      <optgroup label="Academic Standing">
+                        {editPrereqOptions.validStandings.map((st) => (
+                          <option key={st} value={st}>{st}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+
+                  {editForm.prerequisites.length > 0 ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                      {editForm.prerequisites.map((p) => (
+                        <span key={p} className="badge b-blue" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                          {p}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditForm((f) => ({
+                                ...f,
+                                prerequisites: f.prerequisites.filter((x) => x !== p),
+                              }))
+                            }
+                            style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0 }}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="fhint">None</div>
+                  )}
+                </div>
+
                 <div className="fg">
                   <label className="fl">Description</label>
-                  <textarea className="fc" rows={3} value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} />
+                  <textarea
+                    className="fc"
+                    rows={2}
+                    value={editForm.description}
+                    onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                  />
                 </div>
+
                 <div className="fac gap8">
-                  <button className="btn btn-primary" onClick={saveEdit}>Save Changes</button>
+                  <button className="btn btn-primary" onClick={saveEdit}>Save Mapping</button>
                   <button className="btn btn-ghost" onClick={() => setEditSub(null)}>Cancel</button>
                 </div>
               </div>
@@ -329,18 +639,14 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           open={!!deleteConfirm}
           onClose={() => setDeleteConfirm(null)}
           onConfirm={() => deleteSubject(deleteConfirm)}
-          title="Delete Subject?"
+          title="Remove Subject from Curriculum?"
           message={
-            'This permanently deletes "' +
+            'This removes "' +
             (deleteConfirm && deleteConfirm.name) +
-            '" — including ' +
-            (deleteConfirm ? DB.topics.filter(t => t.subjectId === deleteConfirm.id).length : 0) +
-            " lab topic(s), all their questions, and " +
-            (deleteConfirm ? DB.enrollments.filter(e => e.subjectId === deleteConfirm.id).length : 0) +
-            " student enrollment(s). This cannot be undone."
+            '" and its faculty assignments from the active curriculum catalog. Existing student records, grades, and enrollment history are preserved.'
           }
           requireTextMatch={deleteConfirm ? deleteConfirm.code : ""}
-          confirmLabel="Delete Subject"
+          confirmLabel="Remove Subject"
           danger
         />
       </main>

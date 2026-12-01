@@ -40,7 +40,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
     });
   }, []);
 
-  const subjectsList = (DB.subjects && DB.subjects.length > 0) ? DB.subjects : CENTRAL_SUBJECTS;
+  const subjectsList = DB.subjects || [];
   const totalSubjects = subjectsList.length;
   const assignedCount = subjectsList.filter((s) => Boolean(getAssignedFaculty(s.id, currentSY.id))).length;
   const unassignedCount = totalSubjects - assignedCount;

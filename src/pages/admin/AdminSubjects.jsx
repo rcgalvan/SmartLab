@@ -477,7 +477,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                               )}
 
                               <button className="btn btn-outline btn-sm" onClick={() => openEdit(s)}>
-                                Map / Edit
+                                Edit
                               </button>
                               <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(s)}>
                                 Delete

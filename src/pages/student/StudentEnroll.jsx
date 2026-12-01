@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { DB, flush, subscribeDB } from "../../dataLayer";
+import { DB, flush, getActiveSchoolYear, subscribeDB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { STUDENT_SIDEBAR_ITEMS } from "./StudentDashboard";
@@ -21,7 +21,10 @@ export default function StudentEnroll({ user, setPage, sidebar }) {
 
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
 
-  const allSubjects = DB.subjects || [];
+  const activeSyId = getActiveSchoolYear()?.id;
+  const allSubjects = (DB.subjects || []).filter(
+    (s) => !s.schoolYearId || !activeSyId || String(s.schoolYearId) === String(activeSyId)
+  );
   const enrolled = (DB.enrollments || []).filter(e => String(e.studentId) === String(user.id));
   // All 8 curriculum subjects are recognized as enrolled system-wide for students
   const mySubjects = allSubjects;

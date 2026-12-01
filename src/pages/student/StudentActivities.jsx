@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DB } from "../../dataLayer";
+import { DB, getActiveSchoolYear } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { STUDENT_SIDEBAR_ITEMS } from "./StudentDashboard";
@@ -15,7 +15,10 @@ export default function StudentActivities({ user, setPage, sidebar, myTopics }) 
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
 
   // Robust matching for subjects and topics
-  const allSubjects = DB.subjects || [];
+  const activeSyId = getActiveSchoolYear()?.id;
+  const allSubjects = (DB.subjects || []).filter(
+    (s) => !s.schoolYearId || !activeSyId || String(s.schoolYearId) === String(activeSyId)
+  );
   const enrolled = (DB.enrollments || []).filter(e => String(e.studentId) === String(user.id));
   const mySubjects = allSubjects.filter(s => enrolled.some(e => String(e.subjectId) === String(s.id)));
 

@@ -7,6 +7,8 @@ import {
   getAssignedFaculty,
   removeSubjectAssignment,
   updateSubjectCurriculum,
+  initializeSchoolYearCurriculum,
+  promoteSchoolYearToMasterCurriculum,
   subscribeDB,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
@@ -56,6 +58,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const [editPrereqPick, setEditPrereqPick] = useState("");
   const [editError, setEditError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [promoteConfirm, setPromoteConfirm] = useState(false);
   const [msg, setMsg] = useState("");
 
   const activeSY = getActiveSchoolYear();
@@ -98,15 +101,23 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
     [allSubjects, currentSY?.id]
   );
 
+  const sySubjects = useMemo(
+    () =>
+      allSubjects.filter(
+        (s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+      ),
+    [allSubjects, currentSY?.id]
+  );
+
   const editPrereqOptions = useMemo(() => {
     if (!editSub) return { earlierSubjects: [], validStandings: [] };
-    return getValidPrerequisiteOptions(editForm.yearLevel, editForm.semester, editForm.code, allSubjects);
-  }, [editSub, editForm.yearLevel, editForm.semester, editForm.code, allSubjects]);
+    return getValidPrerequisiteOptions(editForm.yearLevel, editForm.semester, editForm.code, sySubjects);
+  }, [editSub, editForm.yearLevel, editForm.semester, editForm.code, sySubjects]);
 
   const editSuggestedPrereqs = useMemo(() => {
     if (!editSub) return [];
-    return detectSuggestedPrerequisites(editForm.code, editForm.yearLevel, editForm.semester, allSubjects);
-  }, [editSub, editForm.code, editForm.yearLevel, editForm.semester, allSubjects]);
+    return detectSuggestedPrerequisites(editForm.code, editForm.yearLevel, editForm.semester, sySubjects);
+  }, [editSub, editForm.code, editForm.yearLevel, editForm.semester, sySubjects]);
 
   const defaultSidebar = sidebar || ADMIN_SIDEBAR_ITEMS;
 
@@ -150,7 +161,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
       editForm.yearLevel,
       editForm.semester,
       editForm.prerequisites,
-      allSubjects
+      sySubjects
     );
     if (prereqErr) {
       setEditError(prereqErr);
@@ -291,7 +302,34 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 {currentSY?.isActive && <span className="badge b-blue" style={{ marginLeft: 8, fontSize: "0.72rem" }}>Active Academic Year</span>}
               </h3>
             </div>
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              {sySubjects.length === 0 && (DB.masterCurriculum || []).length > 0 && (
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    try {
+                      const count = initializeSchoolYearCurriculum(currentSY.id, currentSY.schoolYearName);
+                      setMsg(`Initialized ${count} subjects for ${currentSY.schoolYearName} from the Master Curriculum.`);
+                      forceUpdate((n) => n + 1);
+                    } catch (err) {
+                      setMsg(`Error: ${err.message}`);
+                    }
+                  }}
+                  style={{ fontWeight: 700 }}
+                >
+                  📥 Initialize from Master
+                </button>
+              )}
+              {sySubjects.length > 0 && (
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setPromoteConfirm(true)}
+                  style={{ fontWeight: 700, borderColor: "#10213F", color: "#10213F" }}
+                  title="Explicitly save this school year's approved curriculum as the Master Curriculum template for future school years"
+                >
+                  ⭐ Update Master Curriculum
+                </button>
+              )}
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowAddSubject(true)}
@@ -634,6 +672,25 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             </div>
           </div>
         )}
+
+        <ConfirmModal
+          open={promoteConfirm}
+          onClose={() => setPromoteConfirm(false)}
+          onConfirm={() => {
+            try {
+              const count = promoteSchoolYearToMasterCurriculum(currentSY.id, user?.name || user?.id || "Admin");
+              setMsg(`Master Curriculum updated with ${count} approved subjects from ${currentSY.schoolYearName}. Existing/past school years remain unchanged.`);
+            } catch (err) {
+              setMsg(`Failed to update Master Curriculum: ${err.message}`);
+            } finally {
+              setPromoteConfirm(false);
+              forceUpdate((n) => n + 1);
+            }
+          }}
+          title="Update Master Curriculum?"
+          message={`This explicitly updates the Master Curriculum template in Firestore using the ${sySubjects.length} subjects from ${currentSY?.schoolYearName}. Future newly created school years will inherit this template, while existing/past school years remain untouched.`}
+          confirmLabel="Update Master Curriculum"
+        />
 
         <ConfirmModal
           open={!!deleteConfirm}

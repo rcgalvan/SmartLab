@@ -1,4 +1,4 @@
-import { DB } from "../../dataLayer";
+import { DB, getActiveSchoolYear } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { STUDENT_SIDEBAR_ITEMS } from "./StudentDashboard";
@@ -11,7 +11,10 @@ export default function StudentSubjectView({ user, subjectId, setPage, sidebar }
   const router = useRouter();
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
 
-  const allSubjects = DB.subjects || [];
+  const activeSyId = getActiveSchoolYear()?.id;
+  const allSubjects = (DB.subjects || []).filter(
+    (s) => !s.schoolYearId || !activeSyId || String(s.schoolYearId) === String(activeSyId)
+  );
   const subject = allSubjects.find(s => String(s.id) === String(subjectId));
   const myTopics = (DB.topics || []).filter(t => String(t.subjectId) === String(subjectId) && t.status === "published");
   

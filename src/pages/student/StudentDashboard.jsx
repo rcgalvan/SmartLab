@@ -62,7 +62,9 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
 
   // Robust ID comparison matching string or number, with fallback to authoritative curriculum subjects
-  const allSubjects = DB.subjects || [];
+  const allSubjects = (DB.subjects || []).filter(
+    (s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+  );
   const enrolled = (DB.enrollments || []).filter((e) => String(e.studentId) === String(user.id));
   // All 8 curriculum subjects are automatically enrolled system-wide for students
   const mySubjects = allSubjects;

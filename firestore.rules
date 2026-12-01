@@ -90,6 +90,11 @@ service cloud.firestore {
       allow write: if isStaff() && me().role in ['admin', 'super_admin'];
     }
 
+    match /masterCurriculum/{id} {
+      allow read: if active();
+      allow write: if isStaff() && me().role in ['admin', 'super_admin'];
+    }
+
     match /subjectAssignments/{id} {
       allow read: if active();
       allow write: if isStaff() && me().role in ['admin', 'super_admin'];

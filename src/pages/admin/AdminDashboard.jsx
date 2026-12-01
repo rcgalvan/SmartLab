@@ -40,7 +40,9 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
     });
   }, []);
 
-  const subjectsList = DB.subjects || [];
+  const subjectsList = (DB.subjects || []).filter(
+    (s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+  );
   const totalSubjects = subjectsList.length;
   const assignedCount = subjectsList.filter((s) => Boolean(getAssignedFaculty(s.id, currentSY.id))).length;
   const unassignedCount = totalSubjects - assignedCount;

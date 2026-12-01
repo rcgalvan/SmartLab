@@ -54,6 +54,7 @@ import {
 export const COLLECTIONS = [
   "users",
   "subjects",
+  "masterCurriculum",
   "topics",
   "questions",
   "enrollments",
@@ -307,6 +308,21 @@ const desc = (key) => (a, b) => String(b[key] || "").localeCompare(String(a[key]
 const SORTERS = {
   users: asc("createdAt"),
   subjects: (a, b) => {
+    const termA = getTermRank(
+      a.yearLevel || extractYearAndSemester(a).yearLevel,
+      a.semester || extractYearAndSemester(a).semester
+    );
+    const termB = getTermRank(
+      b.yearLevel || extractYearAndSemester(b).yearLevel,
+      b.semester || extractYearAndSemester(b).semester
+    );
+    if (termA !== termB) return termA - termB;
+    const orderA = Number(a.sortOrder ?? 9999);
+    const orderB = Number(b.sortOrder ?? 9999);
+    if (orderA !== orderB) return orderA - orderB;
+    return String(a.code || "").localeCompare(String(b.code || ""));
+  },
+  masterCurriculum: (a, b) => {
     const termA = getTermRank(
       a.yearLevel || extractYearAndSemester(a).yearLevel,
       a.semester || extractYearAndSemester(a).semester
@@ -607,6 +623,7 @@ function startRealtimeSync(profile) {
     // Staff listen to full collections
     attachCollectionListener("users", collection(db, "users"), (d) => normalizeUser(d.data(), d.id));
     attachCollectionListener("subjects", collection(db, "subjects"));
+    attachCollectionListener("masterCurriculum", collection(db, "masterCurriculum"));
     attachCollectionListener("topics", collection(db, "topics"));
     attachCollectionListener("questions", collection(db, "questions"));
     attachCollectionListener("enrollments", collection(db, "enrollments"));
@@ -689,9 +706,10 @@ async function loadForUser(profile) {
   const data = {};
 
   if (isStaff) {
-    const [users, subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
+    const [users, subjects, masterCurriculum, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
       readAll("users"),
       readAll("subjects"),
+      readAll("masterCurriculum"),
       readAll("topics"),
       readAll("questions"),
       readAll("enrollments"),
@@ -701,7 +719,7 @@ async function loadForUser(profile) {
       readAll("schoolYears"),
       readAll("subjectAssignments"),
     ]);
-    Object.assign(data, { users, subjects, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
+    Object.assign(data, { users, subjects, masterCurriculum, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
     if (profile.role === "super_admin") {
       const [pendingAccounts, auditLog] = await Promise.all([readAll("pendingAccounts"), readAll("auditLog")]);
       Object.assign(data, { pendingAccounts, auditLog });
@@ -2190,6 +2208,124 @@ export function setActiveSchoolYear(schoolYearId, adminId = "") {
   return getActiveSchoolYear();
 }
 
+export function initializeSchoolYearCurriculum(schoolYearId, schoolYearName = "") {
+  if (!schoolYearId) throw new Error("School Year ID is required.");
+  const masterList = DB.masterCurriculum || [];
+  if (masterList.length === 0) {
+    throw new Error("Master Curriculum is empty in Firestore.");
+  }
+
+  const syObj = (DB.schoolYears || []).find((sy) => String(sy.id) === String(schoolYearId));
+  const resolvedSyName = schoolYearName || syObj?.schoolYearName || schoolYearId;
+  const existingSubjects = DB.subjects || [];
+  const existingCodesForSY = new Set(
+    existingSubjects
+      .filter((s) => String(s.schoolYearId) === String(schoolYearId))
+      .map((s) => normalizeCode(s.code || s.courseCode))
+  );
+
+  const now = nowISO();
+  const cloned = [];
+  masterList.forEach((m, idx) => {
+    const codeKey = normalizeCode(m.code || m.courseCode);
+    if (!codeKey || existingCodesForSY.has(codeKey)) return;
+    const docId = `${schoolYearId}__${codeKey}`;
+    cloned.push({
+      ...m,
+      id: docId,
+      code: m.code,
+      courseCode: m.courseCode || m.code,
+      name: m.name,
+      title: m.title || m.name,
+      schoolYearId: String(schoolYearId),
+      schoolYearName: resolvedSyName,
+      masterSubjectId: String(m.id || codeKey),
+      instructorId: null,
+      accessCode: codeKey,
+      sortOrder: m.sortOrder ?? idx + 1,
+      status: m.status || "active",
+      isCurriculum: true,
+      isMaster: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  if (cloned.length > 0) {
+    DB.subjects = [...existingSubjects, ...cloned];
+    flush();
+  }
+  return cloned.length;
+}
+
+export function promoteSchoolYearToMasterCurriculum(schoolYearId, adminId = "") {
+  if (!schoolYearId) throw new Error("School Year ID is required.");
+  const sySubjects = (DB.subjects || []).filter(
+    (s) => String(s.schoolYearId) === String(schoolYearId)
+  );
+  if (sySubjects.length === 0) {
+    throw new Error("No subjects found for the selected school year to promote.");
+  }
+
+  // Validate all prerequisites before updating master curriculum
+  for (const s of sySubjects) {
+    const { yearLevel, semester } = extractYearAndSemester(s);
+    const err = validatePrerequisites(s.code, yearLevel, semester, s.prerequisites || [], sySubjects);
+    if (err) {
+      throw new Error(`Cannot update Master Curriculum: ${err}`);
+    }
+  }
+
+  const now = nowISO();
+  const seen = new Set();
+  const newMaster = [];
+  sySubjects.forEach((s, idx) => {
+    const codeKey = normalizeCode(s.code || s.courseCode);
+    if (!codeKey || seen.has(codeKey)) return;
+    seen.add(codeKey);
+    newMaster.push({
+      id: codeKey,
+      code: s.code,
+      courseCode: s.courseCode || s.code,
+      name: s.name,
+      title: s.title || s.name,
+      description: s.description || "",
+      yearLevel: s.yearLevel,
+      yearLevelNum: s.yearLevelNum,
+      semester: s.semester,
+      semesterNum: s.semesterNum,
+      yearSemester: s.yearSemester,
+      lecUnits: s.lecUnits,
+      labUnits: s.labUnits,
+      totalUnits: s.totalUnits,
+      credit: s.credit,
+      units: s.units,
+      prerequisites: s.prerequisites || [],
+      prerequisite: s.prerequisite || "None",
+      accessCode: codeKey,
+      sortOrder: s.sortOrder ?? idx + 1,
+      status: s.status || "active",
+      isMaster: true,
+      updatedBy: adminId || "admin",
+      createdAt: s.createdAt || now,
+      updatedAt: now,
+    });
+  });
+
+  DB.masterCurriculum = newMaster;
+  if (DB.auditLog) {
+    DB.auditLog.unshift({
+      id: Date.now() + Math.random(),
+      actorName: adminId || "Admin",
+      action: "Updated Master Curriculum",
+      target: `Promoted ${newMaster.length} subjects from ${schoolYearId}`,
+      at: now,
+    });
+  }
+  flush();
+  return newMaster.length;
+}
+
 export function createSchoolYear(rawName, isActive = false, adminId = "") {
   let name = String(rawName || "").trim();
   // Standardize hyphens to en-dash: e.g. 2026-2027 -> 2026–2027
@@ -2218,6 +2354,10 @@ export function createSchoolYear(rawName, isActive = false, adminId = "") {
   }
 
   DB.schoolYears = [...(DB.schoolYears || []), newSY];
+  // Automatically initialize the new School Year's curriculum from the Master Curriculum in Firestore
+  if ((DB.masterCurriculum || []).length > 0) {
+    initializeSchoolYearCurriculum(newSY.id, newSY.schoolYearName);
+  }
   flush();
   return newSY;
 }
@@ -2229,7 +2369,10 @@ export function deleteSchoolYear(schoolYearId) {
     throw new Error("Cannot delete the currently active school year. Please activate another school year first.");
   }
   DB.schoolYears = current.filter((sy) => String(sy.id) !== String(schoolYearId));
-  // Also clean up assignments belonging to this deleted school year
+  // Clean up per-SY curriculum subjects and assignments without affecting masterCurriculum or other SYs
+  DB.subjects = (DB.subjects || []).filter(
+    (s) => String(s.schoolYearId) !== String(schoolYearId)
+  );
   DB.subjectAssignments = (DB.subjectAssignments || []).filter(
     (a) => String(a.schoolYearId) !== String(schoolYearId)
   );

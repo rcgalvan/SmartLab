@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
@@ -15,10 +16,10 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
   const [filter, setFilter] = useState({ topicId: "", phase: "", status: "" });
 
   const statusLabel = {
-    submitted: "⏳ Submitted",
-    under_review: "👀 Under Review",
-    graded: "✅ Graded",
-    returned: "⚠️ Returned for Revision",
+    submitted: "Submitted",
+    under_review: "Under Review",
+    graded: "Graded",
+    returned: "Returned for Revision",
   };
 
   const statusBadge = {
@@ -62,19 +63,19 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
                 <label className="fl">Filter by Phase</label>
                 <select className="fc" value={filter.phase} onChange={e => setFilter(f => ({ ...f, phase: e.target.value }))}>
                   <option value="">All Phases</option>
-                  <option value="prelab">📋 Pre-Lab</option>
-                  <option value="inlab">🔬 In-Lab</option>
-                  <option value="postlab">📝 Post-Lab</option>
+                  <option value="prelab">Pre-Lab</option>
+                  <option value="inlab">In-Lab</option>
+                  <option value="postlab">Post-Lab</option>
                 </select>
               </div>
               <div className="fg" style={{ margin: 0, minWidth: 170 }}>
                 <label className="fl">Filter by Status</label>
                 <select className="fc" value={filter.status} onChange={e => setFilter(f => ({ ...f, status: e.target.value }))}>
                   <option value="">All Statuses</option>
-                  <option value="submitted">⏳ Submitted (Waiting Review)</option>
-                  <option value="under_review">👀 Under Review</option>
-                  <option value="graded">✅ Graded</option>
-                  <option value="returned">⚠️ Returned for Revision</option>
+                  <option value="submitted">Submitted (Waiting Review)</option>
+                  <option value="under_review">Under Review</option>
+                  <option value="graded">Graded</option>
+                  <option value="returned">Returned for Revision</option>
                 </select>
               </div>
               <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-end", marginBottom: 1 }} onClick={() => setFilter({ topicId: "", phase: "", status: "" })}>Clear</button>
@@ -86,7 +87,7 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {subs.length === 0 ? (
               <div className="empty">
-                <div className="ei">📋</div>
+                <div className="ei"><AppIcon name="submissions" size={40} strokeWidth={1.6} /></div>
                 <h3>No submissions found</h3>
                 <p className="txs tm">When students submit their laboratory manual and proofs of work, they will appear here.</p>
               </div>
@@ -142,7 +143,7 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
                           </td>
                           <td>
                             <span className="badge b-purple" style={{ fontSize: ".76rem" }}>
-                              📸 {proofCount} proof item{proofCount !== 1 ? "s" : ""}
+                              {proofCount} proof item{proofCount !== 1 ? "s" : ""}
                             </span>
                           </td>
                           <td>

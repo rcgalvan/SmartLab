@@ -476,27 +476,27 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
         .map((c) => `• [${c.field.toUpperCase()}]: ${c.error}`)
         .join("\n");
       alert(
-        `⛔ Cannot generate laboratory manual due to syllabus record conflicts:\n\n${conflictMsg}\n\nPlease resolve the conflict or choose the authoritative syllabus record.`
+        `Cannot generate laboratory manual due to syllabus record conflicts:\n\n${conflictMsg}\n\nPlease resolve the conflict or choose the authoritative syllabus record.`
       );
-      setStatus("❌ Generation blocked: Conflicts detected in syllabus topic or learning objectives.");
+      setStatus("Generation blocked: Conflicts detected in syllabus topic or learning objectives.");
       return;
     }
 
     if (!selectedBlockId && syllabusBlocks.length > 0) {
-      alert("⚠️ Please select a week-block above before generating.");
-      setStatus("⚠️ Please select a week-block above before generating.");
+      alert("Please select a week-block above before generating.");
+      setStatus("Please select a week-block above before generating.");
       return;
     }
 
     if (activeSyllabusBlock?.type === "exam") {
-      alert("🛑 Exam week - no lab activity. Major exam rows are excluded from lab manual generation.");
-      setStatus("🛑 Exam week - no lab activity.");
+      alert("Exam week - no lab activity. Major exam rows are excluded from lab manual generation.");
+      setStatus("Exam week - no lab activity.");
       return;
     }
 
     setGenerating(true);
     setStatus(
-      `⏳ Generating official STI WNU laboratory activity for ${activeSyllabusRecord.week} (${activeSyllabusRecord.topic})...`
+      `Generating official STI WNU laboratory activity for ${activeSyllabusRecord.week} (${activeSyllabusRecord.topic})...`
     );
 
     // Collect existing question texts for this specific block to avoid duplicates on re-generate
@@ -657,7 +657,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
           };
         } catch (fallbackErr) {
           console.error("Aligned generator fallback failed:", fallbackErr);
-          setStatus("❌ Failed to generate syllabus-aligned laboratory activities. Please check your backend connection and try again.");
+          setStatus("Failed to generate syllabus-aligned laboratory activities. Please check your backend connection and try again.");
           setGenerating(false);
           return;
         }
@@ -677,7 +677,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
       });
     } catch (parseErr) {
       console.error("Validation error:", parseErr);
-      setStatus("❌ Failed to parse AI output into valid syllabus JSON structure. Please try again.");
+      setStatus("Failed to parse AI output into valid syllabus JSON structure. Please try again.");
       setGenerating(false);
       return;
     }
@@ -872,7 +872,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
 
     const auditBadge = responseData.validation?.verdict === "pass" ? " [Topic Alignment: 100% PASSED]" : "";
     setStatus(
-      `✅ Generated & saved ${saved.length} items for ${activeSyllabusRecord.week}! (Pre-Lab: ${LAB_POINTS.PRE_LAB} pts, In-Lab: ${LAB_POINTS.IN_LAB} pts, Post-Lab: ${LAB_POINTS.POST_LAB} pts)${auditBadge}`
+      `Generated & saved ${saved.length} items for ${activeSyllabusRecord.week}! (Pre-Lab: ${LAB_POINTS.PRE_LAB} pts, In-Lab: ${LAB_POINTS.IN_LAB} pts, Post-Lab: ${LAB_POINTS.POST_LAB} pts)${auditBadge}`
     );
     setGenerating(false);
     forceUpdate((n) => n + 1);
@@ -905,9 +905,9 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
   );
 
   const phaseInfo = [
-    { key: "prelab", label: "📋 Pre-Lab", desc: "Prior knowledge checks before the lab (Introduce level).", defaultType: "multiple_choice" },
-    { key: "inlab", label: "🔬 In-Lab", desc: "Numbered step-by-step hands-on procedures with expected outputs.", defaultType: "practical" },
-    { key: "postlab", label: "📝 Post-Lab", desc: "Evaluation & critical analysis reflections.", defaultType: "essay" },
+    { key: "prelab", label: "Pre-Lab", desc: "Prior knowledge checks before the lab (Introduce level).", defaultType: "multiple_choice" },
+    { key: "inlab", label: "In-Lab", desc: "Numbered step-by-step hands-on procedures with expected outputs.", defaultType: "practical" },
+    { key: "postlab", label: "Post-Lab", desc: "Evaluation & critical analysis reflections.", defaultType: "essay" },
   ];
 
   const sidebarItems = sidebar || INSTRUCTOR_SIDEBAR_ITEMS;
@@ -932,9 +932,9 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 <h2 style={{ margin: "6px 0 5px" }}>{topic.title}</h2>
                 <p className="ts tl">{topic.description?.startsWith("Reference File:") ? "Reference material uploaded by instructor." : topic.description}</p>
                 {topic.fileName ? (
-                  <span className="badge b-purple mt8">📁 Reference File: {topic.fileName}</span>
+                  <span className="badge b-purple mt8">Reference File: {topic.fileName}</span>
                 ) : (topic.description?.startsWith("Reference File:") || topic.sourceContent) ? (
-                  <span className="badge b-purple mt8">📁 Reference File: {topic.description?.startsWith("Reference File:") ? topic.description.replace(/^Reference File:\s*/, "").split(" (")[0] : "Uploaded reference material"}</span>
+                  <span className="badge b-purple mt8">Reference File: {topic.description?.startsWith("Reference File:") ? topic.description.replace(/^Reference File:\s*/, "").split(" (")[0] : "Uploaded reference material"}</span>
                 ) : null}
 
                 {/* Topic Curriculum Standards Preview */}
@@ -942,7 +942,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   <div className="grid2" style={{ gap: 14 }}>
                     <div>
                       <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--p)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                        <span>🎯</span>
+                        <span></span>
                         <span>Course Learning Outcomes ({topicCOs.length} COs)</span>
                       </div>
                       <ul style={{ margin: 0, paddingLeft: 16, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
@@ -951,7 +951,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     </div>
                     <div>
                       <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--s)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                        <span>🔬</span>
+                        <span></span>
                         <span>Learning Objectives ({topicLOs.length} LOs)</span>
                       </div>
                       <ul style={{ margin: 0, paddingLeft: 16, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
@@ -985,7 +985,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
         <div className="card mb20">
           <div className="card-h">
             <div>
-              <h3 style={{ margin: 0 }}>🤖 Generate Syllabus-Aligned Laboratory Activities</h3>
+              <h3 style={{ margin: 0 }}>Generate Syllabus-Aligned Laboratory Activities</h3>
               <p className="txs tl mt4">
                 Generates activities aligned to the official STI WNU BSIT Course Content syllabus table with Learning Objectives, Course Outcomes (CO), procedural steps with expected outputs, and grading rubrics.
               </p>
@@ -1003,7 +1003,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   padding: "10px 14px",
                 }}
               >
-                <span style={{ fontSize: "1.2rem" }}>🎯</span>
+                <span style={{ fontSize: "1.2rem" }}></span>
                 <div style={{ flex: 1, fontSize: "0.85rem" }}>
                   <strong>Reference File Matched:</strong> Detected {detectedMatch.block.weekLabel} — {detectedMatch.block.topic}
                 </div>
@@ -1037,7 +1037,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               >
                 <div className="fb fac mb8" style={{ flexWrap: "wrap", gap: 8 }}>
                   <div className="fac gap8 fw7" style={{ fontSize: "1rem" }}>
-                    <span>⛔</span>
+                    <span></span>
                     <span>Syllabus Cross-Contamination / Validation Conflict Detected</span>
                   </div>
                   {confirmedSyllabus && (
@@ -1052,7 +1052,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                       }}
                       onClick={() => setShowReviewModal(true)}
                     >
-                      📋 Review & Fix in Syllabus
+                      Review & Fix in Syllabus
                     </button>
                   )}
                 </div>
@@ -1109,7 +1109,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
                   <div style={{ background: "#EFF6FF", padding: "8px 12px", borderRadius: 6, border: "1px solid #DBEAFE" }}>
                     <div style={{ fontWeight: 700, color: "#1D4ED8", fontSize: "0.78rem", marginBottom: 4 }}>
-                      🎯 Mapped Course Outcomes ({activeSyllabusRecord.cos.length})
+                      Mapped Course Outcomes ({activeSyllabusRecord.cos.length})
                     </div>
                     <div className="txs" style={{ color: "#1E3A8A" }}>
                       {activeSyllabusRecord.cos.join(", ")}
@@ -1118,7 +1118,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
 
                   <div style={{ background: "#F0FDF4", padding: "8px 12px", borderRadius: 6, border: "1px solid #DCFCE7" }}>
                     <div style={{ fontWeight: 700, color: "#15803D", fontSize: "0.78rem", marginBottom: 4 }}>
-                      🔬 Topic Learning Objectives ({activeSyllabusRecord.los.length})
+                      Topic Learning Objectives ({activeSyllabusRecord.los.length})
                     </div>
                     <ul style={{ margin: 0, paddingLeft: 14, fontSize: "0.75rem", color: "#166534" }}>
                       {activeSyllabusRecord.los.slice(0, 3).map((lo, i) => (
@@ -1149,7 +1149,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 }}
               >
                 <div className="fac gap8 fw7">
-                  <span>{auditValidation.verdict === "pass" ? "✅" : "⚠️"}</span>
+                  <span>{auditValidation.verdict === "pass" ? "" : ""}</span>
                   <span>
                     AI Stage 2 Topic Alignment Check:{" "}
                     {auditValidation.verdict === "pass" ? "PASSED" : "REJECTED"} (Score:{" "}
@@ -1173,9 +1173,9 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               <div
                 className="alert al-info mb16"
                 style={{
-                  background: status.startsWith("❌") ? "#FEF2F2" : undefined,
-                  borderColor: status.startsWith("❌") ? "#FCA5A5" : undefined,
-                  color: status.startsWith("❌") ? "var(--err)" : undefined,
+                  background: status.startsWith("") ? "#FEF2F2" : undefined,
+                  borderColor: status.startsWith("") ? "#FCA5A5" : undefined,
+                  color: status.startsWith("") ? "var(--err)" : undefined,
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -1184,13 +1184,13 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 }}
               >
                 <div>{status}</div>
-                {status.startsWith("❌") && !generating && (
+                {status.startsWith("") && !generating && (
                   <button
                     className="btn btn-outline btn-sm"
                     onClick={generateAll}
                     style={{ borderColor: "#DC2626", color: "#DC2626", fontWeight: 700, background: "#FFF" }}
                   >
-                    🔄 Retry Generation
+                    Retry Generation
                   </button>
                 )}
               </div>
@@ -1214,7 +1214,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     style={{ fontWeight: 700, padding: "3px 8px", fontSize: "0.75rem" }}
                     title="Review and confirm parsed syllabus week blocks"
                   >
-                    📋 Confirm syllabus ({syllabusBlocks.length} blocks)
+                    Confirm syllabus ({syllabusBlocks.length} blocks)
                   </button>
                 )}
               </div>
@@ -1291,7 +1291,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 }}
               >
                 <summary style={{ cursor: "pointer", fontWeight: 700, color: "#334155" }}>
-                  🛠️ Debug: Raw Parsed Blocks ({syllabusBlocks.length} blocks)
+                  Debug: Raw Parsed Blocks ({syllabusBlocks.length} blocks)
                 </summary>
                 <pre
                   style={{
@@ -1320,7 +1320,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     padding: "8px 12px",
                   }}
                 >
-                  <span style={{ fontSize: "1.1rem" }}>📖</span>
+                  <span style={{ fontSize: "1.1rem" }}></span>
                   <div style={{ flex: 1, fontSize: "0.82rem" }}>
                     <strong style={{ color: "#166534" }}>
                       Lecture / Theory Block ({activeSyllabusBlock.weekLabel}):
@@ -1379,24 +1379,24 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   <Spinner /> Generating Syllabus-Aligned Pre-Lab, In-Lab & Post-Lab...
                 </>
               ) : (
-                "🤖 Generate Pre-Lab, In-Lab & Post-Lab"
+                "Generate Pre-Lab, In-Lab & Post-Lab"
               )}
             </button>
 
             {!selectedBlockId && (
               <div className="txs tm mt6 text-center" style={{ color: "#DC2626", fontWeight: 600 }}>
-                ⚠️ Please select a week-block above to enable generation.
+                Please select a week-block above to enable generation.
               </div>
             )}
 
             {!validationResult.isValid && (
               <div className="txs tm mt6 text-center" style={{ color: "#DC2626", fontWeight: 600 }}>
-                ⛔ Generation disabled: Resolve syllabus conflicts above first.
+                Generation disabled: Resolve syllabus conflicts above first.
               </div>
             )}
 
             <div className="alert al-info" style={{ margin: "16px 0 0" }}>
-              💡 <strong>Syllabus Alignment:</strong> Total points are structured as Pre-Lab ({LAB_POINTS.PRE_LAB} pts), In-Lab ({LAB_POINTS.IN_LAB} pts), and Post-Lab ({LAB_POINTS.POST_LAB} pts). Generating for a week-block creates a dedicated laboratory manual.
+              <strong>Syllabus Alignment:</strong> Total points are structured as Pre-Lab ({LAB_POINTS.PRE_LAB} pts), In-Lab ({LAB_POINTS.IN_LAB} pts), and Post-Lab ({LAB_POINTS.POST_LAB} pts). Generating for a week-block creates a dedicated laboratory manual.
             </div>
           </div>
         </div>
@@ -1433,11 +1433,11 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#FEF2F2", padding: "16px 20px" }}
               >
                 <div className="fac gap8">
-                  <span>⚠️</span>
+                  <span></span>
                   <h3 style={{ margin: 0, color: "#DC2626", fontSize: "1.1rem" }}>Overwrite Existing Manual?</h3>
                 </div>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowOverwriteModal(false)} aria-label="Close overwrite warning dialog">
-                  ✕
+                  ×
                 </button>
               </div>
               <div className="card-b" style={{ padding: "20px 24px" }}>
@@ -1505,7 +1505,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
             <div className="fb gap16" style={{ flexWrap: "wrap", alignItems: "center" }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-                  <span style={{ fontSize: "1.3rem" }}>📥</span>
+                  <span style={{ fontSize: "1.3rem" }}></span>
                   <h3 style={{ margin: 0, fontSize: "1.05rem" }}>Offline Browser Export (Official STI WNU Lab Manual)</h3>
                 </div>
                 <p className="txs tl" style={{ margin: 0 }}>
@@ -1530,7 +1530,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     }}
                     onClick={() => setIsInstructorCopy(true)}
                   >
-                    🎓 Instructor Copy
+                    Instructor Copy
                   </button>
                   <button
                     type="button"
@@ -1545,7 +1545,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     }}
                     onClick={() => setIsInstructorCopy(false)}
                   >
-                    👤 Student Copy
+                    Student Copy
                   </button>
                 </div>
 
@@ -1571,7 +1571,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 disabled={exporting}
                 style={{ fontWeight: 700 }}
               >
-                📥 Export Complete Manual (PDF)
+                Export Complete Manual (PDF)
               </button>
               <button
                 className="btn btn-outline btn-sm"
@@ -1580,7 +1580,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 style={{ fontWeight: 700, background: "#fff" }}
                 title="Open printable PDF directly in a new tab"
               >
-                🖨️ Print / Preview PDF
+                Print / Preview PDF
               </button>
               <button
                 className="btn btn-outline btn-sm"
@@ -1588,7 +1588,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 disabled={exporting}
                 style={{ fontWeight: 700, background: "#fff" }}
               >
-                📄 Export Complete Manual (Word .docx)
+                Export Complete Manual (Word .docx)
               </button>
               <span className="txs tl" style={{ marginLeft: "auto", fontStyle: "italic" }}>
                 {isInstructorCopy ? "Includes model answers and answer key" : "Blank answer spaces for student completion"}
@@ -1612,8 +1612,8 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                     style={{ fontSize: ".72rem", fontWeight: 700 }}
                   >
                     {auditValidation.verdict === "pass"
-                      ? `✓ Topic Alignment: ${auditValidation.topicAlignmentScore || 100}%`
-                      : `⚠️ Alignment: ${auditValidation.topicAlignmentScore || 0}%`}
+                      ? `Topic Alignment: ${auditValidation.topicAlignmentScore || 100}%`
+                      : `Alignment: ${auditValidation.topicAlignmentScore || 0}%`}
                   </span>
                 )}
                 <span className="badge b-purple">
@@ -1627,7 +1627,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   onClick={() => handleExportPdf(key)}
                   disabled={exporting || questions[key].length === 0}
                 >
-                  📥 PDF
+                  PDF
                 </button>
                 <button
                   className="btn btn-ghost btn-sm"
@@ -1636,7 +1636,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                   onClick={() => handleExportDocx(key)}
                   disabled={exporting || questions[key].length === 0}
                 >
-                  📄 Word
+                  Word
                 </button>
               </div>
             </div>
@@ -1644,7 +1644,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
             <div className="card-b">
               {questions[key].length === 0 ? (
                 <div className="empty" style={{ padding: "28px 20px" }}>
-                  <div className="ei" style={{ fontSize: 30 }}>📄</div>
+                  <div className="ei" style={{ fontSize: 30 }}></div>
                   <p>No questions yet. Click Generate above to create syllabus-aligned activities.</p>
                 </div>
               ) : (
@@ -1682,7 +1682,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                               }}
                               title={`Mapped LO: ${q.mappedLO}`}
                             >
-                              🎯 {q.mappedLO}
+                              {q.mappedLO}
                             </span>
                           )}
                         </div>
@@ -1709,19 +1709,19 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                           >
                             {q.deliverable && (
                               <div>
-                                <strong style={{ color: "var(--p)" }}>📦 Deliverable:</strong>{" "}
+                                <strong style={{ color: "var(--p)" }}>Deliverable:</strong>{" "}
                                 <span style={{ color: "var(--t0)" }}>{q.deliverable}</span>
                               </div>
                             )}
                             {q.inputData && (
                               <div>
-                                <strong style={{ color: "var(--s)" }}>📥 Input / Setup:</strong>{" "}
+                                <strong style={{ color: "var(--s)" }}>Input / Setup:</strong>{" "}
                                 <span style={{ color: "var(--t0)" }}>{q.inputData}</span>
                               </div>
                             )}
                             {q.expectedOutput && (
                               <div>
-                                <strong style={{ color: "var(--ok)" }}>🎯 Expected Output:</strong>{" "}
+                                <strong style={{ color: "var(--ok)" }}>Expected Output:</strong>{" "}
                                 <span style={{ color: "var(--t0)" }}>{q.expectedOutput}</span>
                               </div>
                             )}
@@ -1754,7 +1754,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                                   >
                                     <span style={{ fontWeight: 700, width: 18 }}>{k.toUpperCase()}.</span>
                                     <span>{v}</span>
-                                    {isCorrect && <span style={{ marginLeft: "auto", fontWeight: 700 }}>✓ Correct</span>}
+                                    {isCorrect && <span style={{ marginLeft: "auto", fontWeight: 700 }}>Correct</span>}
                                   </div>
                                 );
                               })}

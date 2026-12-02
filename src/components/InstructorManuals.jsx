@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import AppIcon from "./common/AppIcon";
 import { getAllCourses, getCourseByCode, getWeekBlock } from "../constants/courseSyllabusData";
 import {
   fetchCourses,
@@ -23,13 +24,13 @@ import { getSchoolYears, getSelectedSchoolYear, setSelectedSchoolYear, DB } from
 
 /* ── colour palette icons for courses without a cover ── */
 const COVER_PALETTES = [
-  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "💻" },
-  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "🔒" },
-  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "🌐" },
-  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "🛡️" },
-  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "⚙️" },
-  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "📡" },
-  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
+  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "cpu" },
+  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "lock" },
+  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "globe" },
+  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "shield" },
+  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "settings" },
+  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "radio" },
+  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "brain" },
 ];
 
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
@@ -678,7 +679,7 @@ export default function InstructorManuals({
                 onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)}
               />
             )}
-            <h1 className="sl-page-heading" style={{ margin: "6px 0 4px 0" }}>📑 Lab Manuals</h1>
+            <h1 className="sl-page-heading" style={{ margin: "6px 0 4px 0" }}>Lab Manuals</h1>
             <p className="sl-page-sub" style={{ margin: 0 }}>
               Structured weekly lab manuals for your assigned courses in <strong>{currentSY.schoolYearName}</strong>. Select a course, then author or generate block-by-block.
             </p>
@@ -696,11 +697,11 @@ export default function InstructorManuals({
         </div>
 
         {/* ── Notifications ── */}
-        {saveStatus && <div className="alert al-info mb16 fac gap8"><span>✅</span><span>{saveStatus}</span></div>}
+        {saveStatus && <div className="alert al-info mb16 fac gap8"><span></span><span>{saveStatus}</span></div>}
         {errorMsg && (
           <div className="alert al-danger mb16" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div className="fac gap8">
-              <span>❌</span>
+              <span></span>
               <span>{errorMsg}</span>
             </div>
             {failedBlock && (
@@ -709,7 +710,7 @@ export default function InstructorManuals({
                 onClick={() => handleGenerate(failedBlock)}
                 style={{ borderColor: "#DC2626", color: "#DC2626", fontWeight: 700, background: "#FFF" }}
               >
-                🔄 Retry Generation
+                Retry Generation
               </button>
             )}
           </div>
@@ -729,16 +730,16 @@ export default function InstructorManuals({
             {/* Subject header card */}
             <div className="sl-detail-header">
               <div className="sl-detail-icon-tile" style={{ background: COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.bg || COVER_PALETTES[0].bg }}>
-                {COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.icon || "💻"}
+                <AppIcon name={COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.icon || "cpu"} size={24} color="#ffffff" />
               </div>
               <div className="sl-detail-info">
                 <div className="sl-detail-code">{activeCourse.code}</div>
                 <h2 className="sl-detail-title">{activeCourse.title}</h2>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4, marginBottom: 6 }}>
-                  <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>🗓️ {activeCourse.academicYear || currentSY.schoolYearName}</span>
-                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>📌 {activeCourse.semester || "1st Semester"}</span>
-                  <span className="badge b-green" style={{ fontSize: "0.72rem" }}>👤 {activeCourse.assignedInstructor || activeCourse.instructorName || user?.name}</span>
-                  <span className="badge b-sky" style={{ fontSize: "0.72rem" }}>📄 {activeCourse.units || activeCourse.credit || "3 Units"}</span>
+                  <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>{activeCourse.academicYear || currentSY.schoolYearName}</span>
+                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>{activeCourse.semester || "1st Semester"}</span>
+                  <span className="badge b-green" style={{ fontSize: "0.72rem" }}>{activeCourse.assignedInstructor || activeCourse.instructorName || user?.name}</span>
+                  <span className="badge b-sky" style={{ fontSize: "0.72rem" }}>{activeCourse.units || activeCourse.credit || "3 Units"}</span>
                 </div>
                 {activeCourse.description && (
                   <p style={{ margin: "4px 0 6px 0", fontSize: "0.85rem", color: "var(--sl-text-muted)", maxWidth: 700 }}>
@@ -758,7 +759,7 @@ export default function InstructorManuals({
             {/* Reference file upload */}
             <div className="sl-ref-upload">
               <label>
-                📎 Optional reference file (.pdf, .docx, .txt)
+                Optional reference file (.pdf, .docx, .txt)
                 <input
                   type="file"
                   accept=".pdf,.docx,.txt"
@@ -768,7 +769,7 @@ export default function InstructorManuals({
               </label>
               {uploadedFileName && (
                 <div className="sl-ref-chip">
-                  📄 {uploadedFileName}
+                  {uploadedFileName}
                   {uploadedFileText && <span style={{ color: "var(--sl-text-muted)" }}>({Math.round(uploadedFileText.length / 1024)} KB)</span>}
                 </div>
               )}
@@ -779,7 +780,7 @@ export default function InstructorManuals({
               <div style={{ textAlign: "center", padding: 40, color: "var(--sl-text-muted)" }}>Loading week-blocks...</div>
             ) : weekBlocks.length === 0 ? (
               <div style={{ textAlign: "center", padding: 40, color: "var(--sl-text-muted)" }}>
-                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}>🔬</div>
+                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}></div>
                 <h3>No Week Blocks Found</h3>
                 <p>Upload a syllabus in the Subjects page first.</p>
               </div>
@@ -793,7 +794,7 @@ export default function InstructorManuals({
                     <div key={b.blockId} className="sl-wb-card">
                       {/* Cover */}
                       <div className="sl-wb-cover" style={{ background: palette.bg }}>
-                        <span className="sl-wb-cover-icon">{palette.icon}</span>
+                        <span className="sl-wb-cover-icon"><AppIcon name={palette.icon} size={22} color="#ffffff" /></span>
                         <span className="sl-wb-weeks-pill">{b.weekLabel}</span>
                       </div>
 
@@ -805,15 +806,15 @@ export default function InstructorManuals({
                         <div style={{ marginTop: "auto", paddingTop: 10, width: "100%" }}>
                           {isGenerating ? (
                             <button className="sl-gen-btn sl-btn-loading sl-pulse" disabled>
-                              ⏳ Generating...
+                              Generating...
                             </button>
                           ) : isDone ? (
                             <button className="sl-gen-btn sl-btn-done" onClick={() => openManual(b)}>
-                              ✅ Generated
+                              Generated
                             </button>
                           ) : (
                             <button className="sl-gen-btn sl-btn-empty" onClick={() => handleGenerate(b)}>
-                              ⚡ Generate
+                              Generate
                             </button>
                           )}
                         </div>
@@ -862,7 +863,7 @@ export default function InstructorManuals({
               </div>
             ) : visibleCourses.length === 0 ? (
               <div className="card" style={{ padding: "48px 24px", textAlign: "center", borderRadius: 16 }}>
-                <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
+                <div style={{ fontSize: "3rem", marginBottom: 12 }}></div>
                 <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
                   {courseTab === "completed"
                     ? "No Completed Courses Yet"
@@ -891,7 +892,7 @@ export default function InstructorManuals({
                         {c.coverUrl ? (
                           <img src={c.coverUrl} alt={`Cover for ${c.code}`} width="300" height="140" loading="lazy" />
                         ) : (
-                          <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                          <div className="sl-course-cover-placeholder"><AppIcon name={palette.icon} size={34} color="#ffffff" /></div>
                         )}
                         <span className="sl-cover-code">{c.code}</span>
                       </div>
@@ -900,13 +901,13 @@ export default function InstructorManuals({
                       <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                           <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            🗓️ {c.academicYear || currentSY.schoolYearName}
+                            {c.academicYear || currentSY.schoolYearName}
                           </span>
                           <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            📌 {c.semester || "1st Semester"}
+                            {c.semester || "1st Semester"}
                           </span>
                           <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            📄 {c.units || c.credit || "3 Units"}
+                            {c.units || c.credit || "3 Units"}
                           </span>
                         </div>
 
@@ -950,7 +951,7 @@ export default function InstructorManuals({
                         fontSize: "0.78rem"
                       }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", maxWidth: "60%" }}>
-                          <span style={{ fontSize: "0.95rem" }}>👤</span>
+                          <span style={{ fontSize: "0.95rem" }}></span>
                           <span style={{ color: "var(--sl-text)", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={c.assignedInstructor || c.instructorName || user?.name}>
                             {c.assignedInstructor || c.instructorName || user?.name || "Assigned Faculty"}
                           </span>

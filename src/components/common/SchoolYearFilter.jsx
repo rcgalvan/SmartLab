@@ -73,7 +73,7 @@ export default function SchoolYearFilter({
         )}
         {schoolYears.map((sy) => (
           <option key={sy.id} value={sy.id}>
-            {sy.schoolYearName} {sy.isActive ? "★ (Active)" : ""}
+            {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
           </option>
         ))}
       </select>

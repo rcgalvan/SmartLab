@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   getSchoolYears,
@@ -99,7 +100,7 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <h1>Class List Import History 📜</h1>
+              <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>Class List Import History <AppIcon name="history" size={24} style={{ color: "#2D5F9F" }} /></h1>
               <p>Audit trail of all student roster imports, account generation batches, and subject enrollments for <strong>{currentSY.schoolYearName}</strong>.</p>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -122,7 +123,7 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
         {/* Filter bar */}
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 12, alignItems: "center" }}>
-            <span style={{ fontSize: "1.1rem" }}>🔍</span>
+            <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
             <input
               className="fc"
               style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
@@ -132,7 +133,7 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
             />
             {search && (
               <button className="btn btn-ghost btn-xs" onClick={() => setSearch("")}>
-                ✕ Clear
+                <AppIcon name="close" size={13} /> Clear
               </button>
             )}
           </div>
@@ -140,7 +141,7 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
 
         {filtered.length === 0 ? (
           <div className="empty" style={{ padding: "48px 20px" }}>
-            <div className="ei">📑</div>
+            <div className="ei"><AppIcon name="spreadsheet" size={40} strokeWidth={1.6} /></div>
             <h3>No Import Records Found</h3>
             <p style={{ color: "#64748b", maxWidth: 420, margin: "6px auto 16px" }}>
               {search
@@ -198,10 +199,10 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
                             <div style={{ fontSize: "0.74rem", color: "#64748b" }}>AY {imp.schoolYearId}</div>
                           </td>
                           {isStaffAdmin && (
-                            <td className="fw7">👨‍🏫 {imp.instructorName || "Faculty"}</td>
+                            <td className="fw7"><span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><AppIcon name="instructors" size={14} style={{ color: "#2D5F9F" }} /> {imp.instructorName || "Faculty"}</span></td>
                           )}
                           <td style={{ fontSize: "0.82rem", color: "#475569" }}>
-                            📄 {imp.fileName || "class_list.xlsx"}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><AppIcon name="manuals" size={14} style={{ color: "#2D5F9F" }} /> {imp.fileName || "class_list.xlsx"}</span>
                           </td>
                           <td>
                             <strong>{imp.totalRecords || 0}</strong>

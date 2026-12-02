@@ -186,7 +186,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <h1>Import Class List 📑</h1>
+              <h1>Import Class List </h1>
               <p>Upload your official student class list (.xlsx or .csv) for <strong>{currentSY.schoolYearName}</strong> to automatically generate accounts and enroll students.</p>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -200,7 +200,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
                 onClick={() => downloadClassListTemplate("xlsx")}
                 style={{ background: "#ffffff", borderColor: "#0066cc", color: "#0066cc", fontWeight: 700 }}
               >
-                📥 Download Excel Template (.xlsx)
+                Download Excel Template (.xlsx)
               </button>
               <button
                 className="btn btn-ghost btn-sm"
@@ -313,7 +313,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
                   onChange={(e) => handleFileChange(e.target.files?.[0])}
                 />
                 <div style={{ fontSize: 40, marginBottom: 12 }}>
-                  {selectedFile ? "📊" : "📁"}
+                  {selectedFile ? "" : ""}
                 </div>
                 <div style={{ fontSize: "1.05rem", fontWeight: 700, color: "#1e293b", marginBottom: 6 }}>
                   {selectedFile ? selectedFile.name : "Drag & drop your class list here, or click to browse"}
@@ -332,7 +332,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
 
               {parseError && (
                 <div className="alert al-err mt16" style={{ fontSize: "0.86rem" }}>
-                  ❌ {parseError}
+                  {parseError}
                 </div>
               )}
 
@@ -365,14 +365,14 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
                   Total: {validationResult.stats.total}
                 </span>
                 <span className="badge b-green" style={{ fontSize: "0.78rem" }}>
-                  ✓ New Accounts: {validationResult.stats.validNew}
+                  New Accounts: {validationResult.stats.validNew}
                 </span>
                 <span className="badge b-blue" style={{ fontSize: "0.78rem" }}>
                   ℹ️ Existing to Enroll: {validationResult.stats.validExisting}
                 </span>
                 {validationResult.stats.invalid > 0 && (
                   <span className="badge b-red" style={{ fontSize: "0.78rem" }}>
-                    ⚠️ Invalid: {validationResult.stats.invalid}
+                    Invalid: {validationResult.stats.invalid}
                   </span>
                 )}
               </div>
@@ -381,7 +381,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
             <div className="card-b" style={{ padding: 0 }}>
               {validationResult.stats.invalid > 0 && (
                 <div className="alert al-err" style={{ margin: "16px 20px 10px", fontSize: "0.85rem", lineHeight: 1.5 }}>
-                  ⚠️ <strong>{validationResult.stats.invalid} record(s) flagged with invalid or duplicate Student IDs.</strong><br />
+                  <strong>{validationResult.stats.invalid} record(s) flagged with invalid or duplicate Student IDs.</strong><br />
                   Student IDs must follow format <code>YY-XXXX-XXX</code> (e.g. <code>{getSchoolYearPrefix(currentSY)}-1435-708</code> for {currentSY.schoolYearName}), be provided in the import file, and be globally unique. Invalid records are rejected and will not be imported.
                 </div>
               )}
@@ -498,7 +498,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
                     boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                   }}
                 >
-                  📥 Download Credential Sheet (.xlsx)
+                  Download Credential Sheet (.xlsx)
                 </button>
               </div>
             </div>
@@ -527,7 +527,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
             <div className="card-b" style={{ padding: 0 }}>
               <div style={{ padding: "16px 24px", background: "#fffbeb", borderBottom: "1px solid #fef3c7" }}>
                 <span style={{ fontSize: "0.85rem", color: "#92400e", fontWeight: 600 }}>
-                  ⚠️ <strong>Important Security Notice:</strong> Temporary passwords are displayed below in this one-time view for immediate handout or distribution. Passwords are saved in hashed form only and students are required to set a new password on their first login.
+                  <strong>Important Security Notice:</strong> Temporary passwords are displayed below in this one-time view for immediate handout or distribution. Passwords are saved in hashed form only and students are required to set a new password on their first login.
                 </span>
               </div>
 
@@ -561,7 +561,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
                                 onClick={() => togglePasswordVisibility(r.studentId)}
                                 title="Toggle visibility"
                               >
-                                {revealedPasswords[r.studentId] ? "🙈" : "👁️"}
+                                {revealedPasswords[r.studentId] ? "Hide" : "Show"}
                               </button>
                             </div>
                           ) : (

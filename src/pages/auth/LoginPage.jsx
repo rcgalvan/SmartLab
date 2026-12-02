@@ -162,7 +162,7 @@ export default function LoginPage({ onLogin, goSignup }) {
             Sign in with your verified university credentials to access your dashboard.
           </p>
 
-          {error && <div className="alert al-err" style={{ marginBottom: 20 }}>❌ {error}</div>}
+          {error && <div className="alert al-err" style={{ marginBottom: 20 }}>{error}</div>}
 
           <form onSubmit={handleSubmit}>
             <div className="fg" style={{ marginBottom: 18 }}>

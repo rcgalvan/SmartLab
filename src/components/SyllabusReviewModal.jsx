@@ -228,7 +228,7 @@ export default function SyllabusReviewModal({
             aria-label="Close syllabus review dialog"
             style={{ color: "#FFFFFF", fontSize: "1.2rem" }}
           >
-            ✕
+            ×
           </button>
         </div>
 
@@ -242,7 +242,7 @@ export default function SyllabusReviewModal({
             }}
           >
             <div className="fac gap8 fw7 mb6" style={{ color: "#B45309", fontSize: "0.9rem" }}>
-              <span>⚠️</span>
+              <span></span>
               <span>
                 {syllabus.warnings.length} Parser Warning{syllabus.warnings.length !== 1 ? "s" : ""} Flagged for Review
               </span>
@@ -272,7 +272,7 @@ export default function SyllabusReviewModal({
             className={"btn btn-sm " + (activeTab === "blocks" ? "btn-primary" : "btn-outline")}
             onClick={() => setActiveTab("blocks")}
           >
-            📅 Week Blocks ({syllabus.weekBlocks?.length || 0})
+            Week Blocks ({syllabus.weekBlocks?.length || 0})
           </button>
           <button
             type="button"
@@ -286,14 +286,14 @@ export default function SyllabusReviewModal({
             className={"btn btn-sm " + (activeTab === "cos" ? "btn-primary" : "btn-outline")}
             onClick={() => setActiveTab("cos")}
           >
-            🎯 Course Outcomes ({syllabus.courseOutcomes?.length || 0})
+            Course Outcomes ({syllabus.courseOutcomes?.length || 0})
           </button>
           <button
             type="button"
             className={"btn btn-sm " + (activeTab === "exams" ? "btn-primary" : "btn-outline")}
             onClick={() => setActiveTab("exams")}
           >
-            📝 Exam Rows & Signatories
+            Exam Rows & Signatories
           </button>
         </div>
 
@@ -347,18 +347,18 @@ export default function SyllabusReviewModal({
                               value={b.type || "laboratory"}
                               onChange={(e) => updateBlock(b.id, "type", e.target.value)}
                             >
-                              <option value="laboratory">🔬 Laboratory (Manual)</option>
-                              <option value="lecture">📖 Lecture (Activity Sheet)</option>
+                              <option value="laboratory">Laboratory (Manual)</option>
+                              <option value="lecture">Lecture (Activity Sheet)</option>
                             </select>
                             <span className="badge b-gray txs">⏱️ {b.hours || 3} hrs</span>
                             {isMerged && (
                               <span className="badge b-purple txs">
-                                🔗 {b.learningObjectives.length} LOs Mapped
+                                {b.learningObjectives.length} LOs Mapped
                               </span>
                             )}
                             {isGarbled && (
                               <span className="badge" style={{ background: "#F59E0B", color: "#1E1B4B", fontSize: "0.72rem" }}>
-                                ⚠️ Needs Verification
+                                Needs Verification
                               </span>
                             )}
                           </div>
@@ -372,7 +372,7 @@ export default function SyllabusReviewModal({
                                 onClick={() => setMergeConfirm({ idxA: idx, idxB: idx + 1, labelA: b.weeksLabel, labelB: syllabus.weekBlocks[idx + 1].weeksLabel })}
                                 title="Merge with next week block"
                               >
-                                🔗 Merge Next
+                                Merge Next
                               </button>
                             )}
                             <button
@@ -381,8 +381,7 @@ export default function SyllabusReviewModal({
                               style={{ fontSize: "0.75rem", padding: "4px 8px" }}
                               onClick={() => deleteBlock(b.id)}
                             >
-                              🗑️
-                            </button>
+                              </button>
                           </div>
                         </div>
 
@@ -601,8 +600,7 @@ export default function SyllabusReviewModal({
                         className="btn btn-ghost btn-sm text-danger"
                         onClick={() => deleteCO(idx)}
                       >
-                        🗑️
-                      </button>
+                        </button>
                     </div>
                   </div>
                 ))}
@@ -621,7 +619,7 @@ export default function SyllabusReviewModal({
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {(syllabus.exams || []).map((ex, i) => (
                     <div key={i} className="fb fac" style={{ padding: "6px 10px", background: "#FFFFFF", borderRadius: 6, border: "1px solid #E2E8F0" }}>
-                      <strong>📝 {ex.name}</strong>
+                      <strong>{ex.name}</strong>
                       <span className="badge b-purple txs">Follows Block: {ex.afterBlockId}</span>
                     </div>
                   ))}
@@ -720,11 +718,11 @@ export default function SyllabusReviewModal({
           }}
         >
           <div className="txs tm" style={{ flex: 1 }}>
-            <div>🔒 <em>Nothing is saved or usable for manual generation until you click 'Confirm Syllabus'.</em></div>
+            <div><em>Nothing is saved or usable for manual generation until you click 'Confirm Syllabus'.</em></div>
             {/* Raw Parsed Blocks Debug Panel */}
             <details style={{ marginTop: 8 }}>
               <summary style={{ cursor: "pointer", fontWeight: 700, color: "#2563EB", fontSize: "0.78rem" }}>
-                🛠️ View Raw Parsed Blocks (Debug Panel)
+                View Raw Parsed Blocks (Debug Panel)
               </summary>
               <pre
                 style={{
@@ -753,7 +751,7 @@ export default function SyllabusReviewModal({
               style={{ fontWeight: 700, padding: "8px 20px" }}
               onClick={handleConfirm}
             >
-              ✓ Confirm Syllabus (Version {syllabus.version})
+              Confirm Syllabus (Version {syllabus.version})
             </button>
           </div>
         </div>

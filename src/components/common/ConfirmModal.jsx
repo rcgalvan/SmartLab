@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Spinner from "./Spinner";
+import AppIcon from "./AppIcon";
 
 export default function ConfirmModal({
   open,
@@ -34,11 +35,11 @@ export default function ConfirmModal({
     <div className="modal-bg" onClick={onClose}>
       <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
         <div className="modal-h">
-          <h3 style={{ margin: 0 }}>
-            {icon || (danger ? "⚠️" : "❓")} {title}
+          <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+            {icon || <AppIcon name={danger ? "alert" : "help"} size={18} style={{ color: danger ? "#dc2626" : "#2D5F9F" }} />} {title}
           </h3>
           <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close confirmation dialog">
-            ✕
+            <AppIcon name="close" size={16} />
           </button>
         </div>
         <div className="modal-b">

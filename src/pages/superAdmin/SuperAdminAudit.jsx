@@ -1,4 +1,5 @@
 import { DB } from "../../dataLayer";
+import AppIcon from "../../components/common/AppIcon";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
@@ -36,7 +37,7 @@ export default function SuperAdminAudit({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {DB.auditLog.length === 0 ? (
               <div className="empty">
-                <div className="ei">📜</div>
+                <div className="ei"><AppIcon name="history" size={40} strokeWidth={1.6} /></div>
                 <h3>No actions logged yet</h3>
               </div>
             ) : (

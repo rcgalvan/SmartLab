@@ -190,11 +190,11 @@ export default function StudentManualDocument({
             style={{ background: viewFormat === "table" ? "#FFFF00" : "#ffffff", borderColor: "#000000", color: "#000000", fontWeight: 700 }}
             title="Toggle between Official STI Table Format and Interactive Cards View"
           >
-            {viewFormat === "table" ? "📝 Cards View" : "📋 Official Table Format"}
+            {viewFormat === "table" ? "Cards View" : "Official Table Format"}
           </button>
           {onStartInteractiveRunner && (
             <button className="btn btn-outline" onClick={onStartInteractiveRunner} title="One Question at a Time Mode">
-              🚀 Interactive Runner
+              Interactive Runner
             </button>
           )}
           <button
@@ -203,16 +203,16 @@ export default function StudentManualDocument({
             style={{ background: "#E0F2FE", borderColor: "#0284C7", color: "#0369A1", fontWeight: 700 }}
             title="Download Editable Word File (.docx)"
           >
-            📗 Download .docx
+            Download .docx
           </button>
           <button className="btn btn-outline" onClick={handlePdf} title="Export Student Version as PDF">
-            📄 PDF
+            PDF
           </button>
           <button className="btn btn-outline" onClick={() => window.print()} title="Print document">
-            🖨️ Print
+            Print
           </button>
           <button className="btn btn-primary" onClick={handleSaveProgress}>
-            💾 {savedSuccess ? "Saved!" : "Save My Work"}
+            {savedSuccess ? "Saved!" : "Save My Work"}
           </button>
         </div>
       </div>
@@ -234,11 +234,11 @@ export default function StudentManualDocument({
       {/* ── Pill Tabs Bar (Smooth Scroll to Sections) ── */}
       <div className="manual-tabs-bar">
         {[
-          { id: "overview", label: "📋 Overview" },
-          { id: "prelab", label: `🔬 Pre-Lab (${preLabList.length})` },
-          { id: "inlab", label: `⚙️ In-Lab Procedures (${inLabList.length})` },
-          { id: "postlab", label: `📝 Post-Lab (${postLabList.length})` },
-          { id: "rubric", label: "📊 Grading Rubric" },
+          { id: "overview", label: "Overview" },
+          { id: "prelab", label: `Pre-Lab (${preLabList.length})` },
+          { id: "inlab", label: `In-Lab Procedures (${inLabList.length})` },
+          { id: "postlab", label: `Post-Lab (${postLabList.length})` },
+          { id: "rubric", label: "Grading Rubric" },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -328,7 +328,7 @@ export default function StudentManualDocument({
         {/* ── Green Callout for Objective ── */}
         <div className="manual-objective-callout" id="manual-overview">
           <div className="callout-header">
-            <span className="callout-icon">🎯</span>
+            <span className="callout-icon"></span>
             <span className="callout-title">Laboratory Experiment Objective & Focus</span>
           </div>
           <div className="callout-body">
@@ -427,7 +427,7 @@ export default function StudentManualDocument({
             Object.entries(groupedInLab).map(([partTitle, stepsInPart]) => (
               <div key={partTitle} className="mb24">
                 <div className="manual-doc-part-divider">
-                  📌 {partTitle}
+                  {partTitle}
                 </div>
 
                 {stepsInPart.map((step) => {
@@ -455,7 +455,7 @@ export default function StudentManualDocument({
                             className="manual-checkbox"
                           />
                           <span className={`manual-complete-label ${isChecked ? "is-completed" : ""}`}>
-                            {isChecked ? "✅ Completed" : "Mark as Completed"}
+                            {isChecked ? "Completed" : "Mark as Completed"}
                           </span>
                         </label>
                       </div>
@@ -474,7 +474,7 @@ export default function StudentManualDocument({
                       {step.expectedOutput && (
                         <div className="manual-box-deliverable">
                           <div className="box-deliverable-title">
-                            🎯 Expected Deliverable & Output
+                            Expected Deliverable & Output
                           </div>
                           <div className="box-deliverable-content">
                             {step.expectedOutput}
@@ -486,7 +486,7 @@ export default function StudentManualDocument({
                       {step.verificationCriteria && (
                         <div className="manual-box-verification">
                           <div className="box-verification-title">
-                            ✅ Verification & Validation Criteria
+                            Verification & Validation Criteria
                           </div>
                           <div className="box-verification-content">
                             {step.verificationCriteria}
@@ -501,7 +501,7 @@ export default function StudentManualDocument({
                             <span className="proof-label">Proof of Work / Output Screenshot:</span>
                             {proofFile ? (
                               <div className="fac gap6 mt2 text-success fw7 txs">
-                                <span>📎 {proofFile.name}</span>
+                                <span>{proofFile.name}</span>
                                 <span className="tm">({proofFile.size} • Uploaded at {proofFile.uploadedAt})</span>
                               </div>
                             ) : (
@@ -510,7 +510,7 @@ export default function StudentManualDocument({
                           </div>
 
                           <label className="btn btn-outline btn-sm cursor-pointer" style={{ margin: 0 }}>
-                            📁 {proofFile ? "Replace Proof" : "Attach Proof"}
+                            {proofFile ? "Replace Proof" : "Attach Proof"}
                             <input
                               type="file"
                               style={{ display: "none" }}

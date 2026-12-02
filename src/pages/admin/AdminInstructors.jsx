@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   createInstructorAccount,
@@ -187,7 +188,9 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <h1>Faculty & Instructor Management 👨‍🏫</h1>
+              <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                Faculty & Instructor Management <AppIcon name="instructors" size={24} style={{ color: "#2D5F9F" }} />
+              </h1>
               <p>Create, manage, and assign instructors to academic departments across the institution.</p>
             </div>
             <button
@@ -202,7 +205,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
 
         {msg && (
           <div className={"alert mb20 " + (msg.type === "ok" ? "al-ok" : "al-err")}>
-            {msg.type === "ok" ? "✅" : "❌"} {msg.text}
+            <AppIcon name={msg.type === "ok" ? "checkCircle" : "alert"} size={16} /> {msg.text}
           </div>
         )}
 
@@ -210,7 +213,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: 8 }}>
-              <span>🔍</span>
+              <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
               <input
                 className="fc"
                 style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
@@ -242,8 +245,9 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                     setSearch("");
                     setFilterDept("");
                   }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                 >
-                  ✕ Reset
+                  <AppIcon name="close" size={13} /> Reset
                 </button>
               )}
             </div>
@@ -258,7 +262,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {filtered.length === 0 ? (
               <div className="empty" style={{ padding: 36 }}>
-                <div className="ei">👨‍🏫</div>
+                <div className="ei"><AppIcon name="instructors" size={40} strokeWidth={1.6} /></div>
                 <h3>No Instructors Found</h3>
                 <p style={{ color: "#64748b" }}>Click "+ Create Faculty Account" to add instructors to the platform.</p>
               </div>
@@ -286,7 +290,9 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                             </span>
                           </td>
                           <td className="fw7">
-                            👨‍🏫 {inst.name || inst.fullName}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <AppIcon name="instructors" size={15} style={{ color: "#2D5F9F" }} /> {inst.name || inst.fullName}
+                            </span>
                           </td>
                           <td>
                             <div style={{ fontSize: "0.84rem", color: "#1e293b" }}>{inst.email}</div>
@@ -307,14 +313,16 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                               <button
                                 className="btn btn-outline btn-xs"
                                 onClick={() => setEditUser({ ...inst })}
+                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                               >
-                                ✏️ Edit
+                                <AppIcon name="edit" size={13} /> Edit
                               </button>
                               <button
                                 className="btn btn-outline btn-xs"
                                 onClick={() => setResetConfirm(inst)}
+                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                               >
-                                🔑 Reset PW
+                                <AppIcon name="key" size={13} /> Reset PW
                               </button>
                               <button
                                 className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
@@ -341,7 +349,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Create Faculty / Instructor Account</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} aria-label="Close create faculty modal">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)} aria-label="Close create faculty modal">×</button>
               </div>
               <form onSubmit={handleCreateSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -456,7 +464,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Faculty Information</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditUser(null)} aria-label="Close edit faculty modal">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditUser(null)} aria-label="Close edit faculty modal">×</button>
               </div>
               <form onSubmit={handleEditSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -510,8 +518,8 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           <div className="modal-bg" onClick={() => setTempPwModal(null)}>
             <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
               <div className="modal-h">
-                <h3 style={{ margin: 0 }}>🔐 Faculty Credentials</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">✕</button>
+                <h3 style={{ margin: 0 }}>Faculty Credentials</h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">×</button>
               </div>
               <div className="modal-b">
                 <div className="alert al-ok mb16">
@@ -536,7 +544,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                     navigator.clipboard?.writeText(tempPwModal.password).catch(() => {});
                   }}
                 >
-                  📋 Copy Password
+                  Copy Password
                 </button>
                 <button
                   type="button"

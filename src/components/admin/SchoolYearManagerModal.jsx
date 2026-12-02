@@ -127,7 +127,7 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
                 fontWeight: 700,
               }}
             >
-              ★ SYSTEM ACTIVE
+              SYSTEM ACTIVE
             </span>
           </div>
 
@@ -199,7 +199,7 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
                     <td style={{ padding: "12px 14px" }}>
                       {sy.isActive ? (
                         <span className="badge b-blue" style={{ fontWeight: 700 }}>
-                          ★ Active Year
+                          Active Year
                         </span>
                       ) : (
                         <span style={{ fontSize: "0.78rem", color: "#64748b" }}>Inactive</span>

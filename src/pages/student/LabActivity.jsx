@@ -242,7 +242,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
     };
     draftSub.updatedAt = new Date().toISOString();
 
-    setAutosaveStatus("💾 Draft autosaved");
+    setAutosaveStatus("Draft autosaved");
     setTimeout(() => setAutosaveStatus(""), 2500);
 
     try {
@@ -427,7 +427,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
           {["prelab", "inlab", "postlab"].map(p => {
             const s = phaseStatuses[p];
             const isDone = s === "submitted" || s === "graded" || s === "under_review" || s === "returned";
-            const icon = isDone ? "✓ " : "";
+            const icon = isDone ? "" : "";
 
             let isLocked = false;
             if (p === "inlab") {
@@ -454,7 +454,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 disabled={isLocked}
                 style={{ opacity: isLocked ? 0.5 : 1, cursor: isLocked ? "not-allowed" : "pointer", minHeight: 44 }}
               >
-                {isLocked ? "🔒 " : icon}{phaseName[p]}
+                {isLocked ? "" : icon}{phaseName[p]}
                 {isDone && <span style={{ fontSize: ".68rem", marginLeft: 4, opacity: 0.8 }}>Done</span>}
               </button>
             );
@@ -465,7 +465,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
         {isRevising && (
           <div className="alert al-warn mb20" style={{ borderLeft: "4px solid var(--err)" }}>
             <div className="fac gap8 mb4">
-              <strong>✏️ Revision Mode Active:</strong>
+              <strong>Revision Mode Active:</strong>
               <span>You are editing your {phaseName[phase]} submission per instructor instructions. Update your answers or replace proofs below, then re-submit for review.</span>
             </div>
             {submission && submission.feedback && (
@@ -483,7 +483,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
             {submission.status === "graded" ? (
               <div className="alert al-ok mb20" style={{ borderLeft: "4px solid var(--ok)", padding: "16px 20px" }}>
                 <div className="fac gap10 mb4">
-                  <span style={{ fontSize: "1.3rem" }}>✅</span>
+                  <span style={{ fontSize: "1.3rem" }}></span>
                   <strong style={{ fontSize: "1.05rem" }}>Graded by Instructor</strong>
                 </div>
                 <p style={{ margin: 0, fontSize: ".9rem" }}>
@@ -495,7 +495,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 <div className="fb gap12" style={{ alignItems: "center", flexWrap: "wrap" }}>
                   <div>
                     <div className="fac gap8 mb4">
-                      <span style={{ fontSize: "1.3rem" }}>⚠️</span>
+                      <span style={{ fontSize: "1.3rem" }}></span>
                       <strong style={{ fontSize: "1.08rem", color: "var(--err)" }}>Revision Requested by Instructor</strong>
                     </div>
                     <p style={{ margin: 0, fontSize: ".9rem", color: "var(--t0)" }}>
@@ -510,7 +510,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                       setViewMode("stepper");
                     }}
                   >
-                    ✏️ Revise Answers & Update Proof
+                    Revise Answers & Update Proof
                   </button>
                 </div>
                 {submission.feedback && (
@@ -527,7 +527,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
             ) : (
               <div className="alert al-info mb20" style={{ borderLeft: "4px solid var(--p)", padding: "16px 20px" }}>
                 <div className="fac gap10 mb4">
-                  <span style={{ fontSize: "1.3rem" }}>⏳</span>
+                  <span style={{ fontSize: "1.3rem" }}></span>
                   <strong style={{ fontSize: "1.05rem" }}>Submitted – Waiting for Instructor Review</strong>
                 </div>
                 <p style={{ margin: 0, fontSize: ".9rem", lineHeight: 1.5 }}>
@@ -564,9 +564,9 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
               <div className="card mb20" style={{ background: "var(--bgl)", border: "1px solid var(--b0)" }}>
                 <div className="card-b fb gap16" style={{ alignItems: "center", flexWrap: "wrap" }}>
                   <div className="fac gap12">
-                    <span style={{ fontSize: 32 }}>📋</span>
+                    <span style={{ fontSize: 32 }}></span>
                     <div>
-                      <div className="fw7 ts">Official Grade: <span className="badge b-amber" style={{ fontSize: ".85rem", padding: "4px 10px" }}>⏳ Pending Review</span></div>
+                      <div className="fw7 ts">Official Grade: <span className="badge b-amber" style={{ fontSize: ".85rem", padding: "4px 10px" }}>Pending Review</span></div>
                       <div className="txs tm mt2">Total Points Possible: {submission.totalPoints || currentQuestions.reduce((s, q) => s + (q.points || 5), 0)} pts</div>
                     </div>
                   </div>
@@ -618,7 +618,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           </div>
                         ) : (
                           <span className="badge b-amber" style={{ fontSize: ".75rem" }}>
-                            ⏳ Score Pending
+                            Score Pending
                           </span>
                         )}
                       </div>
@@ -635,7 +635,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
 
                         {q.expectedOutput && (
                           <div style={{ padding: "8px 12px", background: "var(--px)", border: "1px solid var(--b1)", borderRadius: 6, fontSize: ".8rem", marginBottom: 12 }}>
-                            <strong style={{ color: "var(--p)" }}>🎯 Expected Verification Output:</strong> {q.expectedOutput}
+                            <strong style={{ color: "var(--p)" }}>Expected Verification Output:</strong> {q.expectedOutput}
                           </div>
                         )}
 
@@ -648,7 +648,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                       {/* Right: Uploaded Proof of Work */}
                       <div style={{ borderLeft: "1px solid var(--b0)", paddingLeft: 16 }}>
                         <div className="txs fw7 tm mb6" style={{ textTransform: "uppercase" }}>
-                          📸 Uploaded Proof of Work (Evidence)
+                          Uploaded Proof of Work (Evidence)
                         </div>
 
                         {proof && proof.url ? (
@@ -681,14 +681,14 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                                 </div>
                                 <div className="fac gap8 mt6" style={{ justifyContent: "space-between" }}>
                                   <span className="txs tm" style={{ maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                    📎 {proof.fileName || "proof_image.png"}
+                                    {proof.fileName || "proof_image.png"}
                                   </span>
                                   <button
                                     className="btn btn-ghost btn-sm"
                                     style={{ fontSize: ".75rem", padding: "2px 8px" }}
                                     onClick={() => setActiveProofModal(proof)}
                                   >
-                                    🔍 Enlarge
+                                    Enlarge
                                   </button>
                                 </div>
                               </div>
@@ -701,12 +701,12 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                                 >
                                   Your browser does not support video.
                                 </video>
-                                <div className="txs tm mt6">🎬 Video: {proof.fileName || "proof_video.mp4"}</div>
+                                <div className="txs tm mt6">Video: {proof.fileName || "proof_video.mp4"}</div>
                               </div>
                             ) : (
                               <div style={{ padding: "16px", background: "var(--bgl)", border: "1px solid var(--b1)", borderRadius: 6, textAlign: "center" }}>
                                 <div style={{ fontSize: 32, marginBottom: 6 }}>
-                                  {proof.fileName?.endsWith(".pdf") ? "📄" : "📝"}
+                                  {proof.fileName?.endsWith(".pdf") ? "" : ""}
                                 </div>
                                 <div className="fw7 ts mb4" style={{ wordBreak: "break-all" }}>
                                   {proof.fileName || "Submitted_Document"}
@@ -720,14 +720,14 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                                   rel="noreferrer"
                                   className="btn btn-outline btn-sm"
                                 >
-                                  📥 Open Document
+                                  Open Document
                                 </a>
                               </div>
                             )}
                           </div>
                         ) : (
                           <div className="alert al-warn" style={{ padding: "12px 14px", fontSize: ".82rem" }}>
-                            ⚠️ No proof attached for this item.
+                            No proof attached for this item.
                           </div>
                         )}
                       </div>
@@ -739,14 +739,14 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
           </div>
         ) : currentQuestions.length === 0 ? (
           <div className="empty">
-            <div className="ei">⏳</div>
+            <div className="ei"></div>
             <h3>Questions not ready yet</h3>
             <p>Your instructor has not generated {phaseName[phase]} questions yet.</p>
           </div>
         ) : viewMode === "section_complete" ? (
           /* SECTION COMPLETE INTERMEDIATE SCREEN */
           <div className="card" style={{ maxWidth: 640, margin: "0 auto", textAlign: "center", padding: "36px 24px" }}>
-            <div style={{ fontSize: 52, marginBottom: 12 }}>🎉</div>
+            <div style={{ fontSize: 52, marginBottom: 12 }}></div>
             <h2 style={{ color: "var(--p)", marginBottom: 8 }}>{phaseName[phase]} Completed!</h2>
             <p className="tl ts mb20">
               You have completed all {currentQuestions.length} {phase === "inlab" ? "procedure steps" : "questions"} with required proof of work.
@@ -754,8 +754,8 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
 
             <div style={{ background: "var(--bgl)", borderRadius: "var(--r2)", padding: "16px 20px", marginBottom: 24, display: "inline-block", textAlign: "left" }}>
               <div className="fac gap12 mb8">
-                <span className="badge b-green">✓ All Items Answered</span>
-                <span className="badge b-purple">✓ Proof Attached</span>
+                <span className="badge b-green">All Items Answered</span>
+                <span className="badge b-purple">Proof Attached</span>
                 <span className="badge b-blue">{currentQuestions.reduce((sum, q) => sum + (q.points || 0), 0)} pts total</span>
               </div>
               <div className="txs tm">Draft responses and verified proof files automatically saved.</div>
@@ -772,7 +772,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                     setViewMode("stepper");
                   }}
                 >
-                  🔬 Proceed to In-Lab Procedures →
+                  Proceed to In-Lab Procedures →
                 </button>
               ) : (
                 <button
@@ -784,7 +784,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                     setViewMode("stepper");
                   }}
                 >
-                  📝 Proceed to Post-Lab Evaluation →
+                  Proceed to Post-Lab Evaluation →
                 </button>
               )}
             </div>
@@ -794,7 +794,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
           <div className="card mb20">
             <div className="card-h">
               <div>
-                <h3 style={{ margin: 0 }}>📋 Final Review & Proof Verification</h3>
+                <h3 style={{ margin: 0 }}>Final Review & Proof Verification</h3>
                 <p className="txs tl mt4">
                   Review your responses and attached evidence across all sections before submitting. Every step requires both an answer and uploaded proof of work.
                 </p>
@@ -841,18 +841,18 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           <td>{q.points || 5} pts</td>
                           <td>
                             {answered ? (
-                              <span className="badge b-green">✅ Answered</span>
+                              <span className="badge b-green">Answered</span>
                             ) : (
-                              <span className="badge b-red">⚠️ Missing</span>
+                              <span className="badge b-red">Missing</span>
                             )}
                           </td>
                           <td>
                             {proofAttached ? (
                               <span className="badge b-green" title={proofs[q.id].fileName}>
-                                📎 {proofs[q.id].fileType === "image" ? "Photo" : proofs[q.id].fileType === "video" ? "Video" : "Document"}
+                                {proofs[q.id].fileType === "image" ? "Photo" : proofs[q.id].fileType === "video" ? "Video" : "Document"}
                               </span>
                             ) : (
-                              <span className="badge b-red">⚠️ Missing Proof</span>
+                              <span className="badge b-red">Missing Proof</span>
                             )}
                           </td>
                           <td>
@@ -882,7 +882,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                     <div>
                       {!canSubmit && (
                         <div className="alert al-warn mb16" style={{ fontWeight: 600 }}>
-                          ⚠️ Cannot submit yet: {missingAnswers.length > 0 ? `${missingAnswers.length} item(s) missing answers. ` : ""}
+                          Cannot submit yet: {missingAnswers.length > 0 ? `${missingAnswers.length} item(s) missing answers. ` : ""}
                           {missingProofs.length > 0 ? `${missingProofs.length} item(s) missing required proof of work.` : ""}
                           Please attach proofs and answers for all steps before submitting.
                         </div>
@@ -903,7 +903,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           onClick={submitActivity}
                           disabled={submitting || !canSubmit}
                         >
-                          {submitting ? <><Spinner /> Submitting Manual & Proofs...</> : "🚀 Submit Laboratory Activity"}
+                          {submitting ? <><Spinner /> Submitting Manual & Proofs...</> : "Submit Laboratory Activity"}
                         </button>
                       </div>
                     </div>
@@ -927,7 +927,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                   style={{ minHeight: 36, fontSize: ".78rem" }}
                   onClick={() => setViewMode("review")}
                 >
-                  📋 Review All Items
+                  Review All Items
                 </button>
               </div>
             </div>
@@ -961,7 +961,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 {/* In-Lab Expected Output prompt */}
                 {phase === "inlab" && currentQ.expectedOutput && (
                   <div style={{ marginBottom: 16, padding: "10px 14px", background: "var(--px)", border: "1px solid var(--b1)", borderRadius: "var(--r1)", fontSize: ".855rem" }}>
-                    <strong style={{ color: "var(--p)" }}>🎯 Expected Verification Output:</strong>{" "}
+                    <strong style={{ color: "var(--p)" }}>Expected Verification Output:</strong>{" "}
                     <span style={{ color: "var(--t0)" }}>{currentQ.expectedOutput}</span>
                   </div>
                 )}
@@ -1023,7 +1023,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                         style={{ width: 22, height: 22, cursor: "pointer" }}
                       />
                       <strong style={{ fontSize: "1rem", color: inlabDone[currentQ.id] ? "var(--ok)" : "var(--t0)" }}>
-                        {inlabDone[currentQ.id] ? "✓ Step Completed & Verified" : "Mark Step as Completed"}
+                        {inlabDone[currentQ.id] ? "Step Completed & Verified" : "Mark Step as Completed"}
                       </strong>
                     </div>
 
@@ -1076,7 +1076,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 }}>
                   <div className="fb mb8" style={{ alignItems: "center" }}>
                     <div className="fac gap8">
-                      <span style={{ fontSize: "1.2rem" }}>📸</span>
+                      <span style={{ fontSize: "1.2rem" }}></span>
                       <span className="fw7" style={{ fontSize: ".9rem", color: "var(--t0)" }}>
                         Required Proof of Work
                       </span>
@@ -1086,13 +1086,13 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                     </div>
                     {proofs[currentQ.id] && (
                       <span className="badge b-green" style={{ fontSize: ".74rem", fontWeight: 700 }}>
-                        ✓ Proof Attached
+                        Proof Attached
                       </span>
                     )}
                   </div>
 
                   <div className="txs tm mb12" style={{ lineHeight: 1.5, color: "var(--t1)" }}>
-                    📌 <strong>Required Evidence:</strong> {getExpectedProofLabel(currentQ, phase)}
+                    <strong>Required Evidence:</strong> {getExpectedProofLabel(currentQ, phase)}
                   </div>
 
                   {/* Uploaded Proof Preview Card */}
@@ -1111,7 +1111,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           />
                         ) : (
                           <div style={{ fontSize: 32, lineHeight: 1 }}>
-                            {proofs[currentQ.id].fileType === "video" ? "🎬" : "📄"}
+                            {proofs[currentQ.id].fileType === "video" ? "" : ""}
                           </div>
                         )}
                         <div style={{ overflow: "hidden" }}>
@@ -1132,13 +1132,13 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           style={{ fontSize: ".76rem", padding: "4px 10px" }}
                           onClick={() => setActiveProofModal(proofs[currentQ.id])}
                         >
-                          🔍 View Proof
+                          View Proof
                         </button>
                         <label
                           className="btn btn-outline btn-sm"
                           style={{ fontSize: ".76rem", padding: "4px 10px", cursor: "pointer", margin: 0 }}
                         >
-                          🔄 Replace File
+                          Replace File
                           <input
                             type="file"
                             accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,video/mp4"
@@ -1181,7 +1181,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                           </div>
                         ) : (
                           <>
-                            <div style={{ fontSize: 28, marginBottom: 4 }}>📎</div>
+                            <div style={{ fontSize: 28, marginBottom: 4 }}></div>
                             <div style={{ fontSize: ".92rem", fontWeight: 700, color: "var(--p)" }}>
                               Click to choose file or drag & drop proof here
                             </div>
@@ -1196,7 +1196,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
 
                   {proofErrors[currentQ.id] && (
                     <div className="txs mt8" style={{ color: "var(--err)", fontWeight: 700 }}>
-                      ⚠️ {proofErrors[currentQ.id]}
+                      {proofErrors[currentQ.id]}
                     </div>
                   )}
                 </div>
@@ -1217,9 +1217,9 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                 {!isCurrentItemAnswered() && (
                   <span className="txs fw7" style={{ color: "var(--err)" }}>
                     {!hasAnswerForQ(currentQ)
-                      ? (phase === "inlab" ? "⚠️ Mark step as completed to continue" : "⚠️ Response required to continue")
+                      ? (phase === "inlab" ? "Mark step as completed to continue" : "Response required to continue")
                       : !proofs[currentQ.id]
-                        ? "📸 Proof upload is required to proceed"
+                        ? "Proof upload is required to proceed"
                         : ""}
                   </span>
                 )}
@@ -1277,7 +1277,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
             >
               <div style={{ padding: "12px 18px", background: "var(--bgl)", borderBottom: "1px solid var(--b0)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div className="fw7 ts">
-                  📸 {activeProofModal.fileName || "Uploaded Proof of Work"}
+                  {activeProofModal.fileName || "Uploaded Proof of Work"}
                 </div>
                 <button
                   className="btn btn-ghost btn-sm"
@@ -1285,7 +1285,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                   aria-label="Close proof preview dialog"
                   style={{ fontWeight: 800, fontSize: "1.1rem", padding: "0 8px" }}
                 >
-                  ✕
+                  ×
                 </button>
               </div>
 
@@ -1308,7 +1308,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                   </video>
                 ) : (
                   <div style={{ padding: 32, textAlign: "center", color: "#fff" }}>
-                    <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
+                    <div style={{ fontSize: 48, marginBottom: 12 }}></div>
                     <div style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: 8 }}>{activeProofModal.fileName}</div>
                     <a
                       href={activeProofModal.url}
@@ -1316,7 +1316,7 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
                       rel="noreferrer"
                       className="btn btn-primary"
                     >
-                      📥 Download / View Document
+                      Download / View Document
                     </a>
                   </div>
                 )}

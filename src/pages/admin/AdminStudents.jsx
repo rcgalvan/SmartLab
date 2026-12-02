@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -55,7 +56,9 @@ export default function AdminStudents({ user, setPage, sidebar }) {
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <h1>Student Accounts Overview 🎓</h1>
+              <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                Student Accounts Overview <AppIcon name="instructors" size={24} style={{ color: "#2D5F9F" }} />
+              </h1>
               <p>View student accounts registered across the institution and generated through instructor class list imports.</p>
             </div>
             <div style={{ display: "flex", gap: 10 }}>
@@ -70,7 +73,7 @@ export default function AdminStudents({ user, setPage, sidebar }) {
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: 8 }}>
-              <span>🔍</span>
+              <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
               <input
                 className="fc"
                 style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
@@ -113,8 +116,9 @@ export default function AdminStudents({ user, setPage, sidebar }) {
                     setFilterCourse("");
                     setFilterSection("");
                   }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
                 >
-                  ✕ Reset
+                  <AppIcon name="close" size={13} /> Reset
                 </button>
               )}
             </div>
@@ -129,7 +133,7 @@ export default function AdminStudents({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {filtered.length === 0 ? (
               <div className="empty" style={{ padding: 36 }}>
-                <div className="ei">🎓</div>
+                <div className="ei"><AppIcon name="instructors" size={40} strokeWidth={1.6} /></div>
                 <h3>No Students Found</h3>
                 <p style={{ color: "#64748b" }}>
                   {search || filterCourse || filterSection
@@ -174,8 +178,8 @@ export default function AdminStudents({ user, setPage, sidebar }) {
                             <span className="badge b-purple">{s.section || "A"}</span>
                           </td>
                           <td>
-                            <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
-                              {s.createdByName ? `👨‍🏫 ${s.createdByName}` : "System / Self"}
+                            <span style={{ fontSize: "0.78rem", color: "#64748b", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              {s.createdByName ? (<><AppIcon name="instructors" size={13} /> {s.createdByName}</>) : "System / Self"}
                             </span>
                           </td>
                           <td>

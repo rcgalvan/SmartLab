@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import AppIcon from "./common/AppIcon";
 import { getCourseByCode } from "../constants/courseSyllabusData";
 import {
   fetchCourses,
@@ -22,13 +23,13 @@ import { STUDENT_SIDEBAR_ITEMS } from "../constants/sidebarConfig";
 
 /* ── colour palette icons for courses matching Instructor Manuals ── */
 const COVER_PALETTES = [
-  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "💻" },
-  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "🔒" },
-  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "🌐" },
-  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "🛡️" },
-  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "⚙️" },
-  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "📡" },
-  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
+  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "cpu" },
+  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "lock" },
+  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "globe" },
+  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "shield" },
+  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "settings" },
+  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "radio" },
+  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "brain" },
 ];
 
 /* ── SVG progress ring ── */
@@ -319,7 +320,7 @@ export default function StudentManualsView({
                 </>
               )}
             </div>
-            <h1 className="sl-page-heading" style={{ margin: 0 }}>📚 Official Laboratory Manuals</h1>
+            <h1 className="sl-page-heading" style={{ margin: 0 }}>Official Laboratory Manuals</h1>
             <p className="sl-page-sub" style={{ margin: "4px 0 0" }}>
               Explore official weekly laboratory manuals for <strong>{currentSY.schoolYearName}</strong>. Only published manuals can be viewed and started.
             </p>
@@ -363,7 +364,7 @@ export default function StudentManualsView({
               </div>
             ) : visibleCourses.length === 0 ? (
               <div className="card" style={{ padding: "48px 24px", textAlign: "center", borderRadius: 16 }}>
-                <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
+                <div style={{ fontSize: "3rem", marginBottom: 12 }}></div>
                 <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
                   {courseTab === "completed"
                     ? "No Completed Courses Yet"
@@ -392,7 +393,7 @@ export default function StudentManualsView({
                         {c.coverUrl ? (
                           <img src={c.coverUrl} alt={`Cover for ${c.code}`} width="300" height="140" loading="lazy" />
                         ) : (
-                          <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                          <div className="sl-course-cover-placeholder"><AppIcon name={palette.icon} size={34} color="#ffffff" /></div>
                         )}
                         <span className="sl-cover-code">{c.code}</span>
                       </div>
@@ -401,13 +402,13 @@ export default function StudentManualsView({
                       <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                           <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            🗓️ {c.academicYear || currentSY.schoolYearName}
+                            {c.academicYear || currentSY.schoolYearName}
                           </span>
                           <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            📌 {c.semester || "1st Semester"}
+                            {c.semester || "1st Semester"}
                           </span>
                           <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                            📄 {c.units || c.credit || "3 Units"}
+                            {c.units || c.credit || "3 Units"}
                           </span>
                         </div>
 
@@ -460,7 +461,7 @@ export default function StudentManualsView({
                         }}
                       >
                         <div style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", maxWidth: "60%" }}>
-                          <span style={{ fontSize: "0.95rem" }}>👤</span>
+                          <span style={{ fontSize: "0.95rem" }}></span>
                           <span
                             style={{
                               color: "var(--sl-text)",
@@ -506,23 +507,23 @@ export default function StudentManualsView({
                     COVER_PALETTES[0].bg,
                 }}
               >
-                {COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.icon || "💻"}
+                <AppIcon name={COVER_PALETTES[courses.indexOf(activeCourse) % COVER_PALETTES.length]?.icon || "cpu"} size={24} color="#ffffff" />
               </div>
               <div className="sl-detail-info">
                 <div className="sl-detail-code">{activeCourse.code}</div>
                 <h2 className="sl-detail-title">{activeCourse.title}</h2>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4, marginBottom: 6 }}>
                   <span className="badge b-purple" style={{ fontSize: "0.72rem" }}>
-                    🗓️ {activeCourse.academicYear || currentSY.schoolYearName}
+                    {activeCourse.academicYear || currentSY.schoolYearName}
                   </span>
                   <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>
-                    📌 {activeCourse.semester || "1st Semester"}
+                    {activeCourse.semester || "1st Semester"}
                   </span>
                   <span className="badge b-green" style={{ fontSize: "0.72rem" }}>
-                    👤 {activeCourse.assignedInstructor || activeCourse.instructorName || "Assigned Faculty"}
+                    {activeCourse.assignedInstructor || activeCourse.instructorName || "Assigned Faculty"}
                   </span>
                   <span className="badge b-sky" style={{ fontSize: "0.72rem" }}>
-                    📄 {activeCourse.units || activeCourse.credit || "3 Units"}
+                    {activeCourse.units || activeCourse.credit || "3 Units"}
                   </span>
                 </div>
                 {activeCourse.description && (
@@ -554,7 +555,7 @@ export default function StudentManualsView({
               </div>
             ) : weekBlocks.length === 0 ? (
               <div style={{ textAlign: "center", padding: 40, color: "var(--sl-text-muted)" }}>
-                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}>🔬</div>
+                <div style={{ fontSize: "2.5rem", marginBottom: 8 }}></div>
                 <h3>No Lab Modules Found</h3>
                 <p>Check back later when your instructor posts laboratory modules.</p>
               </div>
@@ -570,7 +571,7 @@ export default function StudentManualsView({
                     <div key={b.blockId} className="sl-wb-card">
                       {/* Cover */}
                       <div className="sl-wb-cover" style={{ background: palette.bg }}>
-                        <span className="sl-wb-cover-icon">{palette.icon}</span>
+                        <span className="sl-wb-cover-icon"><AppIcon name={palette.icon} size={22} color="#ffffff" /></span>
                         <span className="sl-wb-weeks-pill">{b.weekLabel}</span>
                       </div>
 
@@ -616,7 +617,7 @@ export default function StudentManualsView({
                               onClick={() => setSelectedBlockId(b.blockId)}
                               title="Open and start this laboratory manual"
                             >
-                              🚀 View & Start Lab
+                              View & Start Lab
                             </button>
                           ) : (
                             <button
@@ -624,7 +625,7 @@ export default function StudentManualsView({
                               disabled
                               title="Locked: This manual has not been published by your instructor yet."
                             >
-                              🔒 Not Yet Published
+                              Not Yet Published
                             </button>
                           )}
                         </div>
@@ -708,7 +709,7 @@ export default function StudentManualsView({
                       setStepIndex(0);
                     }}
                   >
-                    {isDone ? "✓ " : ""}
+                    {isDone ? "" : ""}
                     {p.toUpperCase()} ({getPhaseQuestions(p).length})
                   </button>
                 );
@@ -775,7 +776,7 @@ export default function StudentManualsView({
                       />
                       <label htmlFor={`check_${currentQ.id}`} style={{ cursor: "pointer", fontWeight: 600 }}>
                         {inlabCompleted[currentQ.id]
-                          ? "✓ Step Completed & Verified"
+                          ? "Step Completed & Verified"
                           : "Mark Step as Completed"}
                       </label>
                     </div>
@@ -785,7 +786,7 @@ export default function StudentManualsView({
                       className="card p16"
                       style={{ background: "#FAFAFA", border: "1.5px dashed #CBD5E1" }}
                     >
-                      <div className="txs fw7 tm uppercase mb4">📌 Required Proof of Work</div>
+                      <div className="txs fw7 tm uppercase mb4">Required Proof of Work</div>
                       <div className="txs tm mb8">
                         Upload screenshot, photo of circuit/hardware, or terminal telemetry verification:
                       </div>
@@ -796,7 +797,7 @@ export default function StudentManualsView({
                       />
                       {proofs[currentQ.id] && (
                         <div className="txs fw7" style={{ color: "#16A34A" }}>
-                          ✓ Attached: {proofs[currentQ.id].name} ({proofs[currentQ.id].size})
+                          Attached: {proofs[currentQ.id].name} ({proofs[currentQ.id].size})
                         </div>
                       )}
                     </div>
@@ -896,7 +897,7 @@ export default function StudentManualsView({
             ) : showSummary ? (
               /* Section Review & Completion Screen */
               <div className="card p28 text-center fade-in">
-                <div style={{ fontSize: "3rem", marginBottom: 12 }}>🎉</div>
+                <div style={{ fontSize: "3rem", marginBottom: 12 }}></div>
                 <h2 style={{ margin: "0 0 8px" }}>Laboratory Exercise Completed!</h2>
                 <p className="tm" style={{ maxWidth: 520, margin: "0 auto 24px" }}>
                   You have answered all questions and documented proof of work across Pre-Lab,
@@ -912,7 +913,7 @@ export default function StudentManualsView({
                       setSelectedBlockId(null);
                     }}
                   >
-                    ✅ Submit Laboratory Exercise
+                    Submit Laboratory Exercise
                   </button>
                 </div>
               </div>

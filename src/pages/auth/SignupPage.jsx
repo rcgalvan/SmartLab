@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { signUpPending, isUsernameAvailable } from "../../dataLayer";
 import Spinner from "../../components/common/Spinner";
 import STILogo from "../../components/common/STILogo";
@@ -103,7 +104,7 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
         </div>
         <div className="auth-right">
           <div className="auth-box fade-in" style={{ textAlign: "center", padding: "20px 0" }}>
-            <div style={{ fontSize: 52, marginBottom: 14 }}>{isPendingApproval ? "⏳" : "🎉"}</div>
+            <div style={{ marginBottom: 14 }}><AppIcon name={isPendingApproval ? "pending" : "checkCircle"} size={52} style={{ color: isPendingApproval ? "#d97706" : "#16a34a" }} /></div>
             <h1 style={{ marginBottom: 8, fontSize: "1.75rem" }}>
               {isPendingApproval ? "Request Submitted" : "Registration Complete!"}
             </h1>
@@ -134,9 +135,9 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
           </div>
           <h2>AI-Powered<br />Laboratory Manual<br />System</h2>
           <p style={{ marginTop: 14 }}>Experience AI-powered laboratory education tailored to the STI West Negros University curriculum.</p>
-          {[["📋", "Pre-Lab Activities — Prepare concepts before the lab"], ["🔬", "In-Lab Guidance — Step-by-step procedures & verification"], ["📝", "Post-Lab Analysis — Hands-on submissions & instant AI feedback"]].map(([ic, t]) => (
+          {[["activities", "Pre-Lab Activities — Prepare concepts before the lab"], ["topics", "In-Lab Guidance — Step-by-step procedures & verification"], ["manuals", "Post-Lab Analysis — Hands-on submissions & instant AI feedback"]].map(([ic, t]) => (
             <div key={t} style={{ background: "rgba(255,255,255,.1)", borderRadius: 12, padding: "13px 15px", marginTop: 13, position: "relative", zIndex: 1 }}>
-              <div style={{ fontWeight: 700, color: "#fff", fontSize: ".875rem" }}>{ic} {t}</div>
+              <div style={{ fontWeight: 700, color: "#fff", fontSize: ".875rem", display: "flex", alignItems: "center", gap: 8 }}><AppIcon name={ic} size={16} /> {t}</div>
             </div>
           ))}
         </div>
@@ -156,7 +157,7 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
           </p>
           {errors.length > 0 && (
             <div className="alert al-err" style={{ marginBottom: 18 }}>
-              ❌ {errors.map((e, i) => <div key={i}>{e}</div>)}
+              <AppIcon name="alert" size={16} /> <div>{errors.map((e, i) => <div key={i}>{e}</div>)}</div>
             </div>
           )}
           <form onSubmit={handleSubmit}>
@@ -164,8 +165,8 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
               <label className="fl">Account Role</label>
               <div className="grid2">
                 {[
-                  { r: "student", label: "Student", icon: "🎓" },
-                  { r: "instructor", label: "Instructor", icon: "👨‍🏫" },
+                  { r: "student", label: "Student", icon: "instructors" },
+                  { r: "instructor", label: "Instructor", icon: "shield" },
                 ].map(({ r, label, icon }) => (
                   <div
                     key={r}
@@ -173,7 +174,7 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
                     onClick={() => setForm((f) => ({ ...f, role: r }))}
                     style={{ cursor: "pointer" }}
                   >
-                    <div style={{ fontSize: 26 }}>{icon}</div>
+                    <div><AppIcon name={icon} size={24} style={{ color: "#2D5F9F" }} /></div>
                     <div style={{ fontWeight: 700, fontSize: ".875rem", marginTop: 4 }}>{label}</div>
                   </div>
                 ))}
@@ -262,8 +263,8 @@ export default function SignupPage({ onAccountCreated, goLogin }) {
               {loading
                 ? <><Spinner /> Registering account...</>
                 : form.role === "instructor"
-                ? "Submit Instructor Request"
-                : "Create Student Account"}
+                  ? "Submit Instructor Request"
+                  : "Create Student Account"}
             </button>
           </form>
           <div className="auth-div" style={{ margin: "22px 0" }}>or</div>

@@ -315,7 +315,7 @@ export default function LandingPage() {
                 <span className="lp-welcome-badge-text">
                   WELCOME STIers
                 </span>
-                <span className="lp-slogan-highlight">★ BE MORE. BE STI.</span>
+                <span className="lp-slogan-highlight">BE MORE. BE STI.</span>
               </div>
             </div>
 
@@ -350,19 +350,19 @@ export default function LandingPage() {
             {/* Accreditations & Key Highlights */}
             <div className="lp-hero-tags">
               <div className="lp-tag-item">
-                <span className="lp-tag-icon">🏛️</span>
+                <span className="lp-tag-icon"></span>
                 CHED Autonomous University
               </div>
               <div className="lp-tag-item">
-                <span className="lp-tag-icon">💻</span>
+                <span className="lp-tag-icon"></span>
                 CICT Center of Excellence
               </div>
               <div className="lp-tag-item">
-                <span className="lp-tag-icon">📄</span>
+                <span className="lp-tag-icon"></span>
                 Dual DOCX &amp; PDF Lab Manuals
               </div>
               <div className="lp-tag-item">
-                <span className="lp-tag-icon">⚡</span>
+                <span className="lp-tag-icon"></span>
                 Firebase Real-Time Cloud Sync
               </div>
             </div>
@@ -372,7 +372,7 @@ export default function LandingPage() {
           <div className="lp-hero-right">
             <div className="lp-campus-card">
               <div className="lp-campus-badge-header">
-                <div className="lp-campus-badge-icon">🏛️</div>
+                <div className="lp-campus-badge-icon"></div>
                 <div>
                   <div className="lp-campus-badge-title">STI West Negros University</div>
                   <div className="lp-campus-badge-sub">Autonomous Status Granted</div>
@@ -408,28 +408,28 @@ export default function LandingPage() {
       <section className="lp-stats-strip">
         <div className="lp-stats-inner">
           <div className="lp-strip-stat">
-            <div className="lp-strip-icon">🎓</div>
+            <div className="lp-strip-icon"></div>
             <div>
               <div className="lp-strip-stat-title">CHED Autonomous</div>
               <div className="lp-strip-stat-desc">Highest institutional recognition in Region VI</div>
             </div>
           </div>
           <div className="lp-strip-stat">
-            <div className="lp-strip-icon">🧪</div>
+            <div className="lp-strip-icon"></div>
             <div>
               <div className="lp-strip-stat-title">Hands-On Labs</div>
               <div className="lp-strip-stat-desc">Pre-lab, in-lab &amp; post-lab structured workflows</div>
             </div>
           </div>
           <div className="lp-strip-stat">
-            <div className="lp-strip-icon">📑</div>
+            <div className="lp-strip-icon"></div>
             <div>
               <div className="lp-strip-stat-title">Answer Key Control</div>
               <div className="lp-strip-stat-desc">Separate Instructor &amp; Student manual document files</div>
             </div>
           </div>
           <div className="lp-strip-stat">
-            <div className="lp-strip-icon">🛡️</div>
+            <div className="lp-strip-icon"></div>
             <div>
               <div className="lp-strip-stat-title">Secure Auth</div>
               <div className="lp-strip-stat-desc">Role-based access powered by Firebase Auth &amp; Firestore</div>
@@ -451,7 +451,7 @@ export default function LandingPage() {
         <div className="lp-features-grid">
           {/* Card 1 */}
           <div className="lp-feature-card">
-            <div className="lp-feature-icon-wrap">🔬</div>
+            <div className="lp-feature-icon-wrap"></div>
             <h3 className="lp-feature-title">Structured Lab Manuals</h3>
             <p className="lp-feature-desc">
               Comprehensive laboratory modules organized into Pre-Lab preparation, hands-on In-Lab procedures, and Post-Lab assessment questions with expected outputs.
@@ -474,7 +474,7 @@ export default function LandingPage() {
 
           {/* Card 2 */}
           <div className="lp-feature-card">
-            <div className="lp-feature-icon-wrap">📄</div>
+            <div className="lp-feature-icon-wrap"></div>
             <h3 className="lp-feature-title">Dual-File DOCX/PDF Export</h3>
             <p className="lp-feature-desc">
               Automatic generation of two distinct document files: a complete Instructor Version with Answer Keys and grading rubrics, and a secure Student Version.
@@ -497,7 +497,7 @@ export default function LandingPage() {
 
           {/* Card 3 */}
           <div className="lp-feature-card">
-            <div className="lp-feature-icon-wrap">👥</div>
+            <div className="lp-feature-icon-wrap"></div>
             <h3 className="lp-feature-title">Subject &amp; Enrollment Hub</h3>
             <p className="lp-feature-desc">
               Instructors manage active subjects with unique enrollment keys. Students browse available subjects, self-enroll, and track their laboratory progress.
@@ -520,7 +520,7 @@ export default function LandingPage() {
 
           {/* Card 4 */}
           <div className="lp-feature-card">
-            <div className="lp-feature-icon-wrap">📊</div>
+            <div className="lp-feature-icon-wrap"></div>
             <h3 className="lp-feature-title">Rubrics &amp; Gradebook</h3>
             <p className="lp-feature-desc">
               Transparent grading based on automated criteria, task completeness, code accuracy, and analytical reflection questions.
@@ -575,28 +575,28 @@ export default function LandingPage() {
 
             <div className="lp-showcase-points">
               <div className="lp-point-item">
-                <div className="lp-point-icon">✓</div>
+                <div className="lp-point-icon"></div>
                 <div>
                   <div className="lp-point-title">Autonomous Curricula</div>
                   <div className="lp-point-sub">Freedom to innovate industry-ready courses</div>
                 </div>
               </div>
               <div className="lp-point-item">
-                <div className="lp-point-icon">✓</div>
+                <div className="lp-point-icon"></div>
                 <div>
                   <div className="lp-point-title">Modern Facilities</div>
                   <div className="lp-point-sub">Air-conditioned high-speed computer labs</div>
                 </div>
               </div>
               <div className="lp-point-item">
-                <div className="lp-point-icon">✓</div>
+                <div className="lp-point-icon"></div>
                 <div>
                   <div className="lp-point-title">Quality Assurance</div>
                   <div className="lp-point-sub">ISO-certified academic workflows</div>
                 </div>
               </div>
               <div className="lp-point-item">
-                <div className="lp-point-icon">✓</div>
+                <div className="lp-point-icon"></div>
                 <div>
                   <div className="lp-point-title">Industry Linkages</div>
                   <div className="lp-point-sub">Partnerships with top IT enterprises</div>
@@ -632,7 +632,7 @@ export default function LandingPage() {
                   Instructor Version
                 </span>
                 <span style={{ color: "#d97706", fontWeight: 700, fontSize: "0.82rem" }}>
-                  ★ TEACHING &amp; EVALUATION REFERENCE
+                  TEACHING &amp; EVALUATION REFERENCE
                 </span>
               </div>
               <h3 style={{ fontSize: "1.25rem", color: "#10213F", marginBottom: 12, fontWeight: 700 }}>
@@ -655,7 +655,7 @@ export default function LandingPage() {
                     "Expected Outputs",
                   ].map((feat, i) => (
                     <li key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.85rem", color: "#334155" }}>
-                      <span style={{ color: "#10213F", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
+                      <span style={{ color: "#10213F", fontWeight: 800, fontSize: "0.9rem" }}></span>
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -665,10 +665,10 @@ export default function LandingPage() {
 
             <div style={{ display: "flex", gap: 8, alignItems: "center", paddingTop: 14, borderTop: "1px dashed #cbd5e1" }}>
               <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "5px 12px", borderRadius: 6, fontSize: "0.78rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span>📄</span> .DOCX Editable
+                <span></span> .DOCX Editable
               </span>
               <span style={{ background: "#fee2e2", color: "#b91c1c", padding: "5px 12px", borderRadius: 6, fontSize: "0.78rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span>📑</span> .PDF Export
+                <span></span> .PDF Export
               </span>
             </div>
           </div>
@@ -681,7 +681,7 @@ export default function LandingPage() {
                   Student Version
                 </span>
                 <span style={{ color: "#16a34a", fontWeight: 700, fontSize: "0.82rem" }}>
-                  ✓ GUIDED LEARNING RESOURCE
+                  GUIDED LEARNING RESOURCE
                 </span>
               </div>
               <h3 style={{ fontSize: "1.25rem", color: "#10213F", marginBottom: 12, fontWeight: 700 }}>
@@ -704,7 +704,7 @@ export default function LandingPage() {
                     "Assessment Guidelines",
                   ].map((feat, i) => (
                     <li key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.85rem", color: "#334155" }}>
-                      <span style={{ color: "#2D5F9F", fontWeight: 800, fontSize: "0.9rem" }}>✓</span>
+                      <span style={{ color: "#2D5F9F", fontWeight: 800, fontSize: "0.9rem" }}></span>
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -714,10 +714,10 @@ export default function LandingPage() {
 
             <div style={{ display: "flex", gap: 8, alignItems: "center", paddingTop: 14, borderTop: "1px dashed #cbd5e1" }}>
               <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "5px 12px", borderRadius: 6, fontSize: "0.78rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span>📄</span> .DOCX Editable
+                <span></span> .DOCX Editable
               </span>
               <span style={{ background: "#fee2e2", color: "#b91c1c", padding: "5px 12px", borderRadius: 6, fontSize: "0.78rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span>📑</span> .PDF Export
+                <span></span> .PDF Export
               </span>
             </div>
           </div>
@@ -737,7 +737,7 @@ export default function LandingPage() {
         <div className="lp-roles-grid">
           {/* Super Admin */}
           <div className="lp-role-card lp-role-super-admin">
-            <div className="lp-role-icon">👑</div>
+            <div className="lp-role-icon"></div>
             <div className="lp-role-title">Super Admin</div>
             <span className="lp-role-tag">Institutional Oversight</span>
             <p className="lp-role-desc">
@@ -747,7 +747,7 @@ export default function LandingPage() {
 
           {/* Admin */}
           <div className="lp-role-card lp-role-admin">
-            <div className="lp-role-icon">🏫</div>
+            <div className="lp-role-icon"></div>
             <div className="lp-role-title">Admin</div>
             <span className="lp-role-tag">Department Management</span>
             <p className="lp-role-desc">
@@ -757,7 +757,7 @@ export default function LandingPage() {
 
           {/* Instructor */}
           <div className="lp-role-card lp-role-instructor">
-            <div className="lp-role-icon">👨‍🏫</div>
+            <div className="lp-role-icon"></div>
             <div className="lp-role-title">Instructor</div>
             <span className="lp-role-tag">Teaching &amp; Authoring</span>
             <p className="lp-role-desc">
@@ -767,7 +767,7 @@ export default function LandingPage() {
 
           {/* Student */}
           <div className="lp-role-card lp-role-student">
-            <div className="lp-role-icon">🎓</div>
+            <div className="lp-role-icon"></div>
             <div className="lp-role-title">Student</div>
             <span className="lp-role-tag">Hands-On Learning</span>
             <p className="lp-role-desc">
@@ -791,14 +791,14 @@ export default function LandingPage() {
           {/* Helpdesk Card */}
           <div className="lp-helpdesk-card">
             <div className="lp-helpdesk-title">
-              <span>🎧</span> Campus Helpdesk
+              <span></span> Campus Helpdesk
             </div>
             <p className="lp-helpdesk-desc">
               The STI West Negros University College of Information and Communications Technology Helpdesk is available Monday to Saturday for students and faculty.
             </p>
 
             <div className="lp-contact-item">
-              <div className="lp-contact-icon">📍</div>
+              <div className="lp-contact-icon"></div>
               <div>
                 <div className="lp-contact-label">Location</div>
                 <div className="lp-contact-val">CICT Dean's Office, 3rd Floor Main Campus, Burgos St., Bacolod City</div>
@@ -806,7 +806,7 @@ export default function LandingPage() {
             </div>
 
             <div className="lp-contact-item">
-              <div className="lp-contact-icon">✉️</div>
+              <div className="lp-contact-icon"></div>
               <div>
                 <div className="lp-contact-label">Official Email</div>
                 <div className="lp-contact-val">cict.support@wnu.sti.edu</div>
@@ -814,7 +814,7 @@ export default function LandingPage() {
             </div>
 
             <div className="lp-contact-item">
-              <div className="lp-contact-icon">📞</div>
+              <div className="lp-contact-icon"></div>
               <div>
                 <div className="lp-contact-label">Campus Trunkline</div>
                 <div className="lp-contact-val">(034) 434-4561 to 64 local 128</div>
@@ -822,7 +822,7 @@ export default function LandingPage() {
             </div>
 
             <div className="lp-contact-item">
-              <div className="lp-contact-icon">🕒</div>
+              <div className="lp-contact-icon"></div>
               <div>
                 <div className="lp-contact-label">Operating Hours</div>
                 <div className="lp-contact-val">Mon – Fri: 8:00 AM – 5:00 PM | Sat: 8:00 AM – 12:00 PM</div>

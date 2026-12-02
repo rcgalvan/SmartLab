@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB, flush, getActiveSchoolYear, subscribeDB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -65,13 +66,13 @@ export default function StudentEnroll({ user, setPage, sidebar }) {
         <BackButton label="Back to Dashboard" fallback={ROUTES.STUDENT.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.STUDENT.DASHBOARD)} />
         
         <div className="ph">
-          <h1>Join a Subject 🔑</h1>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>Join a Subject <AppIcon name="key" size={24} style={{ color: "#2D5F9F" }} /></h1>
           <p>Enter the access code provided by your instructor or browse available curriculum courses below.</p>
         </div>
 
         {msg && (
           <div className={"alert mb20 " + (msg.type === "ok" ? "al-ok" : "al-err")}>
-            {msg.type === "ok" ? "✅" : "❌"} {msg.text}
+            <AppIcon name={msg.type === "ok" ? "checkCircle" : "alert"} size={16} /> {msg.text}
           </div>
         )}
 
@@ -129,7 +130,7 @@ export default function StudentEnroll({ user, setPage, sidebar }) {
                       width: "100%",
                     }}
                   >
-                    <span>🔑</span>
+                    <AppIcon name="key" size={14} />
                     <span>Enter access code above to join</span>
                   </div>
                 </div>
@@ -141,14 +142,14 @@ export default function StudentEnroll({ user, setPage, sidebar }) {
         {/* My Enrolled Subjects */}
         <h3 className="mb14">My Enrolled Subjects ({mySubjects.length})</h3>
         {mySubjects.length === 0 ? (
-          <div className="empty"><div className="ei">📚</div><h3>Not enrolled in any subjects yet</h3></div>
+          <div className="empty"><div className="ei"><AppIcon name="subjects" size={40} strokeWidth={1.6} /></div><h3>Not enrolled in any subjects yet</h3></div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {mySubjects.map(s => (
               <div key={s.id} className="card">
                 <div className="card-b fac fb" style={{ padding: "14px 18px" }}>
                   <div className="fac gap12">
-                    <span className="badge b-green">✓ Enrolled</span>
+                    <span className="badge b-green" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><AppIcon name="check" size={12} /> Enrolled</span>
                     <span className="badge b-blue">{s.code}</span>
                     <strong style={{ fontSize: ".92rem" }}>{s.name && s.name !== s.code ? s.name : s.code}</strong>
                   </div>

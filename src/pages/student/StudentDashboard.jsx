@@ -28,18 +28,18 @@ export const STUDENT_SIDEBAR_ITEMS = [
   {
     label: null,
     items: [
-      { key: "dashboard", icon: "🏠", label: "Dashboard" },
-      { key: "subjects", icon: "📚", label: "Subjects" },
-      { key: "manuals", icon: "📑", label: "Lab Manuals" },
-      { key: "activities", icon: "📋", label: "Activities" },
-      { key: "enroll", icon: "🔑", label: "Join Subject" },
+      { key: "dashboard", icon: "", label: "Dashboard" },
+      { key: "subjects", icon: "", label: "Subjects" },
+      { key: "manuals", icon: "", label: "Lab Manuals" },
+      { key: "activities", icon: "", label: "Activities" },
+      { key: "enroll", icon: "", label: "Join Subject" },
     ],
   },
   {
     label: "Account",
     items: [
-      { key: "results", icon: "📊", label: "My Results" },
-      { key: "logout", icon: "🚪", label: "Logout" },
+      { key: "results", icon: "", label: "My Results" },
+      { key: "logout", icon: "", label: "Logout" },
     ],
   },
 ];
@@ -238,7 +238,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
         {mySubjects.length === 0 ? (
           <div className="card mb24" style={{ padding: "28px 20px", textAlign: "center", background: "#EFF6FF", border: "1px dashed #93C5FD", borderRadius: 14 }}>
-            <div style={{ fontSize: 32, marginBottom: 8 }}>🔑</div>
+            <div style={{ marginBottom: 8 }}><AppIcon name="key" size={32} style={{ color: "#2D5F9F" }} /></div>
             <h3 style={{ fontSize: "1.1rem", marginBottom: 6, color: "#1e3a8a" }}>
               You haven't enrolled in any subjects for {currentSY.schoolYearName} yet
             </h3>
@@ -283,7 +283,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span className="badge b-blue">{sub.code}</span>
-                        <span className="badge b-green" style={{ fontSize: "0.68rem" }}>✓ Enrolled</span>
+                        <span className="badge b-green" style={{ fontSize: "0.68rem", display: "inline-flex", alignItems: "center", gap: 3 }}><AppIcon name="check" size={11} /> Enrolled</span>
                       </div>
                       <span className="badge b-purple" style={{ fontSize: "0.68rem" }}>
                         {currentSY.schoolYearName}
@@ -296,7 +296,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
                     {/* Assigned Professor Display */}
                     <div style={{ marginTop: 6, fontSize: "0.82rem", color: "#1e40af", display: "flex", alignItems: "center", gap: 5 }}>
-                      <span>👨‍🏫</span>
+                      <AppIcon name="instructors" size={14} />
                       {faculty ? (
                         <strong>Instructor: {faculty.name || faculty.fullName}</strong>
                       ) : (
@@ -352,13 +352,13 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
             </p>
           </div>
           <button className="btn btn-outline btn-sm" onClick={() => setPage("enroll")}>
-            🔑 Join by Access Code
+            Join by Access Code
           </button>
         </div>
 
         {availableSubjects.length === 0 ? (
           <div className="alert al-ok mb20">
-            🎉 You are already enrolled in all {DB.subjects.length} available subjects for {currentSY.schoolYearName}!
+            You are already enrolled in all {DB.subjects.length} available subjects for {currentSY.schoolYearName}!
           </div>
         ) : (
           <div className="lab-grid">
@@ -373,7 +373,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
                     <div className="fb" style={{ alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span className="badge b-blue">{sub.code}</span>
-                        <span className="badge b-green" style={{ fontSize: ".72rem" }}>✓ Enrolled</span>
+                        <span className="badge b-green" style={{ fontSize: ".72rem" }}>Enrolled</span>
                       </div>
                       <span className="badge b-purple" style={{ fontSize: "0.68rem" }}>
                         {currentSY.schoolYearName}
@@ -385,7 +385,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
                     {/* Assigned Professor Display */}
                     <div style={{ marginTop: 4, fontSize: "0.8rem", color: "#1e40af", display: "flex", alignItems: "center", gap: 5 }}>
-                      <span>👨‍🏫</span>
+                      <AppIcon name="instructors" size={14} />
                       {faculty ? (
                         <span>Instructor: {faculty.name || faculty.fullName}</span>
                       ) : (
@@ -400,7 +400,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
                   <div style={{ marginTop: 10 }}>
                     <div className="txs tm">
-                      📚 <strong>{subTopics.length}</strong> Published Lab Topics Available
+                      <strong>{subTopics.length}</strong> Published Lab Topics Available
                     </div>
                     {sub.credit && <div className="txs tm mt4">Units: {sub.credit} Credits</div>}
                   </div>

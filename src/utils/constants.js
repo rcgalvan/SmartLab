@@ -24,7 +24,7 @@ export function logAudit(actorName, action, target) {
   }
 }
 
-export const phaseName = { prelab: "📋 Pre-Lab", inlab: "🔬 In-Lab", postlab: "📝 Post-Lab" };
+export const phaseName = { prelab: "Pre-Lab", inlab: "In-Lab", postlab: "Post-Lab" };
 export const phaseBadge = { prelab: "b-blue", inlab: "b-green", postlab: "b-amber" };
 export const roleBadge = { student: "b-blue", instructor: "b-green", admin: "b-amber", super_admin: "b-red" };
 export const roleLabel = { student: "Student", instructor: "Instructor", admin: "Admin", super_admin: "Super Admin" };

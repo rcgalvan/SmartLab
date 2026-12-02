@@ -73,7 +73,7 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
                 border: "1px solid rgba(255,255,255,0.3)",
               }}
             >
-              📑 {meta.assessmentTask}
+              {meta.assessmentTask}
             </span>
           )}
           {meta.week && (
@@ -89,7 +89,7 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
                 border: "1px solid rgba(255,255,255,0.3)",
               }}
             >
-              🗓️ {meta.week}
+              {meta.week}
             </span>
           )}
           {meta.labHours !== undefined && meta.labHours !== null && meta.labHours !== 0 && (
@@ -201,7 +201,7 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
           return (
             <div style={{ borderTop: "1px solid var(--b0)", paddingTop: 14, marginBottom: 14 }}>
               <div style={{ fontSize: ".82rem", fontWeight: 700, color: "var(--t1)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                <span>🎯</span>
+                <span></span>
                 <span>Course Learning Outcomes (CO)</span>
                 <span className="badge b-purple" style={{ fontSize: ".68rem", padding: "1px 6px" }}>{courseOutcomes.length} COs</span>
               </div>
@@ -252,7 +252,7 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
         {meta.learningObjectives && meta.learningObjectives.length > 0 && (
           <div style={{ borderTop: "1px solid var(--b0)", paddingTop: 14 }}>
             <div style={{ fontSize: ".82rem", fontWeight: 700, color: "var(--t1)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-              <span>🔬</span>
+              <span></span>
               <span>Course Content Learning Objectives (LO)</span>
               <span className="badge b-blue" style={{ fontSize: ".68rem", padding: "1px 6px" }}>{meta.learningObjectives.length} LOs</span>
             </div>

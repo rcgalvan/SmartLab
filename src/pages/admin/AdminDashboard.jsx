@@ -234,8 +234,8 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
                         <td className="fw7">{s.name}</td>
                         <td>
                           {faculty ? (
-                            <span style={{ fontWeight: 700, color: "#1e3a8a" }}>
-                              👨‍🏫 {faculty.name || faculty.fullName}
+                            <span style={{ fontWeight: 700, color: "#1e3a8a", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                              <AppIcon name="instructors" size={14} /> {faculty.name || faculty.fullName}
                             </span>
                           ) : (
                             <span className="badge b-amber">Unassigned</span>

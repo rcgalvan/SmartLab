@@ -63,7 +63,9 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
       <main className="main fade-in">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
           <div className="ph" style={{ margin: 0 }}>
-            <h1>Super Admin Panel 🔑</h1>
+            <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              Super Admin Panel <AppIcon name="key" size={24} style={{ color: "#2D5F9F" }} />
+            </h1>
             <p>System hierarchy management: Provision administrators and maintain full institutional audit oversight.</p>
           </div>
           <button
@@ -133,7 +135,11 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
                         const isActive = a.isActive !== false && a.status !== "deactivated";
                         return (
                           <tr key={a.id || a.uid}>
-                            <td className="fw7">🛡️ {a.name || a.fullName}</td>
+                            <td className="fw7">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <AppIcon name="shield" size={14} style={{ color: "#2D5F9F" }} /> {a.name || a.fullName}
+                            </span>
+                          </td>
                             <td style={{ fontSize: "0.82rem", color: "#475569" }}>{a.email}</td>
                             <td>
                               <span style={{ fontSize: "0.8rem", color: "#334155" }}>
@@ -166,7 +172,7 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
             <div className="card-b" style={{ padding: 0 }}>
               {recentAudit.length === 0 ? (
                 <div className="empty" style={{ padding: 28 }}>
-                  <div className="ei">📜</div>
+                  <div className="ei"></div>
                   <h4>No Audit Logs Yet</h4>
                   <p style={{ color: "#64748b", fontSize: "0.82rem" }}>System events and account activities will be recorded here.</p>
                 </div>

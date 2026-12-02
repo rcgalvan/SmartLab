@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB, flush, formatUniformUserDoc } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
@@ -76,10 +77,10 @@ export default function SuperAdminPending({ user, setPage, sidebar }) {
           <h1>Pending Approvals</h1>
           <p>Review new student and instructor account requests before they can sign in.</p>
         </div>
-        {msg && <div className="alert al-ok">✅ {msg}</div>}
+        {msg && <div className="alert al-ok"><AppIcon name="checkCircle" size={16} /> {msg}</div>}
         {pending.length === 0 ? (
           <div className="empty">
-            <div className="ei">✅</div>
+            <div className="ei"><AppIcon name="checkCircle" size={40} strokeWidth={1.6} /></div>
             <h3>All caught up</h3>
             <p>No account requests waiting for review.</p>
           </div>
@@ -113,11 +114,11 @@ export default function SuperAdminPending({ user, setPage, sidebar }) {
                       </div>
                     </div>
                     <div className="fac gap8">
-                      <button className="btn btn-success btn-sm" onClick={() => approve(p)}>
-                        ✓ Approve
+                      <button className="btn btn-success btn-sm" onClick={() => approve(p)} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <AppIcon name="check" size={14} /> Approve
                       </button>
-                      <button className="btn btn-danger btn-sm" onClick={() => setRejectConfirm(p)}>
-                        ✕ Reject
+                      <button className="btn btn-danger btn-sm" onClick={() => setRejectConfirm(p)} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <AppIcon name="close" size={14} /> Reject
                       </button>
                     </div>
                   </div>

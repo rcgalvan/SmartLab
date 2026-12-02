@@ -122,7 +122,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
 
     try {
       await persist();
-      setSaveMessage(newStatus === "graded" ? "✅ Grade saved and submission marked as Graded!" : newStatus === "returned" ? "⚠️ Submission returned to student for revision." : "👀 Submission marked as Under Review.");
+      setSaveMessage(newStatus === "graded" ? "Grade saved and submission marked as Graded!" : newStatus === "returned" ? "Submission returned to student for revision." : "Submission marked as Under Review.");
       setTimeout(() => setSaveMessage(""), 3500);
     } catch (err) {
       console.warn("Failed to persist grading:", err);
@@ -162,9 +162,9 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   </div>
                 </div>
                 <div className="fac gap16 txs tm" style={{ flexWrap: "wrap" }}>
-                  <span>📚 <strong>{subject ? (subject.code === subject.name || !subject.name ? subject.code : `${subject.code} — ${subject.name}`) : "BSIT Laboratory"}</strong></span>
-                  <span>🔬 <strong>{topic ? topic.title : "Lab Exercise"}</strong></span>
-                  <span>📅 Submitted: <strong>{sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : "—"}</strong></span>
+                  <span><strong>{subject ? (subject.code === subject.name || !subject.name ? subject.code : `${subject.code} — ${subject.name}`) : "BSIT Laboratory"}</strong></span>
+                  <span><strong>{topic ? topic.title : "Lab Exercise"}</strong></span>
+                  <span>Submitted: <strong>{sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : "—"}</strong></span>
                 </div>
               </div>
 
@@ -172,7 +172,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
               <div style={{ textAlign: "right" }}>
                 <div className="mb6">
                   <span className={"badge " + (sub.status === "graded" ? "b-green" : sub.status === "returned" ? "b-red" : sub.status === "under_review" ? "b-purple" : "b-amber")} style={{ fontSize: ".82rem", padding: "6px 12px" }}>
-                    {sub.status === "graded" ? "✅ Graded" : sub.status === "returned" ? "⚠️ Returned for Revision" : sub.status === "under_review" ? "👀 Under Review" : "⏳ Submitted (Waiting Review)"}
+                    {sub.status === "graded" ? "Graded" : sub.status === "returned" ? "Returned for Revision" : sub.status === "under_review" ? "Under Review" : "Submitted (Waiting Review)"}
                   </span>
                 </div>
                 <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--p)", lineHeight: 1.1 }}>
@@ -197,7 +197,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
         <div className="mb24">
           <div className="fb mb12" style={{ alignItems: "center" }}>
             <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
-              🔬 Evidence-Based Grading ({questions.length} Items)
+              Evidence-Based Grading ({questions.length} Items)
             </h2>
             <span className="txs tm">
               Assign scores strictly according to the verified proof of work uploaded by the student.
@@ -252,7 +252,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
 
                     {q.expectedOutput && (
                       <div style={{ padding: "8px 12px", background: "var(--px)", border: "1px solid var(--b1)", borderRadius: 6, fontSize: ".8rem", marginBottom: 12 }}>
-                        <strong style={{ color: "var(--p)" }}>🎯 Expected Verification Output:</strong> {q.expectedOutput}
+                        <strong style={{ color: "var(--p)" }}>Expected Verification Output:</strong> {q.expectedOutput}
                       </div>
                     )}
 
@@ -276,7 +276,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   <div style={{ borderLeft: "1px solid var(--b0)", paddingLeft: 16 }}>
                     <div className="fb mb6" style={{ alignItems: "center" }}>
                       <span className="txs fw7 tm" style={{ textTransform: "uppercase" }}>
-                        📸 Uploaded Proof of Work
+                        Uploaded Proof of Work
                       </span>
                       {proof?.uploadedAt && (
                         <span className="txs tm" style={{ fontSize: ".72rem" }}>
@@ -316,14 +316,14 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                             </div>
                             <div className="fac gap8 mt6" style={{ justifyContent: "space-between" }}>
                               <span className="txs tm" style={{ maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                📎 {proof.fileName || "proof_image.png"}
+                                {proof.fileName || "proof_image.png"}
                               </span>
                               <button
                                 className="btn btn-ghost btn-sm"
                                 style={{ fontSize: ".75rem", padding: "2px 8px", minHeight: 28 }}
                                 onClick={() => setLightboxProof(proof)}
                               >
-                                🔍 Click to Enlarge
+                                Click to Enlarge
                               </button>
                             </div>
                           </div>
@@ -338,14 +338,14 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                               Your browser does not support the video tag.
                             </video>
                             <div className="txs tm mt6">
-                              🎬 <strong>Video Evidence:</strong> {proof.fileName || "student_video.mp4"}
+                              <strong>Video Evidence:</strong> {proof.fileName || "student_video.mp4"}
                             </div>
                           </div>
                         ) : (
                           /* Document or PDF Proof */
                           <div style={{ padding: "16px", background: "var(--bgl)", border: "1px solid var(--b1)", borderRadius: 6, textAlign: "center" }}>
                             <div style={{ fontSize: 36, marginBottom: 8 }}>
-                              {proof.fileName?.endsWith(".pdf") ? "📄" : "📝"}
+                              {proof.fileName?.endsWith(".pdf") ? "" : ""}
                             </div>
                             <div className="fw7 ts" style={{ marginBottom: 4, wordBreak: "break-all" }}>
                               {proof.fileName || "Submitted_Document"}
@@ -362,14 +362,14 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                               className="btn btn-outline btn-sm"
                               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                             >
-                              📥 Open / Download File
+                              Open / Download File
                             </a>
                           </div>
                         )}
                       </div>
                     ) : (
                       <div className="alert al-warn" style={{ padding: "14px 16px", fontSize: ".85rem", marginTop: 8 }}>
-                        ⚠️ <strong>No proof uploaded.</strong> The student did not attach any photo, screenshot, video, or file for this item.
+                        <strong>No proof uploaded.</strong> The student did not attach any photo, screenshot, video, or file for this item.
                       </div>
                     )}
                   </div>
@@ -383,7 +383,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
         <div className="card mb24" style={{ border: "2px solid var(--p)", borderRadius: "var(--r2)" }}>
           <div className="card-h" style={{ background: "var(--px)", padding: "14px 20px" }}>
             <h3 style={{ margin: 0, color: "var(--p)" }}>
-              🎓 Official Instructor Evaluation & Rubric Grading
+              Official Instructor Evaluation & Rubric Grading
             </h3>
           </div>
           <div className="card-b" style={{ padding: "20px 24px" }}>
@@ -448,7 +448,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   disabled={saving}
                   style={{ minHeight: 44 }}
                 >
-                  👀 Mark as Under Review
+                  Mark as Under Review
                 </button>
 
                 <button
@@ -457,7 +457,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   onClick={() => saveGrading("returned")}
                   disabled={saving}
                 >
-                  🔄 Return for Revision
+                  Return for Revision
                 </button>
 
                 <button
@@ -466,7 +466,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   disabled={saving}
                   style={{ minHeight: 44, fontWeight: 700, padding: "10px 24px" }}
                 >
-                  {saving ? "Saving..." : "💾 Save Grade & Mark as Graded"}
+                  {saving ? "Saving..." : "Save Grade & Mark as Graded"}
                 </button>
               </div>
             </div>
@@ -506,7 +506,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
             >
               <div style={{ padding: "12px 18px", background: "var(--bgl)", borderBottom: "1px solid var(--b0)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div className="fw7 ts">
-                  📸 {lightboxProof.fileName || "Student Proof of Work"}
+                  {lightboxProof.fileName || "Student Proof of Work"}
                 </div>
                 <button
                   className="btn btn-ghost btn-sm"
@@ -514,7 +514,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   aria-label="Close proof preview"
                   style={{ fontWeight: 800, fontSize: "1.1rem", padding: "0 8px" }}
                 >
-                  ✕
+                  ×
                 </button>
               </div>
               <div style={{ padding: 12, background: "#111", display: "flex", alignItems: "center", justifyContent: "center", overflow: "auto" }}>
@@ -534,7 +534,7 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   download={lightboxProof.fileName}
                   className="btn btn-primary btn-sm"
                 >
-                  📥 Open in New Tab
+                  Open in New Tab
                 </a>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { useAuth } from "../../hooks/useAuth";
+import AppIcon from "../../components/common/AppIcon";
 import { useNavigate } from "../../hooks/useRouter";
 import { getHomeRouteForRole, ROUTES } from "../../routes/routeConfig";
 
@@ -36,7 +37,7 @@ export default function UnauthorizedPage() {
           boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1)",
         }}
       >
-        <div style={{ fontSize: "3.5rem", marginBottom: 16 }}>🛡️</div>
+        <div style={{ marginBottom: 16 }}><AppIcon name="shield" size={48} style={{ color: "#dc2626" }} /></div>
         <h1 style={{ fontSize: "1.8rem", color: "var(--err)", marginBottom: 8 }}>
           Access Restricted
         </h1>

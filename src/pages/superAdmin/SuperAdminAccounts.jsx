@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   createAdminAccount,
@@ -219,7 +220,9 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
         <div className="ph" style={{ marginBottom: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <h1>Account Management 👥</h1>
+              <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                Account Management <AppIcon name="accounts" size={24} style={{ color: "#2D5F9F" }} />
+              </h1>
               <p>Super Admin hierarchy: Create and manage system administrators, with full audit oversight across all roles.</p>
             </div>
             {activeTab === "admin" && (
@@ -236,16 +239,16 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
 
         {msg && (
           <div className={"alert mb20 " + (msg.type === "ok" ? "al-ok" : "al-err")}>
-            {msg.type === "ok" ? "✅" : "❌"} {msg.text}
+            <AppIcon name={msg.type === "ok" ? "checkCircle" : "alert"} size={16} /> {msg.text}
           </div>
         )}
 
         {/* ROLE TABS */}
         <div style={{ display: "flex", gap: 10, borderBottom: "1px solid #e2e8f0", marginBottom: 20, paddingBottom: 10 }}>
           {[
-            { key: "admin", label: `System Admins (${admins.length})`, icon: "🛡️" },
-            { key: "instructor", label: `Faculty / Instructors (${instructors.length})`, icon: "👨‍🏫" },
-            { key: "student", label: `Students (${students.length})`, icon: "🎓" },
+            { key: "admin", label: `System Admins (${admins.length})`, icon: "shield" },
+            { key: "instructor", label: `Faculty / Instructors (${instructors.length})`, icon: "instructors" },
+            { key: "student", label: `Students (${students.length})`, icon: "instructors" },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -257,9 +260,12 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
               style={{
                 borderRadius: 999,
                 fontWeight: activeTab === tab.key ? 800 : 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
               }}
             >
-              {tab.icon} {tab.label}
+              <AppIcon name={tab.icon} size={14} /> {tab.label}
             </button>
           ))}
         </div>
@@ -267,7 +273,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
         {/* SEARCH BAR */}
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 12, alignItems: "center" }}>
-            <span>🔍</span>
+            <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
             <input
               className="fc"
               style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
@@ -276,8 +282,8 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
-              <button className="btn btn-ghost btn-xs" onClick={() => setSearch("")}>
-                ✕ Clear
+              <button className="btn btn-ghost btn-xs" onClick={() => setSearch("")} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <AppIcon name="close" size={13} /> Clear
               </button>
             )}
           </div>
@@ -302,7 +308,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
               </div>
             ) : filtered.length === 0 ? (
               <div className="empty" style={{ padding: 36 }}>
-                <div className="ei">👥</div>
+                <div className="ei"><AppIcon name="accounts" size={40} strokeWidth={1.6} /></div>
                 <h3>No Accounts Found</h3>
                 <p style={{ color: "#64748b" }}>
                   {activeTab === "admin"
@@ -330,8 +336,10 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                       return (
                         <tr key={u.id || u.uid}>
                           <td className="fw7">
-                            {u.role === "super_admin" ? "👑 " : activeTab === "admin" ? "🛡️ " : activeTab === "instructor" ? "👨‍🏫 " : "🎓 "}
-                            {u.name || u.fullName}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <AppIcon name={u.role === "super_admin" ? "crown" : activeTab === "admin" ? "shield" : "instructors"} size={14} style={{ color: "#2D5F9F" }} />
+                              {u.name || u.fullName}
+                            </span>
                           </td>
                           <td>
                             <div style={{ fontSize: "0.84rem", color: "#1e293b" }}>{u.email}</div>
@@ -362,11 +370,11 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                           {activeTab === "admin" && (
                             <td style={{ textAlign: "right" }}>
                               <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                                <button className="btn btn-outline btn-xs" onClick={() => setEditAdmin({ ...u })}>
-                                  ✏️ Edit
+                                <button className="btn btn-outline btn-xs" onClick={() => setEditAdmin({ ...u })} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <AppIcon name="edit" size={13} /> Edit
                                 </button>
-                                <button className="btn btn-outline btn-xs" onClick={() => setResetConfirm(u)}>
-                                  🔑 Reset PW
+                                <button className="btn btn-outline btn-xs" onClick={() => setResetConfirm(u)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <AppIcon name="key" size={13} /> Reset PW
                                 </button>
                                 {u.role === "super_admin" ? (
                                   <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>
@@ -400,7 +408,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Create System Admin Account</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)} aria-label="Close create admin modal">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)} aria-label="Close create admin modal">×</button>
               </div>
               <form onSubmit={handleCreateAdminSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -499,7 +507,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Admin Profile</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)} aria-label="Close edit admin modal">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)} aria-label="Close edit admin modal">×</button>
               </div>
               <form onSubmit={handleEditAdminSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -539,8 +547,8 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
           <div className="modal-bg" onClick={() => setTempPwModal(null)}>
             <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
               <div className="modal-h">
-                <h3 style={{ margin: 0 }}>🔐 Admin Credentials</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">✕</button>
+                <h3 style={{ margin: 0 }}>Admin Credentials</h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">×</button>
               </div>
               <div className="modal-b">
                 <div className="alert al-ok mb16">
@@ -565,7 +573,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                     navigator.clipboard?.writeText(tempPwModal.password).catch(() => {});
                   }}
                 >
-                  📋 Copy Password
+                  Copy Password
                 </button>
                 <button
                   type="button"

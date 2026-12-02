@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -22,13 +23,13 @@ export default function StudentResults({ user, setPage, sidebar }) {
         <BackButton label="Back to Dashboard" fallback={ROUTES.STUDENT.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.STUDENT.DASHBOARD)} />
 
         <div className="ph">
-          <h1>My Results 📊</h1>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>My Results <AppIcon name="results" size={24} style={{ color: "#2D5F9F" }} /></h1>
           <p>Review official instructor evaluations, grading, and feedback for all your submitted lab manuals.</p>
         </div>
 
         {subs.length === 0 ? (
           <div className="empty">
-            <div className="ei">📊</div>
+            <div className="ei"><AppIcon name="results" size={40} strokeWidth={1.6} /></div>
             <h3>No results yet</h3>
             <p>Complete and submit a laboratory manual to see your evaluation records.</p>
             <button
@@ -70,13 +71,13 @@ export default function StudentResults({ user, setPage, sidebar }) {
                           <td><span className={"badge " + (phaseBadge[sub.phase] || "b-gray")}>{phaseName[sub.phase] || sub.phase}</span></td>
                           <td>
                             {sub.status === "graded" ? (
-                              <span className="badge b-green">✅ Graded</span>
+                              <span className="badge b-green" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><AppIcon name="checkCircle" size={12} /> Graded</span>
                             ) : sub.status === "returned" ? (
-                              <span className="badge b-red">⚠️ Returned</span>
+                              <span className="badge b-red" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><AppIcon name="alert" size={12} /> Returned</span>
                             ) : sub.status === "under_review" ? (
-                              <span className="badge b-amber">👀 In Review</span>
+                              <span className="badge b-amber" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><AppIcon name="eye" size={12} /> In Review</span>
                             ) : (
-                              <span className="badge b-blue">⏳ Submitted</span>
+                              <span className="badge b-blue" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><AppIcon name="pending" size={12} /> Submitted</span>
                             )}
                           </td>
                           <td>

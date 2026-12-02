@@ -304,7 +304,7 @@ export default function InstructorManualEditor({
     manual.assessmentTask || blk?.assessmentTasks?.[0] || "Laboratory Exercise 1"
   );
 
-  const [saveStatus, setSaveStatus] = useState("✓ Saved");
+  const [saveStatus, setSaveStatus] = useState("Saved");
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -316,7 +316,7 @@ export default function InstructorManualEditor({
     setSaveStatus("Saving…");
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
-      setSaveStatus("✓ Saved");
+      setSaveStatus("Saved");
     }, 700);
   };
 
@@ -560,7 +560,7 @@ export default function InstructorManualEditor({
       const pkg = packageCurrentManual();
       await saveLabManual(activeCourse.code, blk.blockId, pkg);
       setManual(pkg);
-      setSaveStatus("✓ Saved");
+      setSaveStatus("Saved");
     } catch (err) {
       alert("Failed to save draft: " + err.message);
     } finally {
@@ -578,7 +578,7 @@ export default function InstructorManualEditor({
       const pkg = packageCurrentManual();
       const updated = await publishLabManual(activeCourse.code, blk.blockId, pkg);
       setManual((prev) => ({ ...prev, ...pkg, status: "published", publishedAt: updated.publishedAt }));
-      setSaveStatus("✓ Saved");
+      setSaveStatus("Saved");
     } catch (err) {
       alert("Failed to publish: " + err.message);
     } finally {
@@ -595,7 +595,7 @@ export default function InstructorManualEditor({
       setIsSavingDraft(true);
       await unpublishLabManual(activeCourse.code, blk.blockId);
       setManual((prev) => ({ ...prev, status: "draft" }));
-      setSaveStatus("✓ Saved");
+      setSaveStatus("Saved");
     } catch (err) {
       alert("Failed to revert: " + err.message);
     } finally {
@@ -608,7 +608,7 @@ export default function InstructorManualEditor({
   return (
     <div className="cms-editor-root">
       {/* 1. Header */}
-      <div className="hd">🎓 SmartLab – STI West Negros University</div>
+      <div className="hd">SmartLab – STI West Negros University</div>
 
       {/* 2. Top Action Toolbar */}
       <div className="top">
@@ -621,15 +621,15 @@ export default function InstructorManualEditor({
           </b>
           <small>{activeCourse?.title || "Introduction to Computing"}</small>
         </div>
-        <span className="pill">{isPublished ? "● Published" : "🔒 Private draft"}</span>
-        <span className={`save ${saveStatus === "✓ Saved" ? "ok" : ""}`} id="sv">
+        <span className="pill">{isPublished ? "● Published" : "Private draft"}</span>
+        <span className={`save ${saveStatus === "Saved" ? "ok" : ""}`} id="sv">
           {saveStatus}
         </span>
         <span className="sp"></span>
 
         {onRegenerate && (
           <button className="b gh" onClick={() => onRegenerate(blk)} title="Re-generate content with AI">
-            🔄 Re-gen
+            Re-gen
           </button>
         )}
 
@@ -661,7 +661,7 @@ export default function InstructorManualEditor({
         </div>
 
         <button className="b s" onClick={handleSaveDraft} disabled={isSavingDraft}>
-          💾 Save draft
+          Save draft
         </button>
 
         {isPublished ? (
@@ -670,7 +670,7 @@ export default function InstructorManualEditor({
           </button>
         ) : (
           <button className="b p" onClick={handlePublish} disabled={isSavingDraft}>
-            🚀 Publish
+            Publish
           </button>
         )}
       </div>
@@ -682,7 +682,7 @@ export default function InstructorManualEditor({
             <div className="fb fac mb16" style={{ background: "#ffffff", padding: "14px 20px", borderRadius: "8px", border: "1px solid var(--line)" }}>
               <div>
                 <span className="pill" style={{ background: previewMode === "instructor" ? "#FFFF00" : "#E0F2FE", color: "#000000", borderColor: "#000000", fontWeight: 700 }}>
-                  {previewMode === "instructor" ? "📋 OFFICIAL INSTRUCTOR COPY FORMAT (WITH ANSWER KEY)" : "📋 OFFICIAL STUDENT COPY FORMAT"}
+                  {previewMode === "instructor" ? "OFFICIAL INSTRUCTOR COPY FORMAT (WITH ANSWER KEY)" : "OFFICIAL STUDENT COPY FORMAT"}
                 </span>
                 <h2 style={{ margin: "6px 0 0", fontSize: 18, color: "var(--navy)" }}>
                   {activeCourse?.code} • {blk?.weekLabel}: {blk?.topic}
@@ -728,7 +728,7 @@ export default function InstructorManualEditor({
                     isInstructorCopy: previewMode === "instructor",
                   })}
                 >
-                  📥 Download PDF
+                  Download PDF
                 </button>
                 <button className="b" onClick={() => setPreviewMode(null)}>
                   ← Back to Editor
@@ -850,8 +850,7 @@ export default function InstructorManualEditor({
                               deleteStep(k);
                             }}
                           >
-                            🗑
-                          </button>
+                            </button>
                         </div>
 
                         <div className="tag">
@@ -895,8 +894,8 @@ export default function InstructorManualEditor({
                           <button type="button" onClick={() => applyFormat(k, "`", "`")}>
                             &lt;/&gt; Code
                           </button>
-                          <button type="button" onClick={() => applyFormat(k, "💡 Note: ", "")}>
-                            💡 Note
+                          <button type="button" onClick={() => applyFormat(k, "Note: ", "")}>
+                            Note
                           </button>
                         </div>
 
@@ -990,7 +989,7 @@ export default function InstructorManualEditor({
                 </div>
 
                 <div className="f g">
-                  <label>🎯 Expected output</label>
+                  <label>Expected output</label>
                   <textarea
                     className="in"
                     id="eg"
@@ -1003,7 +1002,7 @@ export default function InstructorManualEditor({
                 </div>
 
                 <div className="f v">
-                  <label>✅ Verification criteria</label>
+                  <label>Verification criteria</label>
                   <textarea
                     className="in"
                     id="ev"
@@ -1016,7 +1015,7 @@ export default function InstructorManualEditor({
                 </div>
 
                 <div className="f a">
-                  <label>🔒 Instructor notes (private)</label>
+                  <label>Instructor notes (private)</label>
                   <textarea
                     className="in"
                     id="ea"
@@ -1031,7 +1030,7 @@ export default function InstructorManualEditor({
             ) : (
               <div id="pm">
                 <div className="f">
-                  <label>🔬 Central laboratory focus</label>
+                  <label>Central laboratory focus</label>
                   <textarea
                     className="in"
                     id="fo"

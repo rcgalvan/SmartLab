@@ -338,13 +338,13 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
               showManageButton={false}
             />
             <button className="btn btn-primary" onClick={() => { setShowForm(!showForm); if (!showForm) setActiveTab("topics"); }}>
-              {showForm ? "✕ Close Form" : "+ New Lab Topic"}
+              {showForm ? "× Close Form" : "+ New Lab Topic"}
             </button>
           </div>
         </div>
 
-        {msg && <div className="alert al-ok">✅ {msg}</div>}
-        {mySubjects.length === 0 && <div className="alert al-warn">⚠️ Create a subject first. <a href="/instructor/subjects" onClick={(e) => { e.preventDefault(); setPage("subjects"); }}>Go to Subjects →</a></div>}
+        {msg && <div className="alert al-ok">{msg}</div>}
+        {mySubjects.length === 0 && <div className="alert al-warn">Create a subject first. <a href="/instructor/subjects" onClick={(e) => { e.preventDefault(); setPage("subjects"); }}>Go to Subjects →</a></div>}
 
         {/* Tab Controls: All Topics vs Curriculum Standards Reference */}
         <div className="mode-tabs mb20">
@@ -353,22 +353,22 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
             className={"mode-tab" + (activeTab === "topics" ? " active" : "")}
             onClick={() => setActiveTab("topics")}
           >
-            📋 All Lab Topics ({myTopics.length})
+            All Lab Topics ({myTopics.length})
           </button>
           <button
             type="button"
             className={"mode-tab" + (activeTab === "standards" ? " active" : "")}
             onClick={() => setActiveTab("standards")}
           >
-            📘 Curriculum Outcomes & Objectives by Subject ({(DB.subjects || []).length})
+            Curriculum Outcomes & Objectives by Subject ({(DB.subjects || []).length})
           </button>
         </div>
 
         {showForm && (
           <div className="card mb20">
             <div className="card-h">
-              <h3 style={{ margin: 0 }}>📋 Create New Lab Topic</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)} aria-label="Close create topic form">✕</button>
+              <h3 style={{ margin: 0 }}>Create New Lab Topic</h3>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)} aria-label="Close create topic form">×</button>
             </div>
             <div className="card-b">
               <form onSubmit={create}>
@@ -382,7 +382,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                           {s.code === s.name || !s.name ? s.code : `${s.code} — ${s.name}`}
                         </option>
                       ))}
-                      <option value="other">➕ Other (Please specify...)</option>
+                      <option value="other">Other (Please specify...)</option>
                     </select>
                   </div>
                   <div className="fg">
@@ -403,7 +403,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                     }}
                   >
                     <div style={{ fontWeight: 700, fontSize: ".86rem", color: "#C2410C", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                      <span>✏️</span>
+                      <span></span>
                       <span>Specify Custom Subject (Will be saved to your Subjects catalog)</span>
                     </div>
                     <div className="grid2" style={{ gap: 14 }}>
@@ -447,7 +447,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                   >
                     <div className="fb" style={{ alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
                       <div style={{ fontWeight: 700, fontSize: ".86rem", color: "var(--p)", display: "flex", alignItems: "center", gap: 6 }}>
-                        <span>📘</span>
+                        <span></span>
                         <span>Official Syllabus Curriculum Standards: <strong>{selectedSub.code}</strong>{selectedSub.name && selectedSub.name !== selectedSub.code ? ` — ${selectedSub.name}` : ""}</span>
                       </div>
                       <button
@@ -468,7 +468,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                     <div className="grid2" style={{ gap: 12 }}>
                       <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 6, border: "1px solid var(--b0)" }}>
                         <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--p)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span>🎯</span>
+                          <span></span>
                           <span>Course Learning Outcomes ({getSubjectCOs(selectedSub).length} COs)</span>
                         </div>
                         <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
@@ -479,7 +479,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                       </div>
                       <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 6, border: "1px solid var(--b0)" }}>
                         <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--s)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span>🔬</span>
+                          <span></span>
                           <span>Learning Objectives ({getSubjectLOs(selectedSub).length} LOs)</span>
                         </div>
                         <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
@@ -500,8 +500,8 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                 <div className="fg">
                   <label className="fl">How would you like to provide the lab topic content?</label>
                   <div className="mode-tabs">
-                    <button type="button" className={"mode-tab" + (inputMode === "manual" ? " active" : "")} onClick={() => setInputMode("manual")}>✍️ Manual Entry</button>
-                    <button type="button" className={"mode-tab" + (inputMode === "file" ? " active" : "")} onClick={() => setInputMode("file")}>📁 Upload File</button>
+                    <button type="button" className={"mode-tab" + (inputMode === "manual" ? " active" : "")} onClick={() => setInputMode("manual")}>Manual Entry</button>
+                    <button type="button" className={"mode-tab" + (inputMode === "file" ? " active" : "")} onClick={() => setInputMode("file")}>Upload File</button>
                   </div>
                 </div>
 
@@ -515,7 +515,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                     <div className="grid2">
                       <div className="fg">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                          <label className="fl" style={{ margin: 0 }}>🎯 Course Learning Outcomes (COs) *</label>
+                          <label className="fl" style={{ margin: 0 }}>Course Learning Outcomes (COs) *</label>
                           <span className="txs tm">One per line</span>
                         </div>
                         <textarea
@@ -531,7 +531,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
 
                       <div className="fg">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                          <label className="fl" style={{ margin: 0 }}>🔬 Learning Objectives (LOs) *</label>
+                          <label className="fl" style={{ margin: 0 }}>Learning Objectives (LOs) *</label>
                           <span className="txs tm">One per line</span>
                         </div>
                         <textarea
@@ -547,7 +547,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                     </div>
 
                     <div className="fg">
-                      <label className="fl">🛠️ Materials / Equipment</label>
+                      <label className="fl">Materials / Equipment</label>
                       <textarea className="fc" rows={2} placeholder="One per line (e.g. PC / Laptop, Arduino UNO, ArchiMate 3.2, VS Code)..." value={form.materials} onChange={set("materials")} />
                     </div>
                   </>
@@ -555,15 +555,15 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                   <div className="fg">
                     <label className="fl">Upload Lab Topic File</label>
                     <label className="dropzone" style={{ display: "block" }}>
-                      <div style={{ fontSize: 26, marginBottom: 6 }}>📁</div>
+                      <div style={{ fontSize: 26, marginBottom: 6 }}></div>
                       <div className="ts fw6" style={{ color: "var(--p)" }}>{fileLoading ? "Reading file..." : "Click to choose a file"}</div>
                       <div className="txs tm mt4">Supports all files (PDF, DOCX, TXT, etc.)</div>
                       <input type="file" onChange={handleFile} style={{ display: "none" }} />
                     </label>
-                    {fileError && <div className="alert al-err mt8" style={{ marginBottom: 0 }}>❌ {fileError}</div>}
+                    {fileError && <div className="alert al-err mt8" style={{ marginBottom: 0 }}>{fileError}</div>}
                     {fileInfo && !fileError && (
                       <div className="fac gap8 mt8">
-                        <span className="file-chip">📄 {fileInfo.name}</span>
+                        <span className="file-chip">{fileInfo.name}</span>
                         <span className="txs tm">{fileInfo.chars.toLocaleString()} characters extracted</span>
                       </div>
                     )}
@@ -578,7 +578,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                     <div className="grid2 mt12 mb12">
                       <div className="fg" style={{ margin: 0 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                          <label className="fl" style={{ margin: 0 }}>🎯 Course Learning Outcomes (COs)</label>
+                          <label className="fl" style={{ margin: 0 }}>Course Learning Outcomes (COs)</label>
                           <span className="txs tm">One per line</span>
                         </div>
                         <textarea
@@ -591,7 +591,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                       </div>
                       <div className="fg" style={{ margin: 0 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                          <label className="fl" style={{ margin: 0 }}>🔬 Learning Objectives (LOs)</label>
+                          <label className="fl" style={{ margin: 0 }}>Learning Objectives (LOs)</label>
                           <span className="txs tm">One per line</span>
                         </div>
                         <textarea
@@ -626,7 +626,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
             <div className="card-b" style={{ padding: 0 }}>
               {myTopics.length === 0 ? (
                 <div className="empty">
-                  <div className="ei">🔬</div>
+                  <div className="ei"></div>
                   <h3>No lab topics yet</h3>
                   <p className="txs tm mt4">Click "+ New Lab Topic" or browse curriculum standards to create your first activity.</p>
                 </div>
@@ -662,10 +662,10 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                             <td>
                               <div className="fac gap6" style={{ flexWrap: "wrap" }}>
                                 <span className="badge b-purple" title="Course Learning Outcomes (CO)">
-                                  🎯 {cos.length} COs
+                                  {cos.length} COs
                                 </span>
                                 <span className="badge b-blue" title="Learning Objectives (LO)">
-                                  🔬 {los.length} LOs
+                                  {los.length} LOs
                                 </span>
                                 <button
                                   type="button"
@@ -674,7 +674,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                                   onClick={() => setSelectedTopicForDetails({ ...t, sub, cos, los })}
                                   title="View Outcomes & Objectives details"
                                 >
-                                  👁️ View
+                                  Show View
                                 </button>
                               </div>
                             </td>
@@ -689,7 +689,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                             <td>
                               <div className="fac gap7">
                                 <button className="btn btn-primary btn-sm" onClick={() => setPage("generate:" + t.id)}>
-                                  🤖 Generate
+                                  Generate
                                 </button>
                                 <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(t)}>
                                   Delete
@@ -711,7 +711,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
         {activeTab === "standards" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="alert al-info" style={{ marginBottom: 0 }}>
-              📘 <strong>Curriculum Standards Directory:</strong> STI West Negros University official syllabus Course Learning Outcomes (CO) and Learning Objectives (LO) for every IT Elective. Click "+ Create Lab Topic" on any subject to auto-load its outcomes and objectives.
+              <strong>Curriculum Standards Directory:</strong> STI West Negros University official syllabus Course Learning Outcomes (CO) and Learning Objectives (LO) for every IT Elective. Click "+ Create Lab Topic" on any subject to auto-load its outcomes and objectives.
             </div>
 
             {(DB.subjects || []).map(cs => {
@@ -743,7 +743,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                         <div style={{ background: "rgba(30, 58, 138, 0.03)", padding: "14px", borderRadius: 8, border: "1px solid rgba(30, 58, 138, 0.1)" }}>
                           <div className="fb mb8" style={{ alignItems: "center" }}>
                             <span style={{ fontWeight: 800, fontSize: ".82rem", color: "var(--p)", display: "flex", alignItems: "center", gap: 6 }}>
-                              🎯 Course Learning Outcomes ({cs.learningOutcomes.length} COs)
+                              Course Learning Outcomes ({cs.learningOutcomes.length} COs)
                             </span>
                             <span className="badge b-purple" style={{ fontSize: ".68rem" }}>Syllabus COs</span>
                           </div>
@@ -760,7 +760,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                         <div style={{ background: "rgba(14, 165, 233, 0.03)", padding: "14px", borderRadius: 8, border: "1px solid rgba(14, 165, 233, 0.1)" }}>
                           <div className="fb mb8" style={{ alignItems: "center" }}>
                             <span style={{ fontWeight: 800, fontSize: ".82rem", color: "var(--s)", display: "flex", alignItems: "center", gap: 6 }}>
-                              🔬 Learning Objectives ({cs.learningObjectives.length} LOs)
+                              Learning Objectives ({cs.learningObjectives.length} LOs)
                             </span>
                             <span className="badge b-blue" style={{ fontSize: ".68rem" }}>Session LOs</span>
                           </div>
@@ -802,7 +802,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
                   </div>
                   <h3 style={{ margin: "4px 0 0" }}>{selectedTopicForDetails.title}</h3>
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setSelectedTopicForDetails(null)} aria-label="Close topic details dialog">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setSelectedTopicForDetails(null)} aria-label="Close topic details dialog">×</button>
               </div>
               <div className="modal-b">
                 {selectedTopicForDetails.description && (
@@ -814,7 +814,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
 
                 <div className="mb16">
                   <div className="txs fw7 tm mb6" style={{ textTransform: "uppercase", color: "var(--p)" }}>
-                    🎯 Course Learning Outcomes ({selectedTopicForDetails.cos.length} COs)
+                    Course Learning Outcomes ({selectedTopicForDetails.cos.length} COs)
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {selectedTopicForDetails.cos.map((co, i) => (
@@ -827,7 +827,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
 
                 <div className="mb16">
                   <div className="txs fw7 tm mb6" style={{ textTransform: "uppercase", color: "var(--s)" }}>
-                    🔬 Learning Objectives ({selectedTopicForDetails.los.length} LOs)
+                    Learning Objectives ({selectedTopicForDetails.los.length} LOs)
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 220, overflowY: "auto" }}>
                     {selectedTopicForDetails.los.map((lo, i) => (
@@ -847,7 +847,7 @@ export default function InstructorTopics({ user, setPage, sidebar, selectedSchoo
               </div>
               <div className="modal-f fb">
                 <button className="btn btn-primary" onClick={() => { const tid = selectedTopicForDetails.id; setSelectedTopicForDetails(null); setPage("generate:" + tid); }}>
-                  🤖 Go to AI Generator
+                  Go to AI Generator
                 </button>
                 <button className="btn btn-ghost" onClick={() => setSelectedTopicForDetails(null)}>Close</button>
               </div>

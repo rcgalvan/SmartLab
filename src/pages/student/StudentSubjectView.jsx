@@ -1,3 +1,4 @@
+import AppIcon from "../../components/common/AppIcon";
 import { DB, getActiveSchoolYear } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -49,7 +50,7 @@ export default function StudentSubjectView({ user, subjectId, setPage, sidebar }
         
         {myTopics.length === 0 ? (
           <div className="empty">
-            <div className="ei">🔬</div>
+            <div className="ei"><AppIcon name="topics" size={40} strokeWidth={1.6} /></div>
             <h3>No laboratory activities published yet</h3>
             <p>Your instructor has not published any laboratory topics for this subject yet. Please check back soon.</p>
           </div>
@@ -87,11 +88,11 @@ export default function StudentSubjectView({ user, subjectId, setPage, sidebar }
                   <div className="phases">
                     {phases.map(p => {
                       const s = getPhaseStatus(user.id, topic.id, p);
-                      const icon = s === "submitted" || s === "graded" ? "✓ " : s === "in_progress" ? "▷ " : "○ ";
+                      const iconName = s === "submitted" || s === "graded" ? "check" : s === "in_progress" ? "play" : "circle";
                       const bc = s === "submitted" || s === "graded" ? "b-green" : s === "in_progress" ? "b-amber" : "b-gray";
                       return (
-                        <span key={p} className={"badge " + bc}>
-                          {icon}{p === "prelab" ? "Pre-Lab" : p === "inlab" ? "In-Lab" : "Post-Lab"}
+                        <span key={p} className={"badge " + bc} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <AppIcon name={iconName} size={11} /> {p === "prelab" ? "Pre-Lab" : p === "inlab" ? "In-Lab" : "Post-Lab"}
                         </span>
                       );
                     })}

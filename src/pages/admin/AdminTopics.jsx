@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB, flush } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
@@ -56,7 +57,7 @@ export default function AdminTopics({ user, setPage, sidebar }) {
           <h1>All Lab Topics</h1>
           <p>Oversight across every subject and instructor.</p>
         </div>
-        {msg && <div className="alert al-ok">✅ {msg}</div>}
+        {msg && <div className="alert al-ok"><AppIcon name="checkCircle" size={16} /> {msg}</div>}
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px" }}>
             <div className="fg" style={{ margin: 0, maxWidth: 320 }}>
@@ -76,7 +77,7 @@ export default function AdminTopics({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {topics.length === 0 ? (
               <div className="empty">
-                <div className="ei">🔬</div>
+                <div className="ei"></div>
                 <h3>No topics found</h3>
               </div>
             ) : (

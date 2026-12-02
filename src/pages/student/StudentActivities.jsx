@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB, getActiveSchoolYear } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -49,29 +50,30 @@ export default function StudentActivities({ user, setPage, sidebar, myTopics }) 
         <BackButton label="Back to Dashboard" fallback={ROUTES.STUDENT.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.STUDENT.DASHBOARD)} />
 
         <div className="ph">
-          <h1>Laboratory Activities 📋</h1>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>Laboratory Activities <AppIcon name="activities" size={24} style={{ color: "#2D5F9F" }} /></h1>
           <p>Track your upcoming, in-progress, and completed laboratory manual activities.</p>
         </div>
 
         <div className="act-tabs">
           {[
-            ["upcoming", "⏰ Upcoming & In-Progress", "b-blue", upcoming.length],
-            ["pastdue", "⚠️ Past Due", "b-red", pastDue.length],
-            ["completed", "✅ Completed", "b-green", completed.length]
-          ].map(([key, label, badge, count]) => (
+            ["upcoming", "pending", "Upcoming & In-Progress", "b-blue", upcoming.length],
+            ["pastdue", "alert", "Past Due", "b-red", pastDue.length],
+            ["completed", "checkCircle", "Completed", "b-green", completed.length]
+          ].map(([key, iconName, label, badge, count]) => (
             <button
               key={key}
               className={"act-tab" + (activeTab === key ? " active" : "")}
               onClick={() => setActiveTab(key)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              {label} <span className={"badge " + badge} style={{ marginLeft: 6 }}>{count}</span>
+              <AppIcon name={iconName} size={14} /> {label} <span className={"badge " + badge} style={{ marginLeft: 4 }}>{count}</span>
             </button>
           ))}
         </div>
 
         {displayed.length === 0 ? (
           <div className="empty">
-            <div className="ei">{activeTab === "completed" ? "✅" : activeTab === "pastdue" ? "⚠️" : "📋"}</div>
+            <div className="ei"><AppIcon name={activeTab === "completed" ? "checkCircle" : activeTab === "pastdue" ? "alert" : "activities"} size={40} strokeWidth={1.6} /></div>
             <h3>{activeTab === "completed" ? "No completed activities yet" : activeTab === "pastdue" ? "No past due activities" : "No upcoming activities"}</h3>
             <p>{activeTab === "upcoming" ? "All caught up! Check back when your instructor posts new topics or enroll in more subjects." : ""}</p>
           </div>
@@ -110,7 +112,7 @@ export default function StudentActivities({ user, setPage, sidebar, myTopics }) 
                   <div className="phases" style={{ marginTop: 10 }}>
                     {phases.map(p => {
                       const s = getPhaseStatus(user.id, topic.id, p);
-                      const icon = s === "submitted" || s === "graded" ? "✓ " : s === "in_progress" ? "▷ " : "○ ";
+                      const icon = s === "submitted" || s === "graded" ? "" : s === "in_progress" ? "▷ " : "○ ";
                       const bc = s === "submitted" || s === "graded" ? "b-green" : s === "in_progress" ? "b-amber" : "b-gray";
                       return (
                         <span key={p} className={"badge " + bc}>

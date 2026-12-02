@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   flush,
@@ -23,13 +24,13 @@ import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 /* ── Colour palette icons for courses matching Lab Manuals ── */
 const COVER_PALETTES = [
-  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "💻" },
-  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "🔒" },
-  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "🌐" },
-  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "🛡️" },
-  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "⚙️" },
-  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "📡" },
-  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "🧠" },
+  { bg: "linear-gradient(135deg,#1E3A8A,#2563EB)", icon: "cpu" },
+  { bg: "linear-gradient(135deg,#7C3AED,#A855F7)", icon: "lock" },
+  { bg: "linear-gradient(135deg,#0891B2,#22D3EE)", icon: "globe" },
+  { bg: "linear-gradient(135deg,#059669,#34D399)", icon: "shield" },
+  { bg: "linear-gradient(135deg,#B45309,#F59E0B)", icon: "settings" },
+  { bg: "linear-gradient(135deg,#DC2626,#F87171)", icon: "radio" },
+  { bg: "linear-gradient(135deg,#4338CA,#818CF8)", icon: "brain" },
 ];
 
 function getSubjectCover(sub, idx = 0) {
@@ -204,9 +205,9 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
       const res = await uploadAndParseSyllabus(file);
       if (!res.success) {
         if (res.isScanned) {
-          alert(`⚠️ Scanned PDF Detected!\n\n${res.error || "The uploaded PDF does not contain selectable text. Please upload an official digital PDF or DOCX file."}`);
+          alert(`Scanned PDF Detected!\n\n${res.error || "The uploaded PDF does not contain selectable text. Please upload an official digital PDF or DOCX file."}`);
         } else {
-          alert(`❌ Failed to parse syllabus: ${res.error || "Unknown error"}`);
+          alert(`Failed to parse syllabus: ${res.error || "Unknown error"}`);
         }
         return;
       }
@@ -215,7 +216,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
       setParsedSyllabusData(res.syllabus);
     } catch (err) {
       console.error("Upload error:", err);
-      alert(`❌ Syllabus upload error: ${err.message}`);
+      alert(`Syllabus upload error: ${err.message}`);
     } finally {
       setUploading(false);
     }
@@ -267,7 +268,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
     DB.enrollments.push({ studentId, subjectId });
     await flush();
     const st = DB.users.find((u) => u.id === studentId);
-    setMsg(`✅ Enrolled ${st?.name || "Student"} into ${enrollModalSubject?.code || "subject"}!`);
+    setMsg(`Enrolled ${st?.name || "Student"} into ${enrollModalSubject?.code || "subject"}!`);
     setSelectedStudentId("");
     setEnrollModalSubject(null);
     forceUpdate((n) => n + 1);
@@ -312,7 +313,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
               onClick={() => (setPage ? setPage("import-classlist") : router?.navigate(ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST))}
               style={{ fontWeight: 700, padding: "8px 18px" }}
             >
-              📥 Import Class List
+              Import Class List
             </button>
             <SchoolYearFilter
               selectedYearId={selectedSyId}
@@ -322,12 +323,12 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
           </div>
         </div>
 
-        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
+        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>{msg}</div>}
 
         {mySubjects.length === 0 ? (
           <div className="card">
             <div className="card-b" style={{ padding: "48px 24px", textAlign: "center" }}>
-              <div style={{ fontSize: "3rem", marginBottom: 12 }}>📚</div>
+              <div style={{ fontSize: "3rem", marginBottom: 12 }}></div>
               <h3 style={{ color: "#10213F", marginBottom: 8, fontSize: "1.25rem" }}>
                 No subjects assigned for {currentSY.schoolYearName}
               </h3>
@@ -355,17 +356,17 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                   <div style={{ background: "linear-gradient(135deg, #1E3A8A, #2563EB)", color: "#fff", padding: "16px 20px" }}>
                     <div className="fb fac" style={{ flexWrap: "wrap", gap: 12 }}>
                       <div className="fac gap10">
-                        <span style={{ fontSize: "1.8rem" }}>{getSubjectCover(activeDetailSub).icon}</span>
+                        <AppIcon name={getSubjectCover(activeDetailSub).icon} size={28} color="#ffffff" />
                         <div>
                           <div className="fac gap8">
                             <span className="badge" style={{ background: "rgba(255,255,255,.2)", color: "#fff", fontWeight: 800 }}>
                               {activeDetailSub.code}
                             </span>
                             <span className="badge" style={{ background: "rgba(255,255,255,.15)", color: "#fff" }}>
-                              🗓️ {currentSY.schoolYearName}
+                              {currentSY.schoolYearName}
                             </span>
                             <span className="badge" style={{ background: "#10B981", color: "#fff" }}>
-                              📄 {activeDetailSub.credit || activeDetailSub.units || "2 units lec, 1 unit lab"}
+                              {activeDetailSub.credit || activeDetailSub.units || "2 units lec, 1 unit lab"}
                             </span>
                           </div>
                           <h2 style={{ margin: "4px 0 0", color: "#fff", fontSize: "1.3rem" }}>
@@ -380,14 +381,14 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                           style={{ background: "#fff", color: "#1E3A8A", fontWeight: 700 }}
                           onClick={() => (setPage ? setPage("topics") : router?.navigate(ROUTES.INSTRUCTOR.TOPICS))}
                         >
-                          🔬 Manage Lab Topics →
+                          Manage Lab Topics →
                         </button>
                         <button
                           className="btn btn-sm"
                           style={{ background: "rgba(255,255,255,.2)", color: "#fff", border: "1px solid rgba(255,255,255,.4)" }}
                           onClick={() => (setPage ? setPage("manuals") : router?.navigate(ROUTES.INSTRUCTOR.MANUALS))}
                         >
-                          📚 Open in Lab Manuals
+                          Open in Lab Manuals
                         </button>
                         <button
                           className="btn btn-sm btn-ghost"
@@ -395,7 +396,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                           onClick={() => setSelectedSubjectId(null)}
                           title="Close Details"
                         >
-                          ✕ Close
+                          × Close
                         </button>
                       </div>
                     </div>
@@ -421,11 +422,11 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                           <div className="fac gap8 mb4">
                             {activeDetailSub.confirmedSyllabus ? (
                               <span className="badge b-green" style={{ fontWeight: 700 }}>
-                                ✅ Confirmed Syllabus v{activeDetailSub.confirmedSyllabus.version || 1}
+                                Confirmed Syllabus v{activeDetailSub.confirmedSyllabus.version || 1}
                               </span>
                             ) : (
                               <span className="badge b-amber" style={{ fontWeight: 700, color: "#B45309", background: "#FEF3C7" }}>
-                                ⚠️ Needs syllabus review / import
+                                Needs syllabus review / import
                               </span>
                             )}
                             {activeDetailSub.confirmedSyllabus?.weekBlocks && (
@@ -443,7 +444,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                                 className="btn btn-outline btn-sm"
                                 onClick={() => handleReviewExisting(activeDetailSub)}
                               >
-                                🔍 Review Syllabus
+                                Review Syllabus
                               </button>
                               <button
                                 type="button"
@@ -451,7 +452,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                                 onClick={() => handleUploadClick(activeDetailSub)}
                                 disabled={uploading && targetUploadSubject?.id === activeDetailSub.id}
                               >
-                                {uploading && targetUploadSubject?.id === activeDetailSub.id ? "⏳ Parsing..." : "🔄 Re-upload"}
+                                {uploading && targetUploadSubject?.id === activeDetailSub.id ? "Parsing..." : "Re-upload"}
                               </button>
                             </>
                           ) : (
@@ -461,7 +462,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                               onClick={() => handleUploadClick(activeDetailSub)}
                               disabled={uploading && targetUploadSubject?.id === activeDetailSub.id}
                             >
-                              {uploading && targetUploadSubject?.id === activeDetailSub.id ? "⏳ Parsing..." : "📄 Upload Syllabus (PDF/DOCX)"}
+                              {uploading && targetUploadSubject?.id === activeDetailSub.id ? "Parsing..." : "Upload Syllabus (PDF/DOCX)"}
                             </button>
                           )}
                         </div>
@@ -481,10 +482,10 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                       >
                         <div className="fac gap8 mb6">
                           <span className="badge b-purple" style={{ fontSize: ".72rem" }}>
-                            🎯 {activeDetailSub.learningOutcomes.length} Course Outcomes (COs)
+                            {activeDetailSub.learningOutcomes.length} Course Outcomes (COs)
                           </span>
                           <span className="badge b-blue" style={{ fontSize: ".72rem" }}>
-                            🔬 {activeDetailSub.learningObjectives.length} Learning Objectives (LOs)
+                            {activeDetailSub.learningObjectives.length} Learning Objectives (LOs)
                           </span>
                         </div>
                         <div style={{ fontSize: ".78rem", color: "var(--t2)", lineHeight: 1.5 }}>
@@ -504,7 +505,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                         <div className="fac gap8">
                           <span className="code-pill">{activeDetailSub.accessCode}</span>
                           <button className="copy-ic" onClick={() => copyCode(activeDetailSub)}>
-                            {copiedId === activeDetailSub.id ? "✓ Copied" : "Copy Code"}
+                            {copiedId === activeDetailSub.id ? "Copied" : "Copy Code"}
                           </button>
                         </div>
                         <div className="fhint mt4">
@@ -512,7 +513,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                         </div>
                       </div>
                       <button className="btn btn-outline btn-sm" onClick={() => setRegenConfirm(activeDetailSub)}>
-                        🔄 Regenerate Code
+                        Regenerate Code
                       </button>
                     </div>
 
@@ -557,8 +558,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                                 }}
                               >
                                 <div className="avatar" style={{ width: 20, height: 20, fontSize: "0.7rem" }}>
-                                  👤
-                                </div>
+                                  </div>
                                 <span>{st.name || st.fullName}</span>
                                 <button
                                   type="button"
@@ -609,7 +609,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                       {sub.coverUrl ? (
                         <img src={sub.coverUrl} alt={`Cover for ${sub.code}`} width="300" height="140" loading="lazy" />
                       ) : (
-                        <div className="sl-course-cover-placeholder">{palette.icon}</div>
+                        <div className="sl-course-cover-placeholder"><AppIcon name={palette.icon} size={34} color="#ffffff" /></div>
                       )}
                       <span className="sl-cover-code">{sub.code}</span>
                     </div>
@@ -618,13 +618,13 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                     <div className="sl-course-body" style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 16px 12px 16px" }}>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                         <span className="badge b-purple" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                          🗓️ {currentSY.schoolYearName}
+                          {currentSY.schoolYearName}
                         </span>
                         <span className="badge b-blue" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                          📌 {sub.semester || "1st Semester"}
+                          {sub.semester || "1st Semester"}
                         </span>
                         <span className="badge b-green" style={{ fontSize: "0.7rem", fontWeight: 700 }}>
-                          📄 {sub.credit || sub.units || "2 units lec, 1 unit lab"}
+                          {sub.credit || sub.units || "2 units lec, 1 unit lab"}
                         </span>
                       </div>
 
@@ -650,7 +650,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                       {/* Status Pill Button */}
                       <div className="sl-progress-btn" style={{ marginTop: "auto" }}>
                         <span style={{ fontSize: "0.95rem" }}>
-                          {sub.confirmedSyllabus ? "✅" : "📄"}
+                          {sub.confirmedSyllabus ? "" : ""}
                         </span>
                         <span className="sl-progress-label" style={{ fontSize: "0.78rem" }}>
                           {sub.confirmedSyllabus ? "Syllabus Confirmed" : "Review Syllabus"}
@@ -668,7 +668,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                         <span style={{ fontWeight: 600 }}>{sub.instructorName || user?.name || "Instructor"}</span>
                       </div>
                       <span style={{ fontSize: "0.72rem" }}>
-                        🎓 {enrolled.length} students • 🔬 {topicCount} topics
+                        {enrolled.length} students • {topicCount} topics
                       </span>
                     </div>
                   </div>
@@ -739,7 +739,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
                   onClick={() => setEnrollModalSubject(null)}
                   aria-label="Close student enrollment dialog"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
 

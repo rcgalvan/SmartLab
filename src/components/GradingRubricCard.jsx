@@ -43,7 +43,7 @@ export default function GradingRubricCard({ rubric, isHardware = false }) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: "1.3rem" }}>📊</span>
+          <span style={{ fontSize: "1.3rem" }}></span>
           <div>
             <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
               Official Laboratory Grading Rubric (4/3/2/1/0 Scale)

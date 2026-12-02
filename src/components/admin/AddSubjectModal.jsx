@@ -300,7 +300,7 @@ export default function AddSubjectModal({
                 >
                   {schoolYears.map((sy) => (
                     <option key={sy.id} value={sy.id}>
-                      {sy.schoolYearName} {sy.isActive ? "★" : ""}
+                      {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
                     </option>
                   ))}
                 </select>
@@ -418,7 +418,7 @@ export default function AddSubjectModal({
                   <option value="">-- Leave Unassigned (Assign Later) --</option>
                   {instructors.map((inst) => (
                     <option key={inst.id} value={inst.id}>
-                      👨‍🏫 {inst.name || inst.fullName}
+                      {inst.name || inst.fullName} — {inst.employmentType || "Faculty"} {inst.hasAccount ? `(${inst.email})` : "(Directory)"}
                     </option>
                   ))}
                 </select>

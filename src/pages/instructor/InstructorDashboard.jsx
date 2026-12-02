@@ -112,7 +112,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
         {/* Header with School Year Filter at Top */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
           <div className="ph" style={{ margin: 0 }}>
-            <h1>Good day, {displayName}! 👋</h1>
+            <h1>Good day, {displayName}! </h1>
             <p>Welcome to your SmartLab faculty portal. Managing classes for <strong>{currentSY.schoolYearName}</strong>.</p>
           </div>
 
@@ -122,7 +122,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
               onClick={() => handleNav("import-classlist")}
               style={{ fontWeight: 700, padding: "8px 18px" }}
             >
-              📥 Import Class List
+              Import Class List
             </button>
             <SchoolYearFilter
               selectedYearId={selectedSyId}
@@ -250,7 +250,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
           <div className="card-b" style={{ padding: 0 }}>
             {myTopics.length === 0 ? (
               <div className="empty">
-                <div className="ei">🔬</div>
+                <div className="ei"></div>
                 <h3>No lab topics yet</h3>
                 <p>Create your first lab topic for your assigned subjects.</p>
               </div>
@@ -291,7 +291,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
                                 className="btn btn-primary btn-sm"
                                 onClick={() => handleNav("generate:" + t.id)}
                               >
-                                🤖 Generate
+                                Generate
                               </button>
                             </div>
                           </td>

@@ -272,7 +272,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 <option value="ALL">All School Years</option>
                 {schoolYears.map((sy) => (
                   <option key={sy.id} value={sy.id}>
-                    {sy.schoolYearName} {sy.isActive ? "★ (Active)" : ""}
+                    {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
                   </option>
                 ))}
               </select>
@@ -393,7 +393,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           <div className="card-b" style={{ padding: 0 }}>
             {filteredSubjects.length === 0 ? (
               <div className="empty">
-                <div className="ei">📚</div>
+                <div className="ei"><AppIcon name="subjects" size={40} strokeWidth={1.6} /></div>
                 <h3>No curriculum subjects match the selected filters</h3>
               </div>
             ) : (
@@ -650,9 +650,9 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                             prerequisites: Array.from(new Set([...f.prerequisites, ...editSuggestedPrereqs])),
                           }))
                         }
-                        style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px" }}
+                        style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}
                       >
-                        ✨ Auto-Detect: {editSuggestedPrereqs.join(", ")}
+                        <AppIcon name="sparkles" size={13} /> Auto-Detect: {editSuggestedPrereqs.join(", ")}
                       </button>
                     )}
                   </div>
@@ -699,7 +699,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                             }
                             style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0 }}
                           >
-                            ✕
+                            <AppIcon name="close" size={12} strokeWidth={2.5} />
                           </button>
                         </span>
                       ))}

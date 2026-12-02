@@ -160,7 +160,7 @@ export default function AssignFacultyModal({
               >
                 {schoolYears.map((sy) => (
                   <option key={sy.id} value={sy.id}>
-                    {sy.schoolYearName} {sy.isActive ? "★ (Active System Year)" : ""}
+                    {sy.schoolYearName} {sy.isActive ? "(Active System Year)" : ""}
                   </option>
                 ))}
               </select>

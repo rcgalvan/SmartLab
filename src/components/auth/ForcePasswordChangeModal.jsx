@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import AppIcon from "../common/AppIcon";
 import { changeStudentPassword } from "../../dataLayer";
 import Spinner from "../common/Spinner";
 import STILogo from "../common/STILogo";
@@ -102,12 +104,13 @@ export default function ForcePasswordChangeModal({ user, onPasswordChanged }) {
 
         <div style={{ padding: "28px" }}>
           <div className="alert al-warn mb20" style={{ fontSize: "0.86rem", lineHeight: 1.5 }}>
-            👋 Welcome, <strong>{user.name || user.fullName}</strong>! You signed in with a temporary password issued by your instructor. For account security, you must create a new personal password before accessing your laboratory manuals and activities.
+            <AppIcon name="key" size={16} style={{ marginTop: 2 }} />
+            <span>Welcome, <strong>{user.name || user.fullName}</strong>! You signed in with a temporary password issued by your instructor. For account security, you must create a new personal password before accessing your laboratory manuals and activities.</span>
           </div>
 
           {error && (
             <div className="alert al-err mb20" style={{ fontSize: "0.86rem" }}>
-              ❌ {error}
+              <AppIcon name="alert" size={16} /> {error}
             </div>
           )}
 
@@ -150,7 +153,7 @@ export default function ForcePasswordChangeModal({ user, onPasswordChanged }) {
                     color: "var(--t2)",
                   }}
                 >
-                  {showPassword ? "👁️" : "🙈"}
+                  {showPassword ? <Eye size={16} strokeWidth={2} /> : <EyeOff size={16} strokeWidth={2} />}
                 </button>
               </div>
 

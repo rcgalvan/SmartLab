@@ -1,4 +1,5 @@
 import { useAuth } from "../../hooks/useAuth";
+import AppIcon from "../../components/common/AppIcon";
 import { useNavigate } from "../../hooks/useRouter";
 import { getHomeRouteForRole, ROUTES } from "../../routes/routeConfig";
 
@@ -36,7 +37,7 @@ export default function NotFoundPage() {
           boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1)",
         }}
       >
-        <div style={{ fontSize: "3.5rem", marginBottom: 16 }}>🔍</div>
+        <div style={{ marginBottom: 16 }}><AppIcon name="search" size={48} style={{ color: "#2D5F9F" }} /></div>
         <h1 style={{ fontSize: "2rem", color: "var(--p)", marginBottom: 8 }}>
           404 - Page Not Found
         </h1>

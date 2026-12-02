@@ -1822,8 +1822,18 @@ export async function createStudentBatch(records, meta = {}) {
     }
   }
 
-  // Record Class List Import History
-  const importId = `imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  // Record Class List Import History (prevent duplicate importId)
+  const importId = meta.importId || `imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const subjMatch = (DB.subjects || []).find((s) => String(s.id) === subjectId);
+  const derivedYearLevel =
+    meta.yearLevel ||
+    subjMatch?.yearLevel ||
+    (subjMatch?.yearSemester ? String(subjMatch.yearSemester).split(",")[0].trim() : "") ||
+    "";
+  const totalImported = createdCount + enrolledExistingCount;
+  const importStatus =
+    meta.status || (totalImported > 0 ? "successful" : skippedCount > 0 ? "failed" : "successful");
+
   const importRecord = {
     id: importId,
     importId: importId,
@@ -1832,22 +1842,34 @@ export async function createStudentBatch(records, meta = {}) {
     subjectId: subjectId,
     subjectCode: subjectCode,
     subjectName: subjectName,
+    yearLevel: derivedYearLevel,
     schoolYearId: schoolYearId,
+    schoolYearName: schoolYearName || schoolYearId,
     semester: semester,
     section: section,
     totalRecords: records.length,
+    studentsImportedCount: totalImported,
     createdCount: createdCount,
     enrolledCount: enrolledExistingCount,
     invalidCount: skippedCount,
+    status: importStatus,
+    errorMessage:
+      importStatus === "failed"
+        ? `${skippedCount} record(s) failed validation or could not be imported.`
+        : skippedCount > 0
+        ? `${skippedCount} record(s) were skipped during import.`
+        : "",
     fileName: meta.fileName || "class_list.xlsx",
     importedAt: nowISO(),
   };
 
-  DB.classListImports.unshift(importRecord);
-  try {
-    await setDoc(doc(db, "classListImports", importId), importRecord);
-  } catch (e) {
-    console.warn("[SmartLab] Save import record error:", e);
+  if (!DB.classListImports.some((imp) => imp.id === importId || imp.importId === importId)) {
+    DB.classListImports.unshift(importRecord);
+    try {
+      await setDoc(doc(db, "classListImports", importId), importRecord);
+    } catch (e) {
+      console.warn("[SmartLab] Save import record error:", e);
+    }
   }
 
   // Audit log
@@ -1873,6 +1895,68 @@ export async function createStudentBatch(records, meta = {}) {
       importId,
     },
   };
+}
+
+/**
+ * Records a failed class list import attempt in Firestore and audit logs
+ * so Admin monitoring has complete visibility into both successful and failed imports.
+ */
+export async function recordFailedClassListImport(meta = {}, errorMessage = "Class list import failed.") {
+  if (!DB.classListImports) DB.classListImports = [];
+  const importId = meta.importId || `imp_fail_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const subjectId = String(meta.subjectId || "");
+  const subjMatch = (DB.subjects || []).find((s) => String(s.id) === subjectId);
+  const derivedYearLevel =
+    meta.yearLevel ||
+    subjMatch?.yearLevel ||
+    (subjMatch?.yearSemester ? String(subjMatch.yearSemester).split(",")[0].trim() : "") ||
+    "";
+
+  const record = {
+    id: importId,
+    importId,
+    instructorId: String(meta.instructorId || ""),
+    instructorName: String(meta.instructorName || "Instructor"),
+    subjectId,
+    subjectCode: String(meta.subjectCode || subjMatch?.code || "N/A"),
+    subjectName: String(meta.subjectName || subjMatch?.name || subjMatch?.title || "Subject"),
+    yearLevel: derivedYearLevel,
+    schoolYearId: String(meta.schoolYearId || ""),
+    schoolYearName: String(meta.schoolYearName || meta.schoolYearId || ""),
+    semester: String(meta.semester || "1st Semester"),
+    section: String(meta.section || "A"),
+    totalRecords: Number(meta.totalRecords || 0),
+    studentsImportedCount: 0,
+    createdCount: 0,
+    enrolledCount: 0,
+    invalidCount: Number(meta.totalRecords || 0),
+    status: "failed",
+    errorMessage: String(errorMessage || "Import failed."),
+    fileName: meta.fileName || "class_list.xlsx",
+    importedAt: nowISO(),
+  };
+
+  if (!DB.classListImports.some((imp) => imp.id === importId || imp.importId === importId)) {
+    DB.classListImports.unshift(record);
+    try {
+      await setDoc(doc(db, "classListImports", importId), record);
+    } catch (e) {
+      console.warn("[SmartLab] Save failed import record error:", e);
+    }
+  }
+
+  if (DB.auditLog) {
+    DB.auditLog.unshift({
+      id: Date.now() + Math.random(),
+      actorName: record.instructorName,
+      action: "Failed Class List Import",
+      target: `${record.subjectCode} (${record.section}) — ${record.errorMessage}`,
+      at: nowISO(),
+    });
+  }
+
+  flush();
+  return record;
 }
 
 /**

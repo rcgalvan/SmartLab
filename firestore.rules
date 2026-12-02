@@ -43,7 +43,7 @@ service cloud.firestore {
         active() && me().role in ['admin', 'super_admin'] &&
         request.resource.data.role == 'instructor'
       ) || (
-        active() && me().role in ['instructor', 'admin', 'super_admin'] &&
+        active() && me().role in ['instructor', 'super_admin'] &&
         request.resource.data.role == 'student'
       ) || (
         signedIn() && request.auth.uid == userId &&
@@ -65,11 +65,16 @@ service cloud.firestore {
       allow delete: if isSuper();
     }
 
-    // Class list import history
+    // Class list import history:
+    // - Staff (Admin, Super Admin, Instructor) can read import history/reports.
+    // - Only authenticated Instructors can submit/create class list import records for themselves.
+    // - Admin is monitoring/reporting only and cannot create or modify imports.
     match /classListImports/{id} {
       allow read: if isStaff();
-      allow create: if active() && me().role in ['instructor', 'admin', 'super_admin'];
-      allow update, delete: if isSuper() || (active() && me().role == 'admin');
+      allow create: if active()
+                    && me().role == 'instructor'
+                    && request.resource.data.instructorId == request.auth.uid;
+      allow update, delete: if isSuper();
     }
 
     // Signup requests. A new person can only create THEIR OWN request, as

@@ -7,7 +7,9 @@ import {
   setSelectedSchoolYear,
   getFacultySubjects,
   createStudentBatch,
+  recordFailedClassListImport,
 } from "../../dataLayer";
+import { extractYearAndSemester } from "../../utils/curriculumUtils";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import Spinner from "../../components/common/Spinner";
@@ -107,7 +109,26 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
       const validation = validateClassListRecords(records, DB.users || [], selectedSubject, currentSY);
       setValidationResult(validation);
     } catch (err) {
-      setParseError(err.message || "Failed to process the uploaded file.");
+      const errMsg = err.message || "Failed to process the uploaded file.";
+      setParseError(errMsg);
+      const { yearLevel } = extractYearAndSemester(selectedSubject || {});
+      await recordFailedClassListImport(
+        {
+          subjectId: selectedSubject?.id || selectedSubjectId,
+          subjectCode: selectedSubject?.code || "N/A",
+          subjectName: selectedSubject?.name || selectedSubject?.title || "Subject",
+          yearLevel,
+          instructorId: user?.id || user?.uid,
+          instructorName: user?.name || user?.fullName || "Instructor",
+          schoolYearId: currentSY?.id,
+          schoolYearName: currentSY?.schoolYearName,
+          semester,
+          section,
+          fileName: file?.name || "class_list.xlsx",
+          totalRecords: 0,
+        },
+        errMsg
+      );
     } finally {
       setParsing(false);
     }
@@ -125,36 +146,47 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
   };
 
   const handleConfirmImport = async () => {
+    if (!selectedSubject?.id) {
+      setParseError("You can only import class lists for subjects assigned to you.");
+      return;
+    }
     if (!validationResult || !validationResult.previewRows) return;
     const validRecords = validationResult.previewRows.filter(
       (r) => r.status === "valid_new" || r.status === "valid_existing"
     );
 
+    const { yearLevel } = extractYearAndSemester(selectedSubject || {});
+    const meta = {
+      subjectId: selectedSubject.id || selectedSubjectId,
+      subjectCode: selectedSubject.code || "IT Elective",
+      subjectName: selectedSubject.name || selectedSubject.title || "Subject",
+      yearLevel,
+      instructorId: user.id || user.uid,
+      instructorName: user.name || user.fullName,
+      schoolYearId: currentSY.id,
+      schoolYearName: currentSY.schoolYearName,
+      semester,
+      section,
+      fileName: selectedFile?.name || "class_list.xlsx",
+      department: selectedSubject.department || "CICT",
+      totalRecords: validationResult.previewRows.length,
+    };
+
     if (validRecords.length === 0) {
-      setParseError("No valid student records found to import.");
+      const errMsg = "No valid student records found to import.";
+      setParseError(errMsg);
+      await recordFailedClassListImport(meta, errMsg);
       return;
     }
 
     setImporting(true);
     try {
-      const meta = {
-        subjectId: selectedSubject.id || selectedSubjectId,
-        subjectCode: selectedSubject.code || "IT Elective",
-        subjectName: selectedSubject.name || "Subject",
-        instructorId: user.id || user.uid,
-        instructorName: user.name || user.fullName,
-        schoolYearId: currentSY.id,
-        schoolYearName: currentSY.schoolYearName,
-        semester,
-        section,
-        fileName: selectedFile?.name || "class_list.xlsx",
-        department: selectedSubject.department || "CICT",
-      };
-
       const res = await createStudentBatch(validRecords, meta);
       setImportResults(res);
     } catch (err) {
-      setParseError("Import failed: " + (err.message || "Unknown error"));
+      const errMsg = "Import failed: " + (err.message || "Unknown error");
+      setParseError(errMsg);
+      await recordFailedClassListImport(meta, errMsg);
     } finally {
       setImporting(false);
     }

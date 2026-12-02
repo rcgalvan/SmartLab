@@ -1,3 +1,4 @@
+import { User, LogOut } from "lucide-react";
 import STILogo from "../common/STILogo";
 import { roleLabel } from "../../utils/constants";
 
@@ -15,10 +16,7 @@ export default function Navbar({ user, onLogout }) {
       </div>
       <div className="nav-user">
         <div className="avatar" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
+          <User size={18} strokeWidth={2} aria-hidden="true" />
         </div>
         <div>
           <div style={{ fontSize: ".83rem", fontWeight: 700, color: "#fff" }}>{user.name}</div>
@@ -28,9 +26,10 @@ export default function Navbar({ user, onLogout }) {
         </div>
         <button
           className="btn btn-ghost btn-sm"
-          style={{ color: "#fff", borderColor: "rgba(255,255,255,.3)" }}
+          style={{ color: "#fff", borderColor: "rgba(255,255,255,.3)", display: "inline-flex", alignItems: "center", gap: 6 }}
           onClick={onLogout}
         >
+          <LogOut size={14} strokeWidth={2} aria-hidden="true" />
           Sign Out
         </button>
       </div>

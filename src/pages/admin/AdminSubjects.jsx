@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   flush,
@@ -252,7 +253,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
           />
         </div>
 
-        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
+        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}><AppIcon name="checkCircle" size={16} /> {msg}</div>}
 
         {/* Automatic Curriculum Filters & Totals Bar */}
         <div className="card" style={{ marginBottom: 16 }}>
@@ -361,27 +362,27 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                       setMsg(`Error: ${err.message}`);
                     }
                   }}
-                  style={{ fontWeight: 700 }}
+                  style={{ fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}
                 >
-                  📥 Initialize from Master
+                  <AppIcon name="download" size={14} /> Initialize from Master
                 </button>
               )}
               {!isAllYears && sySubjects.length > 0 && (
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => setPromoteConfirm(true)}
-                  style={{ fontWeight: 700, borderColor: "#10213F", color: "#10213F" }}
+                  style={{ fontWeight: 700, borderColor: "#10213F", color: "#10213F", display: "inline-flex", alignItems: "center", gap: 5 }}
                   title="Explicitly save this school year's approved curriculum as the Master Curriculum template for future school years"
                 >
-                  ⭐ Update Master Curriculum
+                  <AppIcon name="star" size={14} /> Update Master Curriculum
                 </button>
               )}
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowAddSubject(true)}
-                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700, padding: "7px 14px" }}
+                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700, padding: "7px 14px", display: "inline-flex", alignItems: "center", gap: 5 }}
               >
-                ➕ Add Subject
+                <AppIcon name="plus" size={14} strokeWidth={2.2} /> Add Subject
               </button>
               <span style={{ fontSize: "0.82rem", color: "#5B6B82" }}>
                 {filteredSubjects.length} subject(s)
@@ -441,8 +442,8 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                           </td>
                           <td>
                             {faculty ? (
-                              <span style={{ fontWeight: 700, color: "#1e3a8a" }}>
-                                👨‍🏫 {faculty.name || faculty.fullName}
+                              <span style={{ fontWeight: 700, color: "#1e3a8a", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                                <AppIcon name="instructors" size={14} /> {faculty.name || faculty.fullName}
                               </span>
                             ) : (
                               <span className="badge b-amber" style={{ fontWeight: 700 }}>
@@ -551,10 +552,10 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600, width: "95%" }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Curriculum Mapping — {editSub.code}</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)} aria-label="Close edit subject modal">✕</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditSub(null)} aria-label="Close edit subject modal"><AppIcon name="close" size={16} /></button>
               </div>
               <div className="modal-b">
-                {editError && <div className="alert al-err" style={{ marginBottom: 14 }}>⚠️ {editError}</div>}
+                {editError && <div className="alert al-err" style={{ marginBottom: 14 }}><AppIcon name="alert" size={16} /> {editError}</div>}
 
                 <div style={{ display: "grid", gridTemplateColumns: "0.7fr 1.3fr", gap: 12 }}>
                   <div className="fg">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   getSchoolYears,
@@ -134,19 +135,21 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
         {/* Stat Grid */}
         <div className="stat-grid">
           {[
-            ["📚", "si-blue", mySubjects.length, `Assigned Subjects`],
-            ["🔬", "si-green", myTopics.length, "Lab Topics"],
-            ["📑", "si-purple", myManuals.length, "Lab Manuals"],
-            ["🎓", "si-sky", myStudents.length, "Students Enrolled"],
-            ["📋", "si-amber", mySubs.length, "Pending Submissions"],
-          ].map(([ic, cls, v, l]) => (
+            ["subjects", "si-blue", mySubjects.length, `Assigned Subjects`],
+            ["topics", "si-green", myTopics.length, "Lab Topics"],
+            ["manuals", "si-purple", myManuals.length, "Lab Manuals"],
+            ["students", "si-sky", myStudents.length, "Students Enrolled"],
+            ["submissions", "si-amber", mySubs.length, "Pending Submissions"],
+          ].map(([iconName, cls, v, l]) => (
             <div
               key={l}
               className="stat-card"
               onClick={l === "Lab Manuals" ? () => handleNav("manuals") : undefined}
               style={{ cursor: l === "Lab Manuals" ? "pointer" : "default" }}
             >
-              <div className={"stat-icon " + cls}>{ic}</div>
+              <div className={"stat-icon " + cls}>
+                <AppIcon name={iconName} size={22} strokeWidth={1.9} />
+              </div>
               <div>
                 <div className="sv">{v}</div>
                 <div className="sl">{l}</div>
@@ -170,7 +173,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
           <div className="card-b" style={{ padding: mySubjects.length === 0 ? 32 : 0 }}>
             {mySubjects.length === 0 ? (
               <div className="empty" style={{ padding: "20px 0" }}>
-                <div className="ei">📚</div>
+                <div className="ei"><AppIcon name="subjects" size={40} strokeWidth={1.6} /></div>
                 <h3 style={{ color: "#10213F", marginBottom: 6 }}>No subjects assigned for {currentSY.schoolYearName}</h3>
                 <p style={{ maxWidth: 460, margin: "0 auto", color: "#64748b" }}>
                   The Administrator assigns subjects to faculty members per academic year. Please contact your academic administrator to assign your teaching subjects.

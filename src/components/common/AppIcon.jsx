@@ -1,0 +1,145 @@
+import {
+  LayoutDashboard,
+  BookOpen,
+  FileText,
+  ClipboardCheck,
+  KeyRound,
+  BarChart3,
+  GraduationCap,
+  Users,
+  Upload,
+  History,
+  FlaskConical,
+  Inbox,
+  Clock,
+  Shield,
+  LogOut,
+  Plus,
+  Pencil,
+  Trash2,
+  UserPlus,
+  UserCheck,
+  UserX,
+  Calendar,
+  Star,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+  Lock,
+  Unlock,
+  Search,
+  Filter,
+  Download,
+  Printer,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Settings,
+  X,
+  Check,
+  Mail,
+  Building2,
+  RefreshCw,
+  Award,
+  Layers,
+  ListChecks,
+  HelpCircle,
+} from "lucide-react";
+
+export const ICON_MAP = {
+  // Navigation & Sidebar
+  dashboard: LayoutDashboard,
+  subjects: BookOpen,
+  manuals: FileText,
+  activities: ClipboardCheck,
+  enroll: KeyRound,
+  results: BarChart3,
+  instructors: GraduationCap,
+  students: Users,
+  "import-classlist": Upload,
+  imports: Upload,
+  "import-history": History,
+  history: History,
+  topics: FlaskConical,
+  submissions: Inbox,
+  pending: Clock,
+  accounts: Users,
+  logout: LogOut,
+
+  // Actions & Controls
+  add: Plus,
+  plus: Plus,
+  edit: Pencil,
+  delete: Trash2,
+  assign: UserPlus,
+  userCheck: UserCheck,
+  userX: UserX,
+  calendar: Calendar,
+  star: Star,
+  check: Check,
+  checkCircle: CheckCircle2,
+  alert: AlertTriangle,
+  warning: AlertTriangle,
+  info: Info,
+  lock: Lock,
+  unlock: Unlock,
+  key: KeyRound,
+  search: Search,
+  filter: Filter,
+  upload: Upload,
+  download: Download,
+  print: Printer,
+  eye: Eye,
+  eyeOff: EyeOff,
+  arrowLeft: ArrowLeft,
+  arrowRight: ArrowRight,
+  arrowUp: ArrowUp,
+  chevronUp: ChevronUp,
+  chevronDown: ChevronDown,
+  chevronLeft: ChevronLeft,
+  chevronRight: ChevronRight,
+  sparkles: Sparkles,
+  settings: Settings,
+  close: X,
+  shield: Shield,
+  mail: Mail,
+  building: Building2,
+  refresh: RefreshCw,
+  award: Award,
+  layers: Layers,
+  listChecks: ListChecks,
+  help: HelpCircle,
+};
+
+/**
+ * Centralized Lucide icon wrapper for consistent sizing, strokeWidth, and alignment.
+ */
+export default function AppIcon({
+  name,
+  size = 18,
+  strokeWidth = 1.85,
+  className = "",
+  color,
+  style,
+  ...rest
+}) {
+  const IconComponent = ICON_MAP[name] || FileText;
+  return (
+    <IconComponent
+      size={size}
+      strokeWidth={strokeWidth}
+      color={color}
+      className={`inline-block shrink-0 ${className}`.trim()}
+      style={{ display: "inline-block", flexShrink: 0, ...style }}
+      aria-hidden="true"
+      {...rest}
+    />
+  );
+}

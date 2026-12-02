@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "../../hooks/useRouter";
 
 /**
@@ -62,7 +63,7 @@ export default function BackButton({
       }}
       title={`Return to ${label.replace(/^Back to /i, "")}`}
     >
-      <span style={{ fontSize: "1rem", lineHeight: 1 }}>←</span>
+      <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </button>
   );

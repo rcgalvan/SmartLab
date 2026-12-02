@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import { DB, subscribeDB, fetchUsers, deduplicateUsers } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import SuperAdminPending from "./SuperAdminPending";
@@ -77,18 +78,20 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
         {/* Top Metric Cards */}
         <div className="stat-grid">
           {[
-            ["🛡️", "si-amber", admins.length, "Total Admins", "accounts"],
-            ["👨‍🏫", "si-green", instructors.length, "Total Instructors", "accounts"],
-            ["🎓", "si-sky", students.length, "Total Students", "accounts"],
-            ["📋", "si-blue", (DB.subjects || []).length, "Total Subjects", "accounts"],
-          ].map(([ic, cls, v, l, navKey]) => (
+            ["shield", "si-amber", admins.length, "Total Admins", "accounts"],
+            ["instructors", "si-green", instructors.length, "Total Instructors", "accounts"],
+            ["students", "si-sky", students.length, "Total Students", "accounts"],
+            ["subjects", "si-blue", (DB.subjects || []).length, "Total Subjects", "accounts"],
+          ].map(([iconName, cls, v, l, navKey]) => (
             <div
               key={l}
               className="stat-card"
               onClick={() => handleNav(navKey)}
               style={{ cursor: "pointer" }}
             >
-              <div className={"stat-icon " + cls}>{ic}</div>
+              <div className={"stat-icon " + cls}>
+                <AppIcon name={iconName} size={22} strokeWidth={1.9} />
+              </div>
               <div>
                 <div className="sv">{v}</div>
                 <div className="sl">{l}</div>
@@ -110,7 +113,7 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
             <div className="card-b" style={{ padding: 0 }}>
               {admins.length === 0 ? (
                 <div className="empty" style={{ padding: 28 }}>
-                  <div className="ei">🛡️</div>
+                  <div className="ei"><AppIcon name="shield" size={38} strokeWidth={1.6} /></div>
                   <h4>No Admins Registered</h4>
                   <p style={{ color: "#64748b", fontSize: "0.82rem" }}>Create your first administrator to delegate faculty management.</p>
                 </div>

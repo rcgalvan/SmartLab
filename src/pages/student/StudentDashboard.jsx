@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   flush,
@@ -166,7 +167,13 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
         {/* Top Header with School Year Filter */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
           <div className="ph" style={{ margin: 0 }}>
-            <h1>{isSubjectsView ? "Subjects Catalog 📚" : `Welcome, ${user.name.split(" ")[0]}! 🎓`}</h1>
+            <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {isSubjectsView ? (
+                <>Subjects Catalog <AppIcon name="subjects" size={24} style={{ color: "#2D5F9F" }} /></>
+              ) : (
+                <>Welcome, {user.name.split(" ")[0]}! <AppIcon name="instructors" size={24} style={{ color: "#2D5F9F" }} /></>
+              )}
+            </h1>
             <p>
               {isSubjectsView
                 ? `Explore CICT curriculum subjects and join classes for ${currentSY.schoolYearName}.`
@@ -186,21 +193,23 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
 
         {quickMsg && (
           <div className={"alert mb20 " + (quickMsg.type === "ok" ? "al-ok" : "al-err")}>
-            {quickMsg.type === "ok" ? "✅" : "❌"} {quickMsg.text}
+            <AppIcon name={quickMsg.type === "ok" ? "checkCircle" : "alert"} size={16} /> {quickMsg.text}
           </div>
         )}
 
         {!isSubjectsView && (
           <div className="stat-grid">
             {[
-              ["📚", "si-blue", mySubjects.length, "Enrolled Subjects"],
-              ["🌐", "si-purple", availableSubjects.length, "Available to Join"],
-              ["🔬", "si-green", myTopics.length, "Published Topics"],
-              ["✅", "si-sky", mySubs.length, "Completed Labs"],
-              ["⏳", "si-amber", pendingCount, "Pending Tasks"],
-            ].map(([ic, cls, v, l]) => (
+              ["subjects", "si-blue", mySubjects.length, "Enrolled Subjects"],
+              ["enroll", "si-purple", availableSubjects.length, "Available to Join"],
+              ["topics", "si-green", myTopics.length, "Published Topics"],
+              ["checkCircle", "si-sky", mySubs.length, "Completed Labs"],
+              ["pending", "si-amber", pendingCount, "Pending Tasks"],
+            ].map(([iconName, cls, v, l]) => (
               <div key={l} className="stat-card">
-                <div className={"stat-icon " + cls}>{ic}</div>
+                <div className={"stat-icon " + cls}>
+                  <AppIcon name={iconName} size={22} strokeWidth={1.9} />
+                </div>
                 <div>
                   <div className="sv">{v}</div>
                   <div className="sl">{l}</div>

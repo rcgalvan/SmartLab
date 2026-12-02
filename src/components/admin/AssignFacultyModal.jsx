@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { UserPlus, X, AlertTriangle, Check } from "lucide-react";
 import {
   DB,
   getSchoolYears,
@@ -116,18 +117,20 @@ export default function AssignFacultyModal({
         <div className="modal-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1.18rem", color: "#10213F", display: "flex", alignItems: "center", gap: 8 }}>
-              <span>👨‍🏫</span> Assign Faculty to Subject
+              <UserPlus size={18} strokeWidth={2} style={{ color: "#2D5F9F" }} aria-hidden="true" /> Assign Faculty to Subject
             </h3>
             <p style={{ margin: "4px 0 0 0", fontSize: "0.8rem", color: "#64748b" }}>
               Administrator assignment of professor per academic school year.
             </p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={loading} aria-label="Close modal">✕</button>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={loading} aria-label="Close modal">
+            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         </div>
 
         <form onSubmit={handleSave}>
           <div className="modal-b" style={{ padding: 22 }}>
-            {error && <div className="alert al-err" style={{ marginBottom: 16 }}>⚠️ {error}</div>}
+            {error && <div className="alert al-err" style={{ marginBottom: 16 }}><AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> {error}</div>}
 
             {/* Subject Code & Name (Read-Only) */}
             <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14, marginBottom: 18 }}>

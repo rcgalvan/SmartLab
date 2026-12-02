@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Plus, X, AlertTriangle, Sparkles, Check } from "lucide-react";
 import {
   DB,
   getSchoolYears,
@@ -207,8 +208,8 @@ export default function AddSubjectModal({
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#ffffff" }}>
-              ➕ Add Subject to Curriculum
+            <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#ffffff", display: "flex", alignItems: "center", gap: 8 }}>
+              <Plus size={18} strokeWidth={2.2} aria-hidden="true" /> Add Subject to Curriculum
             </h3>
             <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "#cbd5e1" }}>
               Save a new curriculum subject to Firestore with unit breakdown, prerequisites, and faculty assignment.
@@ -220,7 +221,7 @@ export default function AddSubjectModal({
             style={{ color: "#ffffff", fontSize: "1.2rem", padding: "4px 8px" }}
             aria-label="Close modal"
           >
-            ✕
+            <X size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
         </div>
 
@@ -228,7 +229,7 @@ export default function AddSubjectModal({
           <div className="modal-b" style={{ padding: "20px 24px" }}>
             {error && (
               <div className="alert al-err" style={{ marginBottom: 16 }}>
-                ⚠️ {error}
+                <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> {error}
               </div>
             )}
 
@@ -352,9 +353,9 @@ export default function AddSubjectModal({
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={handleApplySuggested}
-                    style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px" }}
+                    style={{ fontSize: "0.75rem", color: "#2D5F9F", fontWeight: 700, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}
                   >
-                    ✨ Auto-Detect: {suggestedPrereqs.join(", ")}
+                    <Sparkles size={13} strokeWidth={2} aria-hidden="true" /> Auto-Detect: {suggestedPrereqs.join(", ")}
                   </button>
                 )}
               </div>
@@ -392,10 +393,10 @@ export default function AddSubjectModal({
                       <button
                         type="button"
                         onClick={() => handleRemovePrereq(p)}
-                        style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0 }}
+                        style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0, display: "inline-flex", alignItems: "center" }}
                         aria-label={`Remove ${p}`}
                       >
-                        ✕
+                        <X size={12} strokeWidth={2.5} aria-hidden="true" />
                       </button>
                     </span>
                   ))}
@@ -458,9 +459,13 @@ export default function AddSubjectModal({
                 borderColor: "#2D5F9F",
                 fontWeight: 700,
                 padding: "8px 20px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
               }}
             >
-              {loading ? "Saving..." : "✓ Save Curriculum Subject"}
+              <Check size={15} strokeWidth={2.2} aria-hidden="true" />
+              {loading ? "Saving..." : "Save Curriculum Subject"}
             </button>
           </div>
         </form>

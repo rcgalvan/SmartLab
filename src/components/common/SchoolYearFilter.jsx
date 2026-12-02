@@ -1,3 +1,4 @@
+import { Calendar, Settings } from "lucide-react";
 import { getSchoolYears, getActiveSchoolYear } from "../../dataLayer";
 
 export default function SchoolYearFilter({
@@ -49,7 +50,7 @@ export default function SchoolYearFilter({
           whiteSpace: "nowrap",
         }}
       >
-        <span style={{ fontSize: "1rem" }}>🗓️</span> {label}
+        <Calendar size={15} strokeWidth={2} style={{ color: "#2D5F9F" }} aria-hidden="true" /> {label}
       </span>
 
       <select
@@ -92,7 +93,7 @@ export default function SchoolYearFilter({
           }}
           title="Create or set active school years"
         >
-          <span>⚙️</span> Manage School Years
+          <Settings size={13} strokeWidth={2} aria-hidden="true" /> Manage School Years
         </button>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   getActiveSchoolYear,
@@ -81,7 +82,9 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
       <main className="main fade-in">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
           <div className="ph" style={{ margin: 0 }}>
-            <h1>Admin Panel 🛡️</h1>
+            <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              Admin Panel <AppIcon name="shield" size={24} strokeWidth={2} style={{ color: "#2D5F9F" }} />
+            </h1>
             <p>Academic year oversight, subject faculty assignments, and lab content management.</p>
           </div>
 
@@ -133,52 +136,54 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             <button
               onClick={() => setShowAddSubject(true)}
               className="btn btn-primary"
-              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", color: "#ffffff", fontWeight: 800, padding: "10px 18px", borderRadius: 999 }}
+              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", color: "#ffffff", fontWeight: 800, padding: "10px 18px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              ➕ Add Subject →
+              <AppIcon name="plus" size={16} strokeWidth={2.2} /> Add Subject <AppIcon name="arrowRight" size={15} />
             </button>
             <button
               onClick={() => handleNav("instructors")}
               className="btn btn-outline"
-              style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.3)", color: "#ffffff", padding: "10px 18px", borderRadius: 999 }}
+              style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.3)", color: "#ffffff", padding: "10px 18px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              👨‍🏫 Manage Faculty →
+              <AppIcon name="instructors" size={16} /> Manage Faculty <AppIcon name="arrowRight" size={15} />
             </button>
             <button
               onClick={() => handleNav("subjects")}
               className="btn btn-primary"
-              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", padding: "10px 18px", borderRadius: 999 }}
+              style={{ background: "#2D5F9F", borderColor: "#2D5F9F", padding: "10px 18px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              Assign Faculty →
+              Assign Faculty <AppIcon name="arrowRight" size={15} />
             </button>
             <button
               onClick={() => setShowSyModal(true)}
               className="btn btn-outline"
-              style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.4)", borderRadius: 999 }}
+              style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.4)", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              ⚙️ School Years
+              <AppIcon name="settings" size={15} /> School Years
             </button>
           </div>
         </div>
 
-        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {msg}</div>}
+        {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}><AppIcon name="checkCircle" size={16} /> {msg}</div>}
 
         {/* Stat Cards */}
         <div className="stat-grid">
           {[
-            ["👨‍🏫", "si-green", instructors, "Registered Faculty", "instructors"],
-            ["🎓", "si-sky", totalStudents, "Total Students", "students"],
-            ["📚", "si-blue", totalSubjects, "Total Subjects", "subjects"],
-            ["📜", "si-purple", totalImports, "Class List Imports", "imports"],
-            ["🔬", "si-amber", publishedTopics, "Published Topics", "topics"],
-          ].map(([ic, cls, v, l, navKey]) => (
+            ["instructors", "si-green", instructors, "Registered Faculty", "instructors"],
+            ["students", "si-sky", totalStudents, "Total Students", "students"],
+            ["subjects", "si-blue", totalSubjects, "Total Subjects", "subjects"],
+            ["imports", "si-purple", totalImports, "Class List Imports", "imports"],
+            ["topics", "si-amber", publishedTopics, "Published Topics", "topics"],
+          ].map(([iconName, cls, v, l, navKey]) => (
             <div
               key={l}
               className="stat-card"
               onClick={() => handleNav(navKey)}
               style={{ cursor: "pointer" }}
             >
-              <div className={"stat-icon " + cls}>{ic}</div>
+              <div className={"stat-icon " + cls}>
+                <AppIcon name={iconName} size={22} strokeWidth={1.9} />
+              </div>
               <div>
                 <div className="sv">{v}</div>
                 <div className="sl">{l}</div>
@@ -197,9 +202,9 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowAddSubject(true)}
-                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700 }}
+                style={{ background: "#2D5F9F", borderColor: "#2D5F9F", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}
               >
-                ➕ Add Subject
+                <AppIcon name="plus" size={14} strokeWidth={2.2} /> Add Subject
               </button>
               <button className="btn btn-primary btn-sm" onClick={() => handleNav("subjects")}>
                 All Subject Assignments →

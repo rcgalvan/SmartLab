@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Calendar, X, AlertTriangle, CheckCircle2 } from "lucide-react";
 import {
   getSchoolYears,
   getActiveSchoolYear,
@@ -80,18 +81,20 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
         <div className="modal-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1.2rem", color: "#10213F", display: "flex", alignItems: "center", gap: 8 }}>
-              <span>🗓️</span> School Year Management
+              <Calendar size={18} strokeWidth={2} style={{ color: "#2D5F9F" }} aria-hidden="true" /> School Year Management
             </h3>
             <p style={{ margin: "4px 0 0 0", fontSize: "0.8rem", color: "#64748b" }}>
               Manage academic years and select the single active school year across SmartLab.
             </p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close school year manager">✕</button>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close school year manager">
+            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="modal-b" style={{ padding: 22 }}>
-          {error && <div className="alert al-err" style={{ marginBottom: 16 }}>⚠️ {error}</div>}
-          {success && <div className="alert al-ok" style={{ marginBottom: 16 }}>✅ {success}</div>}
+          {error && <div className="alert al-err" style={{ marginBottom: 16 }}><AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> {error}</div>}
+          {success && <div className="alert al-ok" style={{ marginBottom: 16 }}><CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /> {success}</div>}
 
           {/* Current Active Banner */}
           <div

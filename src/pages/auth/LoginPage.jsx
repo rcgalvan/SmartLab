@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye, EyeOff, X } from "lucide-react";
 import Spinner from "../../components/common/Spinner";
 import STILogo from "../../components/common/STILogo";
 import { useRouter } from "../../hooks/useRouter";
@@ -217,7 +218,7 @@ export default function LoginPage({ onLogin, goSignup }) {
                   tabIndex={-1}
                   aria-label="Toggle password visibility"
                 >
-                  {show ? "🙈" : "👁"}
+                  {show ? <EyeOff size={16} strokeWidth={2} aria-hidden="true" /> : <Eye size={16} strokeWidth={2} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -287,7 +288,7 @@ export default function LoginPage({ onLogin, goSignup }) {
                 onClick={() => setShowForgotModal(false)}
                 style={{ color: "#FFFFFF", borderColor: "rgba(255,255,255,0.3)" }}
               >
-                ✕
+                <X size={16} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
 

@@ -6,6 +6,7 @@ import {
   assignSubject,
   removeSubjectAssignment,
   getAssignedFaculty,
+  getSelectableFaculty,
 } from "../../dataLayer";
 
 export default function AssignFacultyModal({
@@ -23,7 +24,7 @@ export default function AssignFacultyModal({
 
   const schoolYears = getSchoolYears();
   const activeSY = getActiveSchoolYear();
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const instructors = getSelectableFaculty();
 
   useEffect(() => {
     if (open && subject) {
@@ -217,7 +218,7 @@ export default function AssignFacultyModal({
                 <option value="">-- Select Faculty / Instructor --</option>
                 {instructors.map((ins) => (
                   <option key={ins.id} value={ins.id}>
-                    {ins.name || ins.fullName} ({ins.email || "Faculty"})
+                    {ins.name || ins.fullName} — {ins.employmentType || "Faculty"} {ins.hasAccount ? `(${ins.email})` : "(Directory)"}
                   </option>
                 ))}
               </select>

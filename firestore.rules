@@ -95,6 +95,12 @@ service cloud.firestore {
       allow write: if isStaff() && me().role in ['admin', 'super_admin'];
     }
 
+    // Faculty directory for selection/assignment only (no login credentials)
+    match /facultyDirectory/{id} {
+      allow read: if active();
+      allow write: if isStaff() && me().role in ['admin', 'super_admin'];
+    }
+
     match /subjectAssignments/{id} {
       allow read: if active();
       allow write: if isStaff() && me().role in ['admin', 'super_admin'];

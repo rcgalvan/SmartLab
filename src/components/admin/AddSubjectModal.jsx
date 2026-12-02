@@ -4,6 +4,7 @@ import {
   getSchoolYears,
   getActiveSchoolYear,
   addSubject,
+  getSelectableFaculty,
 } from "../../dataLayer";
 import {
   YEAR_LEVELS,
@@ -31,7 +32,7 @@ export default function AddSubjectModal({
 }) {
   const activeSY = getActiveSchoolYear();
   const schoolYears = getSchoolYears();
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const instructors = getSelectableFaculty();
   const allSubjects = DB.subjects || [];
 
   const [form, setForm] = useState({

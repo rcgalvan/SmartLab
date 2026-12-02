@@ -55,6 +55,7 @@ export const COLLECTIONS = [
   "users",
   "subjects",
   "masterCurriculum",
+  "facultyDirectory",
   "topics",
   "questions",
   "enrollments",
@@ -347,6 +348,7 @@ const SORTERS = {
   manuals: desc("createdAt"),
   schoolYears: desc("schoolYearName"),
   subjectAssignments: desc("assignedAt"),
+  facultyDirectory: asc("name"),
 };
 
 // ---------------------------------------------------------------------------
@@ -624,6 +626,7 @@ function startRealtimeSync(profile) {
     attachCollectionListener("users", collection(db, "users"), (d) => normalizeUser(d.data(), d.id));
     attachCollectionListener("subjects", collection(db, "subjects"));
     attachCollectionListener("masterCurriculum", collection(db, "masterCurriculum"));
+    attachCollectionListener("facultyDirectory", collection(db, "facultyDirectory"));
     attachCollectionListener("topics", collection(db, "topics"));
     attachCollectionListener("questions", collection(db, "questions"));
     attachCollectionListener("enrollments", collection(db, "enrollments"));
@@ -706,10 +709,11 @@ async function loadForUser(profile) {
   const data = {};
 
   if (isStaff) {
-    const [users, subjects, masterCurriculum, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
+    const [users, subjects, masterCurriculum, facultyDirectory, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments] = await Promise.all([
       readAll("users"),
       readAll("subjects"),
       readAll("masterCurriculum"),
+      readAll("facultyDirectory"),
       readAll("topics"),
       readAll("questions"),
       readAll("enrollments"),
@@ -719,7 +723,7 @@ async function loadForUser(profile) {
       readAll("schoolYears"),
       readAll("subjectAssignments"),
     ]);
-    Object.assign(data, { users, subjects, masterCurriculum, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
+    Object.assign(data, { users, subjects, masterCurriculum, facultyDirectory, topics, questions, enrollments, submissions, answers, manuals, schoolYears, subjectAssignments });
     if (profile.role === "super_admin") {
       const [pendingAccounts, auditLog] = await Promise.all([readAll("pendingAccounts"), readAll("auditLog")]);
       Object.assign(data, { pendingAccounts, auditLog });
@@ -2387,13 +2391,59 @@ export function getSubjectAssignments(schoolYearId = null) {
   );
 }
 
+export function getSelectableFaculty() {
+  const activeUsers = (DB.users || []).filter((u) => u.role === "instructor");
+  const dirEntries = DB.facultyDirectory || [];
+
+  const result = activeUsers.map((u) => {
+    // Attach employmentType if linked in facultyDirectory
+    const matchDir = dirEntries.find((d) => String(d.linkedUserId) === String(u.id));
+    return {
+      ...u,
+      id: String(u.id),
+      name: u.name || u.fullName || u.email,
+      employmentType: matchDir?.employmentType || u.employmentType || "Faculty",
+      hasAccount: true,
+    };
+  });
+
+  const seenIds = new Set(result.map((r) => String(r.id)));
+  const seenNames = new Set(
+    result.map((r) => String(r.name || "").trim().toLowerCase())
+  );
+
+  for (const d of dirEntries) {
+    if (d.linkedUserId && seenIds.has(String(d.linkedUserId))) continue;
+    const dId = String(d.id);
+    if (seenIds.has(dId)) continue;
+    const normDisplay = String(d.displayName || d.name || "").trim().toLowerCase();
+    const normName = String(d.name || "").trim().toLowerCase();
+    if (seenNames.has(normDisplay) || seenNames.has(normName)) continue;
+
+    seenIds.add(dId);
+    seenNames.add(normName);
+    result.push({
+      ...d,
+      id: dId,
+      name: d.name || d.fullName || d.displayName,
+      employmentType: d.employmentType || "Faculty",
+      hasAccount: false,
+      selectionOnly: true,
+    });
+  }
+
+  return result.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+}
+
 export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = "" }) {
   if (!subjectId || !facultyId || !schoolYearId) {
     throw new Error("Subject, faculty member, and school year are required.");
   }
 
   const subject = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
-  const faculty = (DB.users || []).find((u) => String(u.id) === String(facultyId));
+  const faculty =
+    (DB.users || []).find((u) => String(u.id) === String(facultyId)) ||
+    (DB.facultyDirectory || []).find((d) => String(d.id) === String(facultyId));
   const sy = (DB.schoolYears || []).find(
     (y) => String(y.id) === String(schoolYearId) || y.schoolYearName === schoolYearId
   ) || getActiveSchoolYear();
@@ -2415,7 +2465,8 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = ""
     subjectName: subject.name,
     facultyId: faculty.id,
     facultyName: faculty.name || faculty.fullName,
-    facultyEmail: faculty.email,
+    facultyEmail: faculty.email || "",
+    employmentType: faculty.employmentType || "",
     schoolYearId: sy.id,
     schoolYearName: sy.schoolYearName,
     assignedAt: nowISO(),
@@ -2471,16 +2522,23 @@ export function getAssignedFaculty(subjectId, schoolYearId = null) {
     const activeSY = getActiveSchoolYear();
     if (String(syId) === String(activeSY.id)) {
       if (sub && sub.instructorId) {
-        return (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) || null;
+        return (
+          (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) ||
+          (DB.facultyDirectory || []).find((d) => String(d.id) === String(sub.instructorId)) ||
+          null
+        );
       }
     }
     return null;
   }
-  return (DB.users || []).find((u) => String(u.id) === String(assignment.facultyId)) || {
-    id: assignment.facultyId,
-    name: assignment.facultyName,
-    email: assignment.facultyEmail,
-  };
+  return (
+    (DB.users || []).find((u) => String(u.id) === String(assignment.facultyId)) ||
+    (DB.facultyDirectory || []).find((d) => String(d.id) === String(assignment.facultyId)) || {
+      id: assignment.facultyId,
+      name: assignment.facultyName,
+      email: assignment.facultyEmail || "",
+    }
+  );
 }
 
 export function getFacultySubjects(facultyId, schoolYearId = null) {

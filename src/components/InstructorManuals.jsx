@@ -13,6 +13,8 @@ import {
 } from "../services/courseWeekBlocksService";
 import { generateWeekBlockManual } from "../agent";
 import { generateAlignedManualForBlock } from "../services/manualTemplateGenerator";
+import { validateLabManualQuality } from "../services/manualValidation";
+import { logAudit } from "../utils/constants";
 import { exportLabToPdf, exportLabToDocx, formatWeekLabelForFilename } from "../services/labExportService";
 import Sidebar from "./Sidebar";
 import BackButton from "./common/BackButton";
@@ -541,6 +543,8 @@ export default function InstructorManuals({
       setTimeout(() => setGenStepText("3/4 Aligning questions to subtopics and COs..."), 700);
 
       let res = null;
+      let usedFallback = false;
+      let fallbackReason = "";
       try {
         res = await generateWeekBlockManual({
           courseCode: activeCourse.code,
@@ -550,7 +554,9 @@ export default function InstructorManuals({
           existingCourseManuals: existingManuals,
         });
       } catch (genErr) {
-        console.warn("[SmartLab InstructorManuals] Remote generator unreachable, using syllabus-aligned generator fallback...", genErr);
+        usedFallback = true;
+        fallbackReason = genErr?.message || "OpenAI generation service is temporarily unavailable.";
+        console.warn("[SmartLab InstructorManuals] Remote AI generator unavailable, using syllabus-aligned draft template:", fallbackReason);
         const fallbackManual = generateAlignedManualForBlock(
           { code: activeCourse.code, title: activeCourse.title },
           block,
@@ -558,17 +564,42 @@ export default function InstructorManuals({
         );
         res = { ok: true, success: true, manual: fallbackManual };
       }
-      setGenStepText("4/4 Running uniqueness verification...");
+      setGenStepText("4/4 Running quality & uniqueness verification...");
 
       if (res && res.manual) {
-        const generatedManual = { ...res.manual, status: "draft", updatedAt: new Date().toISOString() };
+        const validation = validateLabManualQuality(res.manual, {
+          courseCode: activeCourse.code,
+          topicTitle: block.topic,
+        });
+        const generatedManual = {
+          ...res.manual,
+          courseCode: activeCourse.code,
+          status: "draft",
+          generationMode: usedFallback ? "manual_fallback" : "ai",
+          generatedBy: user?.name || user?.fullName || "Instructor",
+          generatedAt: new Date().toISOString(),
+          validationResult: validation,
+          updatedAt: new Date().toISOString(),
+        };
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
+        logAudit(
+          user?.name || user?.fullName || "Instructor",
+          usedFallback ? "Created Fallback Lab Manual Draft" : "AI-Generated Lab Manual",
+          `${activeCourse.code} — ${block.weekLabel}: ${block.topic}`
+        );
         setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "draft" } : b));
         if (activeManual && (activeManual._block?.blockId === block.blockId || activeManual.blockId === block.blockId)) {
           setActiveManual({ ...generatedManual, _block: block });
         }
-        setSaveStatus(`Manual for ${block.weekLabel} generated and saved as a private draft!`);
-        setTimeout(() => setSaveStatus(""), 4500);
+        if (usedFallback) {
+          setErrorMsg(`AI generation service was temporarily unavailable (${fallbackReason}). A syllabus-aligned draft was created so you can edit manually or retry AI generation.`);
+          setFailedBlock(block);
+        } else if (!validation.valid) {
+          setErrorMsg(`Manual saved as draft with validation notices: ${validation.errors.join(" ")}`);
+        } else {
+          setSaveStatus(`Manual for ${block.weekLabel} generated, validated, and saved as a private draft.`);
+          setTimeout(() => setSaveStatus(""), 4500);
+        }
       } else {
         throw new Error("No manual returned.");
       }
@@ -597,8 +628,25 @@ export default function InstructorManuals({
     if (!activeCourse || !activeManual) return;
     try {
       setLoading(true);
-      await saveLabManual(activeCourse.code, activeManual._block.blockId, activeManual);
-      setSaveStatus("Saved!"); setTimeout(() => setSaveStatus(""), 3000);
+      setErrorMsg("");
+      const validation = validateLabManualQuality(activeManual, {
+        courseCode: activeCourse.code,
+        topicTitle: activeManual._block?.topic,
+      });
+      const updated = {
+        ...activeManual,
+        validationResult: validation,
+        updatedBy: user?.name || user?.fullName || "Instructor",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveLabManual(activeCourse.code, activeManual._block.blockId, updated);
+      logAudit(
+        user?.name || user?.fullName || "Instructor",
+        "Updated Lab Manual",
+        `${activeCourse.code} — ${activeManual._block?.weekLabel || activeManual._block?.blockId}`
+      );
+      setSaveStatus(validation.valid ? "Saved & validated!" : `Saved as draft (${validation.errors[0]})`);
+      setTimeout(() => setSaveStatus(""), 3500);
     } catch (err) { setErrorMsg("Save failed: " + err.message); }
     finally { setLoading(false); }
   };
@@ -608,17 +656,40 @@ export default function InstructorManuals({
     if (!activeCourse || !activeManual) return;
     try {
       setLoading(true);
+      setErrorMsg("");
       const blk = activeManual._block;
       if (activeManual.status === "published") {
         await unpublishLabManual(activeCourse.code, blk.blockId);
         setActiveManual(prev => ({ ...prev, status: "draft" }));
         setWeekBlocks(prev => prev.map(b => b.blockId === blk.blockId ? { ...b, manualStatus: "draft" } : b));
+        logAudit(
+          user?.name || user?.fullName || "Instructor",
+          "Unpublished Lab Manual",
+          `${activeCourse.code} — ${blk.weekLabel}`
+        );
         setSaveStatus("Reverted to Draft.");
       } else {
-        await publishLabManual(activeCourse.code, blk.blockId, activeManual);
-        setActiveManual(prev => ({ ...prev, status: "published" }));
+        const validation = validateLabManualQuality(activeManual, {
+          courseCode: activeCourse.code,
+          topicTitle: blk.topic,
+        });
+        if (!validation.valid) {
+          setErrorMsg(`Cannot publish incomplete manual: ${validation.errors.join(" ")}`);
+          return;
+        }
+        await publishLabManual(activeCourse.code, blk.blockId, {
+          ...activeManual,
+          validationResult: validation,
+          publishedBy: user?.name || user?.fullName || "Instructor",
+        });
+        setActiveManual(prev => ({ ...prev, status: "published", validationResult: validation }));
         setWeekBlocks(prev => prev.map(b => b.blockId === blk.blockId ? { ...b, manualStatus: "published" } : b));
-        setSaveStatus("Published!");
+        logAudit(
+          user?.name || user?.fullName || "Instructor",
+          "Published Lab Manual",
+          `${activeCourse.code} — ${blk.weekLabel}: ${blk.topic}`
+        );
+        setSaveStatus("Validated and Published!");
       }
       setTimeout(() => setSaveStatus(""), 4000);
     } catch (err) { setErrorMsg("Publish failed: " + err.message); }

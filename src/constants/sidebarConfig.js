@@ -41,7 +41,10 @@ export const INSTRUCTOR_SIDEBAR_ITEMS = [
   },
   {
     label: "Reports",
-    items: [{ key: "submissions", icon: "submissions", label: "Submissions" }],
+    items: [
+      { key: "submissions", icon: "submissions", label: "Submissions" },
+      { key: "reports", icon: "results", label: "Academic Reports" },
+    ],
   },
   {
     label: "Account",
@@ -59,6 +62,7 @@ export const ADMIN_SIDEBAR_ITEMS = [
       { key: "students", icon: "students", label: "Student Accounts" },
       { key: "imports", icon: "imports", label: "Class List Imports" },
       { key: "topics", icon: "topics", label: "All Topics" },
+      { key: "reports", icon: "results", label: "Academic Reports" },
     ],
   },
   {
@@ -84,6 +88,7 @@ export const getSuperAdminSidebarItems = (pendingCount = 0) => [
   {
     label: "System",
     items: [
+      { key: "reports", icon: "results", label: "Academic Reports" },
       { key: "history", icon: "history", label: "Audit Logs" },
       { key: "logout", icon: "logout", label: "Logout" },
     ],

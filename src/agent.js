@@ -125,27 +125,91 @@ export async function parseSafeJsonResponse(response, actionDescription = "AI Re
   return data;
 }
 
+const inFlightRequests = new Map();
+
+/**
+ * Prevents duplicate concurrent generation requests for the same logical operation.
+ * Reuses the in-flight Promise if an identical request is already running.
+ */
+function withSingleFlight(key, factory) {
+  if (inFlightRequests.has(key)) {
+    return inFlightRequests.get(key);
+  }
+  const promise = Promise.resolve()
+    .then(factory)
+    .finally(() => {
+      inFlightRequests.delete(key);
+    });
+  inFlightRequests.set(key, promise);
+  return promise;
+}
+
+/**
+ * Calls the secure backend with timeout, transient-error retry (429, 502+, network),
+ * and safe JSON response parsing.
+ */
+async function fetchWithRetry(url, optionsFactory, { timeoutMs = 120000, maxAttempts = 3, backoffMs = 1500, label = "SmartLab API" } = {}) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const options = typeof optionsFactory === "function" ? optionsFactory() : optionsFactory;
+      const response = await fetchWithTimeout(url, options, timeoutMs);
+
+      if ((response.status === 429 || response.status >= 502) && attempt < maxAttempts) {
+        const retryAfter = Number(response.headers?.get("Retry-After")) || 0;
+        const waitMs = Math.max(backoffMs * attempt, retryAfter * 1000);
+        console.warn(`[${label}] HTTP ${response.status} on attempt ${attempt}/${maxAttempts}; retrying in ${waitMs}ms...`);
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+
+      return await parseSafeJsonResponse(response, label);
+    } catch (err) {
+      lastError = err;
+      const msg = String(err?.message || "");
+      const isTransientNetwork =
+        err?.name === "TypeError" ||
+        msg.includes("Failed to fetch") ||
+        msg.includes("NetworkError") ||
+        msg.includes("ECONNRESET") ||
+        msg.includes("429");
+
+      if (attempt < maxAttempts && isTransientNetwork) {
+        const waitMs = backoffMs * attempt;
+        console.warn(`[${label}] Transient error on attempt ${attempt}/${maxAttempts}; retrying in ${waitMs}ms...`, msg);
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError || new Error(`${label} failed after ${maxAttempts} attempts.`);
+}
+
 /**
  * Calls the secure backend to generate a structured laboratory manual
  * @param {Object} params
  * @returns {Promise<Object>}
  */
 export async function generateLabManual(params) {
-  const formData = new FormData();
-  formData.append("subject", params.subject || "");
-  formData.append("topic", params.topic || "");
-  if (params.objectives) formData.append("objectives", params.objectives);
-  if (params.outcomes) formData.append("outcomes", params.outcomes);
-  if (params.instructions) formData.append("instructions", params.instructions);
-  if (params.manualSourceText) formData.append("manualSourceText", params.manualSourceText);
-  if (params.file) formData.append("file", params.file);
-
-  const response = await fetchWithTimeout(`${API_BASE}/api/generate-manual`, {
-    method: "POST",
-    body: formData,
-  }, 120000);
-
-  return parseSafeJsonResponse(response, "generateLabManual");
+  const key = `generateLabManual:${params.subject || ""}:${params.topic || ""}`;
+  return withSingleFlight(key, () =>
+    fetchWithRetry(
+      `${API_BASE}/api/generate-manual`,
+      () => {
+        const formData = new FormData();
+        formData.append("subject", params.subject || "");
+        formData.append("topic", params.topic || "");
+        if (params.objectives) formData.append("objectives", params.objectives);
+        if (params.outcomes) formData.append("outcomes", params.outcomes);
+        if (params.instructions) formData.append("instructions", params.instructions);
+        if (params.manualSourceText) formData.append("manualSourceText", params.manualSourceText);
+        if (params.file) formData.append("file", params.file);
+        return { method: "POST", body: formData };
+      },
+      { timeoutMs: 120000, maxAttempts: 2, backoffMs: 1500, label: "generateLabManual" }
+    )
+  );
 }
 
 /**
@@ -155,13 +219,18 @@ export async function generateLabManual(params) {
  * @returns {Promise<Object>}
  */
 export async function generateSyllabusLab(params) {
-  const response = await fetchWithTimeout(`${API_BASE}/api/generate-syllabus-lab`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(params),
-  }, 120000);
-
-  return parseSafeJsonResponse(response, "generateSyllabusLab");
+  const key = `generateSyllabusLab:${params.subjectCode || params.subject || ""}:${params.topic || params.weekRange || ""}`;
+  return withSingleFlight(key, () =>
+    fetchWithRetry(
+      `${API_BASE}/api/generate-syllabus-lab`,
+      () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      }),
+      { timeoutMs: 120000, maxAttempts: 2, backoffMs: 1500, label: "generateSyllabusLab" }
+    )
+  );
 }
 
 /**
@@ -190,42 +259,23 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
  * Calls the secure backend to generate an official syllabus week-block laboratory manual
  * with topic-specific labFocus, scaled activities, multi-week parts, subtopic coverage,
  * and automated uniqueness verification.
- * Includes 1 automatic retry on network failure and a 120s timeout.
+ * Deduplicates concurrent identical requests and retries transient failures/429s with backoff.
  * @param {Object} params
  * @returns {Promise<Object>}
  */
 export async function generateWeekBlockManual(params) {
-  const endpoint = `${API_BASE}/api/generate-week-block-manual`;
-  const fetchOptions = {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(params),
-  };
-
-  let lastError = null;
-  // Try up to 2 times (1 initial + 1 automatic retry on network failure)
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const response = await fetchWithTimeout(endpoint, fetchOptions, 120000);
-      return await parseSafeJsonResponse(response, "generateWeekBlockManual");
-    } catch (err) {
-      lastError = err;
-      // Do not auto-retry if aborted by timeout or if server responded with explicit business error
-      const isNetworkFailure =
-        err.name === "TypeError" ||
-        err.message?.includes("Failed to fetch") ||
-        err.message?.includes("NetworkError");
-
-      if (attempt === 1 && isNetworkFailure) {
-        console.warn("[SmartLab API] Network failure on attempt 1, retrying automatically once...", err.message);
-        await new Promise((r) => setTimeout(r, 1000));
-        continue;
-      }
-      throw err;
-    }
-  }
-
-  throw lastError || new Error("Failed to generate laboratory manual.");
+  const key = `generateWeekBlockManual:${params.subjectId || params.subjectCode || ""}:${params.weekRange || params.topic || ""}:${params.schoolYearId || ""}`;
+  return withSingleFlight(key, () =>
+    fetchWithRetry(
+      `${API_BASE}/api/generate-week-block-manual`,
+      () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      }),
+      { timeoutMs: 120000, maxAttempts: 3, backoffMs: 1500, label: "generateWeekBlockManual" }
+    )
+  );
 }
 
 /**

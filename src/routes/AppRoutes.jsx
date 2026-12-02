@@ -25,6 +25,9 @@ const SignupPage = lazy(() => import("../pages/auth/SignupPage"));
 const UnauthorizedPage = lazy(() => import("../pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("../pages/errors/NotFoundPage"));
 
+// Reports page (lazy)
+const AcademicReportsPage = lazy(() => import("../pages/reports/AcademicReportsPage"));
+
 // Admin pages (lazy)
 const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
 const AdminInstructors = lazy(() => import("../pages/admin/AdminInstructors"));
@@ -140,6 +143,12 @@ export default function AppRoutes() {
       }
       if (target === "manuals" || target.startsWith("manual:")) {
         navigate(role === "student" ? ROUTES.STUDENT.MANUALS : ROUTES.INSTRUCTOR.MANUALS);
+        return;
+      }
+      if (target === "reports") {
+        if (role === "super_admin") navigate(ROUTES.SUPER_ADMIN.REPORTS);
+        else if (role === "admin") navigate(ROUTES.ADMIN.REPORTS);
+        else navigate(ROUTES.INSTRUCTOR.REPORTS);
         return;
       }
       if (target === "submissions") {
@@ -289,6 +298,13 @@ export default function AppRoutes() {
       </RoleBasedRoute>
     );
   }
+  if (pathname === ROUTES.ADMIN.REPORTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
+        <AcademicReportsPage user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+      </RoleBasedRoute>
+    );
+  }
 
   // 5. Super Admin routes
   if (pathname === ROUTES.SUPER_ADMIN.DASHBOARD) {
@@ -316,6 +332,13 @@ export default function AppRoutes() {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
         <SuperAdminAudit user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.SUPER_ADMIN.REPORTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["super_admin"]}>
+        <AcademicReportsPage user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }
@@ -374,6 +397,13 @@ export default function AppRoutes() {
     return (
       <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
         <InstructorSubmissions user={user} setPage={handleSetPage} selectedSchoolYear={getSelectedSchoolYear()} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.INSTRUCTOR.REPORTS) {
+    return (
+      <RoleBasedRoute allowedRoles={["instructor", "super_admin"]}>
+        <AcademicReportsPage user={user} setPage={handleSetPage} sidebar={INSTRUCTOR_SIDEBAR_ITEMS} />
       </RoleBasedRoute>
     );
   }

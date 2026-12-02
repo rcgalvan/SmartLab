@@ -13,6 +13,7 @@ export const ROUTES = {
     STUDENTS: "/admin/students",
     IMPORTS: "/admin/imports",
     TOPICS: "/admin/topics",
+    REPORTS: "/admin/reports",
   },
 
   // Super Admin routes
@@ -21,6 +22,7 @@ export const ROUTES = {
     PENDING: "/super-admin/pending",
     ACCOUNTS: "/super-admin/accounts",
     AUDIT: "/super-admin/audit",
+    REPORTS: "/super-admin/reports",
   },
 
   // Instructor routes
@@ -35,6 +37,7 @@ export const ROUTES = {
     SUBMISSIONS: "/instructor/submissions",
     VIEW_SUBMISSION: "/instructor/submissions/:subId",
     GENERATE_QUESTIONS: "/instructor/generate-questions/:topicId",
+    REPORTS: "/instructor/reports",
   },
 
   // Student routes

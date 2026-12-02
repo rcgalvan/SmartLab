@@ -6,12 +6,13 @@ import {
   updateUserStatus,
   resetUserPassword,
   updateUserProfile,
+  flush,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import Spinner from "../../components/common/Spinner";
-import { genTempPassword } from "../../utils/constants";
+import { genTempPassword, genId, logAudit } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
@@ -22,6 +23,15 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [search, setSearch] = useState("");
   const [filterDept, setFilterDept] = useState("");
   const [msg, setMsg] = useState(null);
+  const [activeTab, setActiveTab] = useState("accounts");
+
+  // Faculty Directory (Selection Master) Modal States
+  const [dirModal, setDirModal] = useState(null);
+  const [dirForm, setDirForm] = useState({
+    name: "",
+    employmentType: "Full Time",
+    department: "Information Technology",
+  });
 
   // Modal States
   const [showCreate, setShowCreate] = useState(false);
@@ -78,6 +88,84 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
       (inst.username || "").toLowerCase().includes(q)
     );
   });
+
+  const directoryEntries = (DB.facultyDirectory || []).filter((entry) => {
+    if (filterDept && entry.department && entry.department !== filterDept) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (entry.name || "").toLowerCase().includes(q) ||
+      (entry.employmentType || "").toLowerCase().includes(q) ||
+      (entry.department || "").toLowerCase().includes(q)
+    );
+  });
+
+  const handleOpenAddDir = () => {
+    setDirForm({
+      name: "",
+      employmentType: "Full Time",
+      department: "Information Technology",
+    });
+    setDirModal({ mode: "add" });
+  };
+
+  const handleOpenEditDir = (entry) => {
+    setDirForm({
+      name: entry.name || "",
+      employmentType: entry.employmentType || "Full Time",
+      department: entry.department || "Information Technology",
+    });
+    setDirModal({ mode: "edit", entry });
+  };
+
+  const handleSaveDir = async (e) => {
+    e.preventDefault();
+    const cleanName = dirForm.name.trim();
+    if (!cleanName) return;
+
+    if (!DB.facultyDirectory) DB.facultyDirectory = [];
+    const normalized = cleanName.toLowerCase();
+    const duplicate = DB.facultyDirectory.find(
+      (f) =>
+        (f.name || "").trim().toLowerCase() === normalized &&
+        (dirModal.mode === "add" || f.id !== dirModal.entry?.id)
+    );
+    if (duplicate) {
+      setMsg({ type: "err", text: `Faculty entry "${cleanName}" already exists in the directory.` });
+      return;
+    }
+
+    if (dirModal.mode === "add") {
+      DB.facultyDirectory.push({
+        id: `fac_${genId()}`,
+        name: cleanName,
+        employmentType: dirForm.employmentType,
+        department: dirForm.department,
+        status: "directory_only",
+        createdAt: new Date().toISOString(),
+      });
+      logAudit(user?.name || "Admin", "Added Faculty Directory Entry", cleanName);
+      setMsg({ type: "ok", text: `Added "${cleanName}" to Faculty Directory (no login account created).` });
+    } else if (dirModal.entry) {
+      dirModal.entry.name = cleanName;
+      dirModal.entry.employmentType = dirForm.employmentType;
+      dirModal.entry.department = dirForm.department;
+      logAudit(user?.name || "Admin", "Updated Faculty Directory Entry", cleanName);
+      setMsg({ type: "ok", text: `Updated "${cleanName}" in Faculty Directory.` });
+    }
+
+    await flush();
+    setDirModal(null);
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleDeleteDir = async (entry) => {
+    DB.facultyDirectory = (DB.facultyDirectory || []).filter((f) => f.id !== entry.id);
+    logAudit(user?.name || "Admin", "Removed Faculty Directory Entry", entry.name);
+    await flush();
+    setMsg({ type: "ok", text: `Removed "${entry.name}" from Faculty Directory.` });
+    forceUpdate((n) => n + 1);
+  };
 
   const handleOpenCreate = () => {
     const pw = genTempPassword();
@@ -209,6 +297,31 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           </div>
         )}
 
+        {/* Tab Switcher */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${activeTab === "accounts" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setActiveTab("accounts")}
+            >
+              <AppIcon name="users" size={15} /> Active Faculty Accounts ({instructors.length})
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${activeTab === "directory" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setActiveTab("directory")}
+            >
+              <AppIcon name="book" size={15} /> Faculty Directory ({(DB.facultyDirectory || []).length})
+            </button>
+          </div>
+          {activeTab === "directory" && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleOpenAddDir}>
+              <AppIcon name="plus" size={15} /> Add Directory Entry
+            </button>
+          )}
+        </div>
+
         {/* Filter Bar */}
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
@@ -254,7 +367,61 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           </div>
         </div>
 
-        {/* Instructors Table */}
+        {activeTab === "directory" ? (
+          <div className="card">
+            <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>Faculty Selection Directory ({directoryEntries.length})</h3>
+              <span className="badge b-amber">Selection Master (No Login Credentials)</span>
+            </div>
+            <div className="card-b" style={{ padding: 0 }}>
+              {directoryEntries.length === 0 ? (
+                <div className="empty" style={{ padding: 36 }}>
+                  <div className="ei"><AppIcon name="book" size={40} strokeWidth={1.6} /></div>
+                  <h3>No Faculty Directory Entries Found</h3>
+                  <p style={{ color: "#64748b" }}>Add faculty names here so they appear in subject assignment dropdowns without creating login accounts.</p>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Faculty Name</th>
+                        <th>Employment Type</th>
+                        <th>Department</th>
+                        <th>Account Status</th>
+                        <th style={{ textAlign: "right" }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {directoryEntries.map((entry) => (
+                        <tr key={entry.id}>
+                          <td className="fw7">{entry.name}</td>
+                          <td>
+                            <span className={`badge ${entry.employmentType === "Full Time" ? "b-green" : "b-amber"}`}>
+                              {entry.employmentType || "Full Time"}
+                            </span>
+                          </td>
+                          <td>{entry.department || "Information Technology"}</td>
+                          <td><span className="badge b-amber">Pending Account</span></td>
+                          <td style={{ textAlign: "right" }}>
+                            <div style={{ display: "inline-flex", gap: 6 }}>
+                              <button className="btn btn-ghost btn-xs" onClick={() => handleOpenEditDir(entry)}>
+                                <AppIcon name="edit" size={13} /> Edit
+                              </button>
+                              <button className="btn btn-ghost btn-xs" style={{ color: "#dc2626" }} onClick={() => handleDeleteDir(entry)}>
+                                <AppIcon name="trash" size={13} /> Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
         <div className="card">
           <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 style={{ margin: 0 }}>Registered Instructors ({filtered.length})</h3>
@@ -342,6 +509,65 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
             )}
           </div>
         </div>
+        )}
+
+        {/* ADD / EDIT FACULTY DIRECTORY MODAL */}
+        {dirModal && (
+          <div className="modal-bg" onClick={() => setDirModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+              <div className="modal-h">
+                <h3 style={{ margin: 0 }}>
+                  {dirModal.mode === "add" ? "Add Faculty Directory Entry" : "Edit Faculty Directory Entry"}
+                </h3>
+                <button className="btn btn-ghost btn-sm" onClick={() => setDirModal(null)} aria-label="Close directory modal">×</button>
+              </div>
+              <form onSubmit={handleSaveDir}>
+                <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  <div className="fg">
+                    <label className="fl">Full Name *</label>
+                    <input
+                      className="fc"
+                      placeholder="e.g. Engr. Juan Dela Cruz"
+                      value={dirForm.name}
+                      onChange={(e) => setDirForm((f) => ({ ...f, name: e.target.value }))}
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Employment Type</label>
+                    <select
+                      className="fc"
+                      value={dirForm.employmentType}
+                      onChange={(e) => setDirForm((f) => ({ ...f, employmentType: e.target.value }))}
+                    >
+                      <option value="Full Time">Full Time</option>
+                      <option value="Part Time">Part Time</option>
+                    </select>
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Department</label>
+                    <select
+                      className="fc"
+                      value={dirForm.department}
+                      onChange={(e) => setDirForm((f) => ({ ...f, department: e.target.value }))}
+                    >
+                      {departments.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="modal-f">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDirModal(null)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    {dirModal.mode === "add" ? "Add Entry" : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* CREATE INSTRUCTOR MODAL */}
         {showCreate && (

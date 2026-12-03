@@ -30,7 +30,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [dirForm, setDirForm] = useState({
     name: "",
     employmentType: "Full Time",
-    department: "Information Technology",
+    department: "CICT",
   });
 
   // Modal States
@@ -41,7 +41,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     lastName: "",
     employeeId: "",
     email: "",
-    department: "Information Technology",
+    department: "CICT",
     username: "",
     password: "",
   });
@@ -69,15 +69,20 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
 
   const instructors = (DB.users || []).filter((u) => u.role === "instructor");
   const departments = [
-    "Information Technology",
-    "Computer Science",
-    "Computer Engineering",
-    "Information Systems",
-    "College of Information and Communications Technology (CICT)",
+    "CICT",
+    "CICS",
+    "CICT & CICS",
   ];
 
+  const matchesDeptFilter = (deptVal, filterVal) => {
+    if (!filterVal) return true;
+    const d = String(deptVal || "").toUpperCase();
+    if (filterVal === "CICT & CICS") return d === "CICT & CICS";
+    return d === filterVal || d.includes(filterVal);
+  };
+
   const filtered = instructors.filter((inst) => {
-    if (filterDept && inst.department !== filterDept) return false;
+    if (!matchesDeptFilter(inst.department, filterDept)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -90,7 +95,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   });
 
   const directoryEntries = (DB.facultyDirectory || []).filter((entry) => {
-    if (filterDept && entry.department && entry.department !== filterDept) return false;
+    if (filterDept && entry.department && !matchesDeptFilter(entry.department, filterDept)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -104,7 +109,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     setDirForm({
       name: "",
       employmentType: "Full Time",
-      department: "Information Technology",
+      department: "CICT",
     });
     setDirModal({ mode: "add" });
   };
@@ -113,7 +118,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     setDirForm({
       name: entry.name || "",
       employmentType: entry.employmentType || "Full Time",
-      department: entry.department || "Information Technology",
+      department: entry.department || "CICT",
     });
     setDirModal({ mode: "edit", entry });
   };
@@ -174,7 +179,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
       lastName: "",
       employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
       email: "",
-      department: "Information Technology",
+      department: "CICT",
       username: "",
       password: pw,
     });

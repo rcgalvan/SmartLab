@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import AppIcon from "../../components/common/AppIcon";
 import { DB, subscribeDB, fetchUsers, deduplicateUsers } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
-import SuperAdminPending from "./SuperAdminPending";
 import SuperAdminAccounts from "./SuperAdminAccounts";
 import SuperAdminAudit from "./SuperAdminAudit";
+import SuperAdminAcademicTerm from "./SuperAdminAcademicTerm";
 import { roleBadge, roleLabel } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -37,18 +37,18 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.SUPER_ADMIN.DASHBOARD);
-      else if (target === "pending") router.navigate(ROUTES.SUPER_ADMIN.PENDING);
       else if (target === "accounts") router.navigate(ROUTES.SUPER_ADMIN.ACCOUNTS);
+      else if (target === "academic-term") router.navigate(ROUTES.SUPER_ADMIN.ACADEMIC_TERM);
+      else if (target === "reports") router.navigate(ROUTES.SUPER_ADMIN.REPORTS);
       else if (target === "history") router.navigate(ROUTES.SUPER_ADMIN.AUDIT);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
   };
 
-  const pendingCount = (DB.pendingAccounts || []).filter((p) => p.status === "pending" || p.accountStatus === "pending").length;
-  const sidebarItems = getSuperAdminSidebarItems(pendingCount);
+  const sidebarItems = getSuperAdminSidebarItems();
 
-  if (page === "pending") return <SuperAdminPending user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "accounts") return <SuperAdminAccounts user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "academic-term") return <SuperAdminAcademicTerm user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "history") return <SuperAdminAudit user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
   const allUsers = deduplicateUsers(DB.users || []);

@@ -14,15 +14,15 @@ export default function SuperAdminAudit({ user, setPage, sidebar }) {
       setPage(target);
     } else if (router?.navigate) {
       if (target === "dashboard") router.navigate(ROUTES.SUPER_ADMIN.DASHBOARD);
-      else if (target === "pending") router.navigate(ROUTES.SUPER_ADMIN.PENDING);
       else if (target === "accounts") router.navigate(ROUTES.SUPER_ADMIN.ACCOUNTS);
+      else if (target === "academic-term") router.navigate(ROUTES.SUPER_ADMIN.ACADEMIC_TERM);
+      else if (target === "reports") router.navigate(ROUTES.SUPER_ADMIN.REPORTS);
       else if (target === "history") router.navigate(ROUTES.SUPER_ADMIN.AUDIT);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
   };
 
-  const pendingCount = (DB.pendingAccounts || []).filter(p => p.status === "pending" || p.accountStatus === "pending").length;
-  const defaultSidebar = sidebar || getSuperAdminSidebarItems(pendingCount);
+  const defaultSidebar = sidebar || getSuperAdminSidebarItems();
 
   return (
     <div className="layout">

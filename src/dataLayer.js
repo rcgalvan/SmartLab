@@ -283,7 +283,9 @@ function clean(name, item) {
 function docIdFor(name, item) {
   if (name === "enrollments") return String(item.studentId) + "_" + String(item.subjectId);
   if (name === "subjectAssignments" && !item.id && (item.assignmentId || (item.subjectId && item.schoolYearId))) {
-    return String(item.assignmentId || `asgn_${item.subjectId}_${item.schoolYearId}`);
+    const semSlug = String(item.semester || "1st_semester").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const secSlug = String(item.section || "default").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    return String(item.assignmentId || `asgn_${item.subjectId}_${item.schoolYearId}_${semSlug}_${secSlug}`);
   }
   if (item.id === undefined || item.id === null) {
     if (item.uid) return String(item.uid);
@@ -822,15 +824,18 @@ async function loadForUser(profile) {
     }
   }
 
-  // Ensure initial subject assignments for active school year if empty
+  // Ensure initial subject assignments for active school year if empty, and migrate legacy assignments to per-section IDs
   if (!data.subjectAssignments) data.subjectAssignments = [];
+  const activeSY = data.schoolYears.find((sy) => sy.isActive) || data.schoolYears[0];
+  const defaultSem = activeSY?.activeSemester || activeSY?.semester || "1st Semester";
   if (data.subjectAssignments.length === 0 && data.subjects && data.subjects.length > 0) {
-    const activeSY = data.schoolYears.find((sy) => sy.isActive) || data.schoolYears[0];
     data.subjects.forEach((s) => {
       if (s.instructorId) {
+        const sec = (Array.isArray(s.sections) && s.sections[0]) || "Default";
+        const asgnId = makeAssignmentId(s.id, activeSY.id, defaultSem, sec);
         data.subjectAssignments.push({
-          id: `asgn_${s.id}_${activeSY.id}`,
-          assignmentId: `asgn_${s.id}_${activeSY.id}`,
+          id: asgnId,
+          assignmentId: asgnId,
           subjectId: s.id,
           subjectCode: s.code,
           subjectName: s.name,
@@ -838,10 +843,26 @@ async function loadForUser(profile) {
           facultyName: data.users.find((u) => u.id === s.instructorId)?.name || "Instructor",
           schoolYearId: activeSY.id,
           schoolYearName: activeSY.schoolYearName,
+          semester: defaultSem,
+          section: sec,
           assignedAt: nowISO(),
           assignedBy: "system",
         });
       }
+    });
+  } else if (data.subjectAssignments.length > 0) {
+    data.subjectAssignments = data.subjectAssignments.map((a) => {
+      const sec = String(a.section || "Default").trim() || "Default";
+      const sem = String(a.semester || defaultSem).trim() || defaultSem;
+      const newId = makeAssignmentId(a.subjectId, a.schoolYearId, sem, sec);
+      if (a.section && a.semester && a.id === newId) return a;
+      return {
+        ...a,
+        id: newId,
+        assignmentId: newId,
+        semester: sem,
+        section: sec,
+      };
     });
   }
 
@@ -2233,12 +2254,41 @@ export async function uploadSubmissionProof(file, labId, studentId, onProgress) 
 // ---------------------------------------------------------------------------
 // School Year & Subject Assignment Management Helpers
 // ---------------------------------------------------------------------------
+export const ACADEMIC_SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
+
 export function getActiveSchoolYear() {
   const list = DB.schoolYears || [];
   const active = list.find((sy) => sy.isActive);
-  if (active) return active;
-  if (list.length > 0) return list[0];
-  return { id: "sy_2026_2027", schoolYearId: "sy_2026_2027", schoolYearName: "2026–2027", isActive: true };
+  if (active) {
+    return {
+      ...active,
+      activeSemester: active.activeSemester || active.semester || "1st Semester",
+    };
+  }
+  if (list.length > 0) {
+    return {
+      ...list[0],
+      activeSemester: list[0].activeSemester || list[0].semester || "1st Semester",
+    };
+  }
+  return {
+    id: "sy_2026_2027",
+    schoolYearId: "sy_2026_2027",
+    schoolYearName: "2026–2027",
+    activeSemester: "1st Semester",
+    isActive: true,
+  };
+}
+
+export function getActiveSemester() {
+  return getActiveSchoolYear()?.activeSemester || "1st Semester";
+}
+
+export function getActiveAcademicTermLabel() {
+  const sy = getActiveSchoolYear();
+  const sem = sy?.activeSemester || "1st Semester";
+  const name = sy?.schoolYearName || "2026–2027";
+  return `SY ${name}, ${sem}`;
 }
 
 let _inMemorySelectedSyId = null;
@@ -2283,15 +2333,61 @@ export function getSchoolYears() {
   return [...list];
 }
 
-export function setActiveSchoolYear(schoolYearId, adminId = "") {
+export function setActiveSchoolYear(schoolYearId, adminId = "", activeSemester = null) {
   if (!schoolYearId) return null;
   const current = DB.schoolYears || [];
-  DB.schoolYears = current.map((sy) => ({
-    ...sy,
-    isActive: String(sy.id) === String(schoolYearId) || String(sy.schoolYearId) === String(schoolYearId),
-    updatedAt: nowISO(),
-    updatedBy: adminId,
-  }));
+  DB.schoolYears = current.map((sy) => {
+    const match = String(sy.id) === String(schoolYearId) || String(sy.schoolYearId) === String(schoolYearId);
+    return {
+      ...sy,
+      isActive: match,
+      ...(match && activeSemester ? { activeSemester } : {}),
+      updatedAt: nowISO(),
+      updatedBy: adminId,
+    };
+  });
+  flush();
+  return getActiveSchoolYear();
+}
+
+export function setActiveAcademicTerm(schoolYearId, semester = "1st Semester", adminId = "") {
+  const cleanSem = ACADEMIC_SEMESTERS.includes(semester) ? semester : "1st Semester";
+  const current = DB.schoolYears || [];
+  const targetId = schoolYearId || getActiveSchoolYear().id;
+  if (current.length === 0) {
+    DB.schoolYears = [
+      {
+        id: targetId,
+        schoolYearId: targetId,
+        schoolYearName: "2026–2027",
+        activeSemester: cleanSem,
+        isActive: true,
+        updatedAt: nowISO(),
+        updatedBy: adminId,
+      },
+    ];
+  } else {
+    DB.schoolYears = current.map((sy) => {
+      const match = String(sy.id) === String(targetId) || String(sy.schoolYearId) === String(targetId);
+      return {
+        ...sy,
+        isActive: match,
+        ...(match ? { activeSemester: cleanSem } : {}),
+        updatedAt: nowISO(),
+        updatedBy: adminId,
+      };
+    });
+  }
+  if (DB.auditLog) {
+    const active = getActiveSchoolYear();
+    DB.auditLog.unshift({
+      id: Date.now() + Math.random(),
+      actorName: adminId || "Super Admin",
+      action: "Updated Active Academic Term",
+      target: `SY ${active?.schoolYearName || targetId}, ${cleanSem}`,
+      at: nowISO(),
+    });
+  }
   flush();
   return getActiveSchoolYear();
 }
@@ -2414,7 +2510,7 @@ export function promoteSchoolYearToMasterCurriculum(schoolYearId, adminId = "") 
   return newMaster.length;
 }
 
-export function createSchoolYear(rawName, isActive = false, adminId = "") {
+export function createSchoolYear(rawName, isActive = false, adminId = "", activeSemester = "1st Semester") {
   let name = String(rawName || "").trim();
   // Standardize hyphens to en-dash: e.g. 2026-2027 -> 2026–2027
   name = name.replace(/[-—]/g, "–");
@@ -2427,11 +2523,13 @@ export function createSchoolYear(rawName, isActive = false, adminId = "") {
     throw new Error(`School Year "${name}" already exists.`);
   }
 
+  const cleanSem = ACADEMIC_SEMESTERS.includes(activeSemester) ? activeSemester : "1st Semester";
   const id = `sy_${name.replace(/[^0-9]/g, "_")}_${Date.now().toString(36)}`;
   const newSY = {
     id,
     schoolYearId: id,
     schoolYearName: name,
+    activeSemester: cleanSem,
     isActive: Boolean(isActive),
     createdAt: nowISO(),
     createdBy: adminId,
@@ -2519,7 +2617,144 @@ export function getSelectableFaculty() {
   return result.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 }
 
-export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = "" }) {
+function slugifyKey(val) {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "default";
+}
+
+export function makeAssignmentId(subjectId, schoolYearId, semester = "1st Semester", section = "Default") {
+  return `asgn_${subjectId}_${schoolYearId}_${slugifyKey(semester)}_${slugifyKey(section)}`;
+}
+
+export function getSubjectSections(subject, schoolYearId = null, semester = null) {
+  if (!subject) return [];
+  const syId = schoolYearId || getActiveSchoolYear().id;
+  const sem = semester || getActiveSemester();
+  const set = new Set();
+  if (Array.isArray(subject.sections)) {
+    subject.sections.forEach((sec) => {
+      const clean = String(sec || "").trim();
+      if (clean) set.add(clean);
+    });
+  }
+  (DB.subjectAssignments || []).forEach((a) => {
+    if (
+      String(a.subjectId) === String(subject.id) &&
+      String(a.schoolYearId) === String(syId) &&
+      (!a.semester || a.semester === sem)
+    ) {
+      const clean = String(a.section || "").trim();
+      if (clean) set.add(clean);
+    }
+  });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+export function addSubjectSection(subjectId, sectionName) {
+  const clean = String(sectionName || "").trim();
+  if (!clean) throw new Error("Section name is required.");
+  const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
+  if (!sub) throw new Error("Subject not found.");
+  const existing = Array.isArray(sub.sections) ? sub.sections : [];
+  if (existing.some((x) => String(x).trim().toLowerCase() === clean.toLowerCase())) {
+    throw new Error(`Section "${clean}" already exists for ${sub.code}.`);
+  }
+  DB.subjects = (DB.subjects || []).map((s) =>
+    String(s.id) === String(subjectId)
+      ? { ...s, sections: [...existing, clean] }
+      : s
+  );
+  flush();
+  return clean;
+}
+
+export function renameSubjectSection(subjectId, oldName, newName) {
+  const oldClean = String(oldName || "").trim();
+  const newClean = String(newName || "").trim();
+  if (!oldClean || !newClean) throw new Error("Section name is required.");
+  const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
+  if (!sub) throw new Error("Subject not found.");
+  const existing = Array.isArray(sub.sections) ? sub.sections : [];
+  if (
+    oldClean.toLowerCase() !== newClean.toLowerCase() &&
+    existing.some((x) => String(x).trim().toLowerCase() === newClean.toLowerCase())
+  ) {
+    throw new Error(`Section "${newClean}" already exists for ${sub.code}.`);
+  }
+  const updatedSections = existing.map((x) =>
+    String(x).trim().toLowerCase() === oldClean.toLowerCase() ? newClean : x
+  );
+  if (!updatedSections.some((x) => String(x).trim().toLowerCase() === newClean.toLowerCase())) {
+    updatedSections.push(newClean);
+  }
+  DB.subjects = (DB.subjects || []).map((s) =>
+    String(s.id) === String(subjectId) ? { ...s, sections: updatedSections } : s
+  );
+  DB.subjectAssignments = (DB.subjectAssignments || []).map((a) => {
+    if (
+      String(a.subjectId) === String(subjectId) &&
+      String(a.section || "").trim().toLowerCase() === oldClean.toLowerCase()
+    ) {
+      const sem = a.semester || getActiveSemester();
+      const newId = makeAssignmentId(a.subjectId, a.schoolYearId, sem, newClean);
+      return { ...a, id: newId, assignmentId: newId, section: newClean };
+    }
+    return a;
+  });
+  flush();
+}
+
+export function removeSubjectSection(subjectId, sectionName) {
+  const clean = String(sectionName || "").trim();
+  if (!clean) return;
+  DB.subjects = (DB.subjects || []).map((s) => {
+    if (String(s.id) !== String(subjectId)) return s;
+    const nextSections = (Array.isArray(s.sections) ? s.sections : []).filter(
+      (x) => String(x).trim().toLowerCase() !== clean.toLowerCase()
+    );
+    return { ...s, sections: nextSections };
+  });
+  DB.subjectAssignments = (DB.subjectAssignments || []).filter(
+    (a) =>
+      !(
+        String(a.subjectId) === String(subjectId) &&
+        String(a.section || "").trim().toLowerCase() === clean.toLowerCase()
+      )
+  );
+  flush();
+}
+
+export function getSubjectSectionAssignments(subjectId, schoolYearId = null, semester = null) {
+  const syId = schoolYearId || getActiveSchoolYear().id;
+  const sem = semester || getActiveSemester();
+  return (DB.subjectAssignments || []).filter(
+    (a) =>
+      String(a.subjectId) === String(subjectId) &&
+      String(a.schoolYearId) === String(syId) &&
+      (!a.semester || a.semester === sem)
+  );
+}
+
+export function getFacultyAssignments(facultyId, schoolYearId = null, semester = null) {
+  if (!facultyId) return [];
+  const syId = schoolYearId || getActiveSchoolYear().id;
+  const sem = semester || getActiveSemester();
+  const facultyUser = (DB.users || []).find(
+    (u) => String(u.id) === String(facultyId) || String(u.uid) === String(facultyId)
+  );
+  return (DB.subjectAssignments || []).filter(
+    (a) =>
+      (String(a.facultyId) === String(facultyId) ||
+        (facultyUser?.email && a.facultyEmail === facultyUser.email)) &&
+      String(a.schoolYearId) === String(syId) &&
+      (!a.semester || a.semester === sem)
+  );
+}
+
+export function assignSubject({ subjectId, facultyId, schoolYearId, semester = null, section = "Default", adminId = "" }) {
   if (!subjectId || !facultyId || !schoolYearId) {
     throw new Error("Subject, faculty member, and school year are required.");
   }
@@ -2535,12 +2770,20 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = ""
   if (!subject) throw new Error("Subject not found.");
   if (!faculty) throw new Error("Faculty member not found.");
 
+  const cleanSemester = String(semester || sy.activeSemester || getActiveSemester() || "1st Semester").trim();
+  const cleanSection = String(section || "Default").trim() || "Default";
+  const asgnId = makeAssignmentId(subjectId, sy.id, cleanSemester, cleanSection);
+
   const currentAssignments = DB.subjectAssignments || [];
   const existingIndex = currentAssignments.findIndex(
-    (a) => String(a.subjectId) === String(subjectId) && String(a.schoolYearId) === String(sy.id)
+    (a) =>
+      String(a.id) === asgnId ||
+      (String(a.subjectId) === String(subjectId) &&
+        String(a.schoolYearId) === String(sy.id) &&
+        String(a.semester || cleanSemester) === cleanSemester &&
+        String(a.section || "Default").trim().toLowerCase() === cleanSection.toLowerCase())
   );
 
-  const asgnId = existingIndex >= 0 ? currentAssignments[existingIndex].id : `asgn_${subjectId}_${sy.id}`;
   const record = {
     id: asgnId,
     assignmentId: asgnId,
@@ -2553,6 +2796,8 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = ""
     employmentType: faculty.employmentType || "",
     schoolYearId: sy.id,
     schoolYearName: sy.schoolYearName,
+    semester: cleanSemester,
+    section: cleanSection,
     assignedAt: nowISO(),
     assignedBy: adminId,
   };
@@ -2565,10 +2810,23 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, adminId = ""
     DB.subjectAssignments = [...currentAssignments, record];
   }
 
-  // If this assignment is for the active school year, also update subject.instructorId for backward compatibility
+  // Ensure section is tracked on subject.sections (if not Default) and maintain instructorId backward compatibility
+  const currentSections = Array.isArray(subject.sections) ? subject.sections : [];
+  const nextSections =
+    cleanSection !== "Default" &&
+    !currentSections.some((x) => String(x).trim().toLowerCase() === cleanSection.toLowerCase())
+      ? [...currentSections, cleanSection]
+      : currentSections;
+
   if (sy.isActive) {
     DB.subjects = (DB.subjects || []).map((s) =>
-      String(s.id) === String(subjectId) ? { ...s, instructorId: faculty.id } : s
+      String(s.id) === String(subjectId)
+        ? { ...s, sections: nextSections, instructorId: s.instructorId || faculty.id }
+        : s
+    );
+  } else if (nextSections !== currentSections) {
+    DB.subjects = (DB.subjects || []).map((s) =>
+      String(s.id) === String(subjectId) ? { ...s, sections: nextSections } : s
     );
   }
 
@@ -2580,37 +2838,47 @@ export function removeSubjectAssignment(assignmentId) {
   const current = DB.subjectAssignments || [];
   const target = current.find((a) => String(a.id) === String(assignmentId) || String(a.assignmentId) === String(assignmentId));
   if (target) {
-    DB.subjectAssignments = current.filter((a) => String(a.id) !== String(target.id));
-    // If it was for the active school year, update subject
+    const remaining = current.filter((a) => String(a.id) !== String(target.id));
+    DB.subjectAssignments = remaining;
+    // If it was for the active school year, update subject.instructorId to next remaining faculty or null
     const activeSY = getActiveSchoolYear();
     if (String(target.schoolYearId) === String(activeSY.id)) {
+      const nextAsgn = remaining.find(
+        (a) => String(a.subjectId) === String(target.subjectId) && String(a.schoolYearId) === String(activeSY.id)
+      );
       DB.subjects = (DB.subjects || []).map((s) =>
-        String(s.id) === String(target.subjectId) ? { ...s, instructorId: null } : s
+        String(s.id) === String(target.subjectId)
+          ? { ...s, instructorId: nextAsgn ? nextAsgn.facultyId : null }
+          : s
       );
     }
     flush();
   }
 }
 
-export function getAssignedFaculty(subjectId, schoolYearId = null) {
+export function getAssignedFaculty(subjectId, schoolYearId = null, section = null, semester = null) {
   const syId = schoolYearId || getActiveSchoolYear().id;
   const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
   const assignment = (DB.subjectAssignments || []).find(
     (a) =>
       (String(a.subjectId) === String(subjectId) ||
         (sub && (a.subjectCode === sub.code || a.subjectCode === sub.courseCode))) &&
-      (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId)
+      (String(a.schoolYearId) === String(syId) || a.schoolYearName === syId) &&
+      (!semester || !a.semester || a.semester === semester) &&
+      (!section || String(a.section || "Default").trim().toLowerCase() === String(section).trim().toLowerCase())
   );
   if (!assignment) {
-    // Fallback: check subject.instructorId if looking at active school year
-    const activeSY = getActiveSchoolYear();
-    if (String(syId) === String(activeSY.id)) {
-      if (sub && sub.instructorId) {
-        return (
-          (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) ||
-          (DB.facultyDirectory || []).find((d) => String(d.id) === String(sub.instructorId)) ||
-          null
-        );
+    // Fallback: check subject.instructorId if looking at active school year and no specific section filter
+    if (!section) {
+      const activeSY = getActiveSchoolYear();
+      if (String(syId) === String(activeSY.id)) {
+        if (sub && sub.instructorId) {
+          return (
+            (DB.users || []).find((u) => String(u.id) === String(sub.instructorId)) ||
+            (DB.facultyDirectory || []).find((d) => String(d.id) === String(sub.instructorId)) ||
+            null
+          );
+        }
       }
     }
     return null;
@@ -2792,6 +3060,7 @@ export function addSubject({
   semester = "1st Semester",
   yearSemester = "",
   accessCode = "",
+  sections = [],
   facultyId = null,
   schoolYearId = null,
   adminId = "",
@@ -2869,6 +3138,9 @@ export function addSubject({
     schoolYearId: targetSyId,
     schoolYearName: syObj?.schoolYearName || "2026–2027",
     accessCode: accCode,
+    sections: Array.isArray(sections)
+      ? Array.from(new Set(sections.map((s) => String(s || "").trim()).filter(Boolean)))
+      : [],
     instructorId: facultyId ? String(facultyId) : null,
     sortOrder: allSubjects.length + 1,
     status: "active",

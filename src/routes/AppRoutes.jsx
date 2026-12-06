@@ -37,8 +37,8 @@ const AdminTopics = lazy(() => import("../pages/admin/AdminTopics"));
 
 // Super Admin pages (lazy)
 const SuperAdminDashboard = lazy(() => import("../pages/superAdmin/SuperAdminDashboard"));
-const SuperAdminPending = lazy(() => import("../pages/superAdmin/SuperAdminPending"));
 const SuperAdminAccounts = lazy(() => import("../pages/superAdmin/SuperAdminAccounts"));
+const SuperAdminAcademicTerm = lazy(() => import("../pages/superAdmin/SuperAdminAcademicTerm"));
 const SuperAdminAudit = lazy(() => import("../pages/superAdmin/SuperAdminAudit"));
 
 // Instructor pages (lazy)
@@ -97,12 +97,12 @@ export default function AppRoutes() {
       }
 
       // Admin & Super Admin routes
-      if (target === "pending") {
-        navigate(ROUTES.SUPER_ADMIN.PENDING);
-        return;
-      }
       if (target === "accounts") {
         navigate(ROUTES.SUPER_ADMIN.ACCOUNTS);
+        return;
+      }
+      if (target === "academic-term") {
+        navigate(ROUTES.SUPER_ADMIN.ACADEMIC_TERM);
         return;
       }
       if (target === "history") {
@@ -252,8 +252,7 @@ export default function AppRoutes() {
     return <NotFoundPage />;
   }
 
-  const pendingCount = (DB.pendingAccounts || []).filter((p) => p.status === "pending" || p.accountStatus === "pending").length;
-  const superAdminSidebar = getSuperAdminSidebarItems(pendingCount);
+  const superAdminSidebar = getSuperAdminSidebarItems();
 
   // 4. Admin routes
   if (pathname === ROUTES.ADMIN.DASHBOARD) {
@@ -314,17 +313,17 @@ export default function AppRoutes() {
       </RoleBasedRoute>
     );
   }
-  if (pathname === ROUTES.SUPER_ADMIN.PENDING) {
-    return (
-      <RoleBasedRoute allowedRoles={["super_admin"]}>
-        <SuperAdminPending user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
-      </RoleBasedRoute>
-    );
-  }
   if (pathname === ROUTES.SUPER_ADMIN.ACCOUNTS) {
     return (
       <RoleBasedRoute allowedRoles={["super_admin"]}>
         <SuperAdminAccounts user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.SUPER_ADMIN.ACADEMIC_TERM) {
+    return (
+      <RoleBasedRoute allowedRoles={["super_admin"]}>
+        <SuperAdminAcademicTerm user={user} setPage={handleSetPage} sidebar={superAdminSidebar} />
       </RoleBasedRoute>
     );
   }

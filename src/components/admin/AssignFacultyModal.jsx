@@ -1,258 +1,333 @@
 import { useState, useEffect } from "react";
-import { UserPlus, X, AlertTriangle, Check } from "lucide-react";
+import { UserPlus, X, AlertTriangle, Check, Plus, Pencil, Trash2, Lock } from "lucide-react";
 import {
-  DB,
-  getSchoolYears,
   getActiveSchoolYear,
+  getActiveSemester,
   assignSubject,
   removeSubjectAssignment,
-  getAssignedFaculty,
   getSelectableFaculty,
+  getSubjectSections,
+  addSubjectSection,
+  renameSubjectSection,
+  removeSubjectSection,
+  getSubjectSectionAssignments,
 } from "../../dataLayer";
 
 export default function AssignFacultyModal({
   open,
   onClose,
   subject,
-  defaultSchoolYearId,
   onAssigned,
   user,
 }) {
-  const [selectedSyId, setSelectedSyId] = useState("");
+  const [, forceUpdate] = useState(0);
+  const [newSectionName, setNewSectionName] = useState("");
+  const [editingSection, setEditingSection] = useState(null); // { oldName, newName }
+  const [assigningSection, setAssigningSection] = useState(null); // section name currently being assigned
   const [selectedFacultyId, setSelectedFacultyId] = useState("");
   const [error, setError] = useState("");
+  const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const schoolYears = getSchoolYears();
   const activeSY = getActiveSchoolYear();
+  const activeSemester = getActiveSemester();
   const instructors = getSelectableFaculty();
 
   useEffect(() => {
     if (open && subject) {
       setError("");
-      const initialSyId = defaultSchoolYearId || activeSY?.id || (schoolYears[0]?.id ?? "");
-      setSelectedSyId(initialSyId);
-
-      const assigned = getAssignedFaculty(subject.id, initialSyId);
-      setSelectedFacultyId(assigned?.id ? String(assigned.id) : "");
+      setMsg("");
+      setNewSectionName("");
+      setEditingSection(null);
+      setAssigningSection(null);
+      setSelectedFacultyId("");
     }
-  }, [open, subject, defaultSchoolYearId]);
-
-  // When changing school year inside the modal, update the current assignment for that school year
-  const handleSyChange = (newSyId) => {
-    setSelectedSyId(newSyId);
-    if (subject) {
-      const assigned = getAssignedFaculty(subject.id, newSyId);
-      setSelectedFacultyId(assigned?.id ? String(assigned.id) : "");
-    }
-  };
+  }, [open, subject]);
 
   if (!open || !subject) return null;
 
-  const currentAssigned = getAssignedFaculty(subject.id, selectedSyId);
-  const currentAssignmentRecord = (DB.subjectAssignments || []).find(
-    (a) => String(a.subjectId) === String(subject.id) && String(a.schoolYearId) === String(selectedSyId)
-  );
+  const sections = getSubjectSections(subject, activeSY.id, activeSemester);
+  const sectionAssignments = getSubjectSectionAssignments(subject.id, activeSY.id, activeSemester);
 
-  const handleSave = async (e) => {
+  const getAssignmentForSection = (secName) =>
+    sectionAssignments.find(
+      (a) => String(a.section || "Default").trim().toLowerCase() === String(secName).trim().toLowerCase()
+    );
+
+  const handleAddSection = (e) => {
     e.preventDefault();
     setError("");
+    setMsg("");
+    try {
+      const added = addSubjectSection(subject.id, newSectionName);
+      setNewSectionName("");
+      setMsg(`Added section "${added}" (faculty unassigned).`);
+      if (onAssigned) onAssigned();
+      forceUpdate((n) => n + 1);
+    } catch (err) {
+      setError(err.message || "Failed to add section.");
+    }
+  };
 
+  const handleSaveRename = (e) => {
+    e.preventDefault();
+    if (!editingSection) return;
+    setError("");
+    setMsg("");
+    try {
+      renameSubjectSection(subject.id, editingSection.oldName, editingSection.newName);
+      setMsg(`Renamed section "${editingSection.oldName}" to "${editingSection.newName}".`);
+      setEditingSection(null);
+      if (onAssigned) onAssigned();
+      forceUpdate((n) => n + 1);
+    } catch (err) {
+      setError(err.message || "Failed to rename section.");
+    }
+  };
+
+  const handleRemoveSection = (secName) => {
+    if (!window.confirm(`Remove section "${secName}" from ${subject.code}? Any faculty assignment for this section will also be removed.`)) {
+      return;
+    }
+    setError("");
+    setMsg("");
+    removeSubjectSection(subject.id, secName);
+    if (assigningSection === secName) setAssigningSection(null);
+    setMsg(`Removed section "${secName}".`);
+    if (onAssigned) onAssigned();
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleStartAssign = (secName) => {
+    const existing = getAssignmentForSection(secName);
+    setAssigningSection(secName);
+    setSelectedFacultyId(existing?.facultyId ? String(existing.facultyId) : "");
+    setError("");
+  };
+
+  const handleSaveAssignment = async (e) => {
+    e.preventDefault();
+    if (!assigningSection) return;
+    setError("");
+    setMsg("");
     if (!selectedFacultyId) {
       setError("Please select a faculty member/professor from the list.");
       return;
     }
-    if (!selectedSyId) {
-      setError("Please select an academic school year.");
-      return;
-    }
-
     setLoading(true);
     try {
-      assignSubject({
+      const rec = assignSubject({
         subjectId: subject.id,
         facultyId: selectedFacultyId,
-        schoolYearId: selectedSyId,
+        schoolYearId: activeSY.id,
+        semester: activeSemester,
+        section: assigningSection,
         adminId: user?.id || "admin",
       });
-
+      setMsg(`Assigned ${rec.facultyName} to ${subject.code} — ${assigningSection}.`);
+      setAssigningSection(null);
+      setSelectedFacultyId("");
       if (onAssigned) onAssigned();
-      onClose();
+      forceUpdate((n) => n + 1);
     } catch (err) {
-      setError(err.message || "Failed to save subject assignment.");
+      setError(err.message || "Failed to assign faculty.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRemove = async () => {
-    if (!currentAssignmentRecord && !subject.instructorId) return;
-    if (!window.confirm(`Are you sure you want to unassign faculty from ${subject.code} for School Year ${currentAssignmentRecord?.schoolYearName || selectedSyId}?`)) {
+  const handleUnassignSection = (secName) => {
+    const existing = getAssignmentForSection(secName);
+    if (!existing) return;
+    if (!window.confirm(`Unassign ${existing.facultyName} from ${subject.code} (${secName})?`)) {
       return;
     }
-
-    setLoading(true);
-    try {
-      if (currentAssignmentRecord) {
-        removeSubjectAssignment(currentAssignmentRecord.id);
-      } else {
-        // Fallback for direct subject.instructorId
-        DB.subjects = (DB.subjects || []).map((s) =>
-          String(s.id) === String(subject.id) ? { ...s, instructorId: null } : s
-        );
-      }
-      setSelectedFacultyId("");
-      if (onAssigned) onAssigned();
-      onClose();
-    } catch (err) {
-      setError(err.message || "Failed to remove assignment.");
-    } finally {
-      setLoading(false);
-    }
+    removeSubjectAssignment(existing.id);
+    setMsg(`Unassigned faculty from ${subject.code} — ${secName}.`);
+    if (onAssigned) onAssigned();
+    forceUpdate((n) => n + 1);
   };
 
   return (
     <div className="modal-bg" onClick={onClose} style={{ zIndex: 1100 }}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520, width: "100%" }}>
-        <div className="modal-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640, width: "100%" }}>
+        <div className="modal-h">
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.18rem", color: "#10213F", display: "flex", alignItems: "center", gap: 8 }}>
-              <UserPlus size={18} strokeWidth={2} style={{ color: "#2D5F9F" }} aria-hidden="true" /> Assign Faculty to Subject
+            <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <UserPlus size={18} strokeWidth={2} style={{ color: "#2D5F9F" }} aria-hidden="true" /> Sections &amp; Faculty Assignment
             </h3>
-            <p style={{ margin: "4px 0 0 0", fontSize: "0.8rem", color: "#64748b" }}>
-              Administrator assignment of professor per academic school year.
-            </p>
+            <div className="txs tm" style={{ marginTop: 4 }}>
+              {subject.code} — {subject.name}
+            </div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} disabled={loading} aria-label="Close modal">
-            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSave}>
-          <div className="modal-b" style={{ padding: 22 }}>
-            {error && <div className="alert al-err" style={{ marginBottom: 16 }}><AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> {error}</div>}
-
-            {/* Subject Code & Name (Read-Only) */}
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14, marginBottom: 18 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                <span className="badge b-blue" style={{ fontSize: "0.85rem", fontWeight: 800 }}>
-                  {subject.code}
-                </span>
-                <span style={{ fontSize: "0.75rem", color: "#64748b", fontWeight: 600 }}>
-                  Course Code: {subject.courseCode || subject.code}
-                </span>
-              </div>
-              <div style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f172a" }}>
-                {subject.name}
-              </div>
-            </div>
-
-            {/* School Year Dropdown */}
-            <div className="fg" style={{ marginBottom: 16 }}>
-              <label className="fl" style={{ fontWeight: 700 }}>
-                Academic School Year <span style={{ color: "#dc2626" }}>*</span>
-              </label>
-              <select
-                className="fc"
-                value={selectedSyId}
-                onChange={(e) => handleSyChange(e.target.value)}
-                style={{ cursor: "pointer", fontWeight: 600 }}
-              >
-                {schoolYears.map((sy) => (
-                  <option key={sy.id} value={sy.id}>
-                    {sy.schoolYearName} {sy.isActive ? "(Active System Year)" : ""}
-                  </option>
-                ))}
-              </select>
-              <div className="fhint">
-                Subjects can be assigned to different professors across distinct school years.
-              </div>
-            </div>
-
-            {/* Current Status Box */}
-            <div
-              style={{
-                marginBottom: 16,
-                padding: "8px 12px",
-                borderRadius: 8,
-                background: currentAssigned ? "#f0fdf4" : "#fffbeb",
-                border: `1px solid ${currentAssigned ? "#bbf7d0" : "#fef08a"}`,
-                fontSize: "0.82rem",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <span style={{ color: "#64748b" }}>Current Status: </span>
-                {currentAssigned ? (
-                  <strong style={{ color: "#166534" }}>
-                    Assigned to {currentAssigned.name || currentAssigned.fullName}
-                  </strong>
-                ) : (
-                  <strong style={{ color: "#b45309" }}>Unassigned</strong>
-                )}
-              </div>
-              {currentAssigned && (
-                <button
-                  type="button"
-                  onClick={handleRemove}
-                  className="btn btn-danger btn-sm"
-                  style={{ fontSize: "0.72rem", padding: "3px 8px" }}
-                  disabled={loading}
-                  title="Remove this assignment"
-                >
-                  Remove Assignment
-                </button>
-              )}
-            </div>
-
-            {/* Faculty Dropdown */}
-            <div className="fg" style={{ marginBottom: 20 }}>
-              <label className="fl" style={{ fontWeight: 700 }}>
-                Assign Faculty / Professor <span style={{ color: "#dc2626" }}>*</span>
-              </label>
-              <select
-                className="fc"
-                value={selectedFacultyId}
-                onChange={(e) => setSelectedFacultyId(e.target.value)}
-                style={{ cursor: "pointer", fontWeight: 600 }}
-              >
-                <option value="">-- Select Faculty / Instructor --</option>
-                {instructors.map((ins) => (
-                  <option key={ins.id} value={ins.id}>
-                    {ins.name || ins.fullName} — {ins.employmentType || "Faculty"} {ins.hasAccount ? `(${ins.email})` : "(Directory)"}
-                  </option>
-                ))}
-              </select>
-              <div className="fhint">
-                Only verified Instructor/Faculty accounts can be assigned to teach this subject.
-              </div>
-            </div>
-
-            {/* Buttons */}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, borderTop: "1px solid #e2e8f0", paddingTop: 16 }}>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={onClose}
-                disabled={loading}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={loading || !selectedFacultyId}
-                style={{ minWidth: 140 }}
-              >
-                {loading ? "Saving..." : "Save Assignment"}
-              </button>
-            </div>
+        <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* Locked Active Term Banner */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#F8FAFC", border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 12px" }}>
+            <span className="txs fw7" style={{ color: "#1e293b", display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Lock size={13} /> Active Term: SY {activeSY?.schoolYearName}, {activeSemester}
+            </span>
+            <span className="badge b-blue">{sections.length} Section(s)</span>
           </div>
-        </form>
+
+          {error && (
+            <div className="alert al-err" style={{ margin: 0 }}>
+              <AlertTriangle size={15} /> {error}
+            </div>
+          )}
+          {msg && (
+            <div className="alert al-ok" style={{ margin: 0 }}>
+              <Check size={15} /> {msg}
+            </div>
+          )}
+
+          {/* Add Section Form */}
+          <form onSubmit={handleAddSection} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input
+              className="fc"
+              style={{ flex: 1 }}
+              placeholder="Add section (e.g. IT3A, IT3B, IT3C)..."
+              value={newSectionName}
+              onChange={(e) => setNewSectionName(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              <Plus size={14} /> Add Section
+            </button>
+          </form>
+
+          {/* Assign/Reassign inline panel for selected section */}
+          {assigningSection && (
+            <form onSubmit={handleSaveAssignment} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: 12 }}>
+              <div className="fw7 txs" style={{ marginBottom: 8, color: "#1e3a8a" }}>
+                Assign Faculty to Section: {assigningSection}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <select
+                  className="fc"
+                  style={{ flex: 1, minWidth: 220 }}
+                  value={selectedFacultyId}
+                  onChange={(e) => setSelectedFacultyId(e.target.value)}
+                >
+                  <option value="">-- Select Faculty Member --</option>
+                  {instructors.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.name} {inst.employmentType ? `(${inst.employmentType})` : ""}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
+                  <Check size={14} /> Save
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAssigningSection(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Sections Table */}
+          {sections.length === 0 ? (
+            <div className="empty" style={{ padding: "24px 16px" }}>
+              <h3>No Sections Added Yet</h3>
+              <p className="txs tm">Add one or more sections above (e.g. IT3A, IT3B). Sections start with faculty unassigned.</p>
+            </div>
+          ) : (
+            <div className="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Section</th>
+                    <th>Assigned Faculty</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sections.map((sec) => {
+                    const asgn = getAssignmentForSection(sec);
+                    const isRenaming = editingSection?.oldName === sec;
+                    return (
+                      <tr key={sec}>
+                        <td className="fw7">
+                          {isRenaming ? (
+                            <form onSubmit={handleSaveRename} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                              <input
+                                className="fc"
+                                style={{ padding: "4px 8px", fontSize: "0.84rem", width: 120 }}
+                                value={editingSection.newName}
+                                onChange={(e) => setEditingSection((prev) => ({ ...prev, newName: e.target.value }))}
+                                autoFocus
+                              />
+                              <button type="submit" className="btn btn-primary btn-xs">Save</button>
+                              <button type="button" className="btn btn-ghost btn-xs" onClick={() => setEditingSection(null)}>Cancel</button>
+                            </form>
+                          ) : (
+                            <span className="badge b-purple">{sec}</span>
+                          )}
+                        </td>
+                        <td>
+                          {asgn ? (
+                            <span className="badge b-green">{asgn.facultyName}</span>
+                          ) : (
+                            <span className="badge b-amber">Unassigned</span>
+                          )}
+                        </td>
+                        <td style={{ textAlign: "right" }}>
+                          <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-xs"
+                              onClick={() => handleStartAssign(sec)}
+                            >
+                              {asgn ? "Reassign" : "Assign"}
+                            </button>
+                            {asgn && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-xs"
+                                style={{ color: "#b45309" }}
+                                onClick={() => handleUnassignSection(sec)}
+                              >
+                                Unassign
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-xs"
+                              onClick={() => setEditingSection({ oldName: sec, newName: sec })}
+                              title="Rename section"
+                            >
+                              <Pencil size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-xs"
+                              style={{ color: "#dc2626" }}
+                              onClick={() => handleRemoveSection(sec)}
+                              title="Remove section"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="modal-f">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
+            Done
+          </button>
+        </div>
       </div>
     </div>
   );
 }
-

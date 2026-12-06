@@ -30,7 +30,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [dirForm, setDirForm] = useState({
     name: "",
     employmentType: "Full Time",
-    department: "CICT",
+    department: "College of Information and Communications Technology (CICT)",
   });
 
   // Modal States
@@ -41,7 +41,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     lastName: "",
     employeeId: "",
     email: "",
-    department: "CICT",
+    department: "College of Information and Communications Technology (CICT)",
     username: "",
     password: "",
   });
@@ -69,8 +69,8 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
 
   const instructors = (DB.users || []).filter((u) => u.role === "instructor");
   const departments = [
-    "CICT",
-    "CICS",
+    "College of Information and Communications Technology (CICT)",
+    "College of Information and Computing Sciences (CICS)",
     "CICT & CICS",
   ];
 
@@ -78,7 +78,9 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     if (!filterVal) return true;
     const d = String(deptVal || "").toUpperCase();
     if (filterVal === "CICT & CICS") return d === "CICT & CICS";
-    return d === filterVal || d.includes(filterVal);
+    if (filterVal.includes("(CICT)")) return d.includes("CICT");
+    if (filterVal.includes("(CICS)")) return d.includes("CICS");
+    return d === filterVal.toUpperCase();
   };
 
   const filtered = instructors.filter((inst) => {
@@ -109,7 +111,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     setDirForm({
       name: "",
       employmentType: "Full Time",
-      department: "CICT",
+      department: "College of Information and Communications Technology (CICT)",
     });
     setDirModal({ mode: "add" });
   };
@@ -118,7 +120,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     setDirForm({
       name: entry.name || "",
       employmentType: entry.employmentType || "Full Time",
-      department: entry.department || "CICT",
+      department: entry.department || "College of Information and Communications Technology (CICT)",
     });
     setDirModal({ mode: "edit", entry });
   };
@@ -179,7 +181,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
       lastName: "",
       employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
       email: "",
-      department: "CICT",
+      department: "College of Information and Communications Technology (CICT)",
       username: "",
       password: pw,
     });

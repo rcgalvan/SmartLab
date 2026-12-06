@@ -2,13 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import {
   DB,
   getActiveSchoolYear,
-  getSchoolYears,
-  getSelectedSchoolYear,
-  setSelectedSchoolYear,
+  getActiveSemester,
+  getFacultyAssignments,
   getFacultySubjects,
   createStudentBatch,
   recordFailedClassListImport,
 } from "../../dataLayer";
+import AppIcon from "../../components/common/AppIcon";
 import { extractYearAndSemester } from "../../utils/curriculumUtils";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
@@ -25,42 +25,57 @@ import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
-export default function ImportClassList({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
+export default function ImportClassList({ user, setPage, sidebar }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
 
-  const schoolYears = getSchoolYears();
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
+  const currentSY = getActiveSchoolYear();
+  const activeSemester = getActiveSemester();
+
+  // Build faculty assignment options strictly from Admin's assignments for the active term
+  const rawAssignments = getFacultyAssignments(user?.id || user?.uid, currentSY.id, activeSemester);
+  const mySubjects = getFacultySubjects(user?.id || user?.uid, currentSY.id);
+  const assignmentOptions =
+    rawAssignments.length > 0
+      ? rawAssignments.map((a) => {
+          const sub = (DB.subjects || []).find((s) => String(s.id) === String(a.subjectId)) || {};
+          return {
+            key: a.id || `${a.subjectId}_${a.section || "Default"}`,
+            subjectId: a.subjectId,
+            subjectCode: a.subjectCode || sub.code || "",
+            subjectName: a.subjectName || sub.name || sub.title || "",
+            section: a.section || "Default",
+            semester: activeSemester,
+            schoolYearId: currentSY.id,
+            subject: sub,
+          };
+        })
+      : mySubjects.map((s) => ({
+          key: `legacy_${s.id}`,
+          subjectId: s.id,
+          subjectCode: s.code,
+          subjectName: s.name || s.title,
+          section: (Array.isArray(s.sections) && s.sections[0]) || "Default",
+          semester: activeSemester,
+          schoolYearId: currentSY.id,
+          subject: s,
+        }));
+
+  // Form State — locked to chosen Admin assignment and Super Admin active term
+  const [selectedAssignmentKey, setSelectedAssignmentKey] = useState(
+    () => assignmentOptions[0]?.key || ""
   );
-  const currentSY =
-    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
-    selectedSchoolYear ||
-    getSelectedSchoolYear();
+  const chosenAssignment =
+    assignmentOptions.find((a) => a.key === selectedAssignmentKey) || assignmentOptions[0] || null;
 
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (parsedRows) {
-      const validation = validateClassListRecords(parsedRows, DB.users || [], selectedSubject, newSY);
-      setValidationResult(validation);
-    }
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
+  const selectedSubjectId = chosenAssignment?.subjectId || "";
+  const selectedSubject = chosenAssignment?.subject || {
+    id: chosenAssignment?.subjectId,
+    code: chosenAssignment?.subjectCode,
+    name: chosenAssignment?.subjectName,
   };
-
-  // Instructor's assigned subjects for the synchronized academic year
-  const mySubjects = getFacultySubjects(user.id, currentSY.id);
-
-  // Form State
-  const [selectedSubjectId, setSelectedSubjectId] = useState(() => (mySubjects[0]?.id ? String(mySubjects[0].id) : ""));
-  const [semester, setSemester] = useState("1st Semester");
-  const [section, setSection] = useState("IT3A");
+  const semester = activeSemester;
+  const section = chosenAssignment?.section || "";
 
   // File & Parsing State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -73,8 +88,6 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
   const [importing, setImporting] = useState(false);
   const [importResults, setImportResults] = useState(null);
   const [revealedPasswords, setRevealedPasswords] = useState({});
-
-  const selectedSubject = mySubjects.find((s) => String(s.id) === String(selectedSubjectId)) || mySubjects[0] || {};
 
   const handleNav = (target) => {
     if (setPage) {
@@ -222,11 +235,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
               <p>Upload your official student class list (.xlsx or .csv) for <strong>{currentSY.schoolYearName}</strong> to automatically generate accounts and enroll students.</p>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <SchoolYearFilter
-                selectedYearId={selectedSyId}
-                onChange={handleSchoolYearChange}
-                showManageButton={false}
-              />
+              <SchoolYearFilter />
               <button
                 className="btn btn-outline btn-sm"
                 onClick={() => downloadClassListTemplate("xlsx")}
@@ -245,70 +254,82 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
           </div>
         </div>
 
+        {/* Empty State if Faculty has no Admin assignment */}
+        {!importResults && assignmentOptions.length === 0 ? (
+          <div className="card">
+            <div className="card-b">
+              <div className="empty">
+                <div className="ei"><AppIcon name="subjects" size={40} strokeWidth={1.6} /></div>
+                <h3>No Subject &amp; Section Assigned</h3>
+                <p>
+                  You currently have no subject or section assignments for <strong>SY {currentSY.schoolYearName}, {activeSemester}</strong>. Please ask your Admin / Program Chair to assign your subject and section before importing a class list.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {/* STEP 1: IMPORT CONFIGURATION */}
-        {!importResults && (
+        {!importResults && assignmentOptions.length > 0 && (
           <div className="card mb24">
             <div className="card-h">
-              <h3 style={{ margin: 0 }}>1. Subject & Class Details</h3>
+              <h3>1. Assigned Subject &amp; Class Details</h3>
+              <span className="badge b-blue">Locked to Admin Assignment</span>
             </div>
             <div className="card-b">
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-                <div className="fg">
-                  <label className="fl">Assigned Subject *</label>
-                  <select
-                    className="fc"
-                    value={selectedSubjectId}
-                    onChange={(e) => setSelectedSubjectId(e.target.value)}
-                  >
-                    {mySubjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} — {s.name}
-                      </option>
-                    ))}
-                    {mySubjects.length === 0 && <option value="">No subjects assigned</option>}
-                  </select>
-                </div>
+              <div className="fg mb16">
+                <label className="fl">Select Your Assigned Subject &amp; Section *</label>
+                <select
+                  className="fc"
+                  value={chosenAssignment?.key || ""}
+                  onChange={(e) => setSelectedAssignmentKey(e.target.value)}
+                >
+                  {assignmentOptions.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.subjectCode} — {a.subjectName} (Section: {a.section})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
+              <div className="g2">
                 <div className="fg">
-                  <label className="fl">Academic Year *</label>
-                  <select
-                    className="fc"
-                    value={selectedSyId}
-                    onChange={(e) => {
-                      const found = schoolYears.find((y) => String(y.id) === String(e.target.value));
-                      if (found) handleSchoolYearChange(found);
-                    }}
-                  >
-                    {schoolYears.map((sy) => (
-                      <option key={sy.id} value={sy.id}>
-                        {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="fg">
-                  <label className="fl">Semester *</label>
-                  <select
-                    className="fc"
-                    value={semester}
-                    onChange={(e) => setSemester(e.target.value)}
-                  >
-                    <option value="1st Semester">1st Semester</option>
-                    <option value="2nd Semester">2nd Semester</option>
-                    <option value="Summer">Summer Term</option>
-                  </select>
-                </div>
-
-                <div className="fg">
-                  <label className="fl">Class Section *</label>
+                  <label className="fl">Subject (Locked)</label>
                   <input
                     className="fc"
-                    type="text"
-                    placeholder="e.g. IT3A, CS4B, IT2C"
+                    value={`${chosenAssignment?.subjectCode || ""} — ${chosenAssignment?.subjectName || ""}`}
+                    readOnly
+                    disabled
+                  />
+                </div>
+
+                <div className="fg">
+                  <label className="fl">Class Section (Locked)</label>
+                  <input
+                    className="fc"
                     value={section}
-                    onChange={(e) => setSection(e.target.value.toUpperCase())}
-                    required
+                    readOnly
+                    disabled
+                  />
+                </div>
+
+                <div className="fg">
+                  <label className="fl">Academic Year (Locked)</label>
+                  <input
+                    className="fc"
+                    value={`SY ${currentSY.schoolYearName}`}
+                    readOnly
+                    disabled
+                  />
+                </div>
+
+                <div className="fg">
+                  <label className="fl">Semester (Locked)</label>
+                  <input
+                    className="fc"
+                    value={semester}
+                    readOnly
+                    disabled
                   />
                 </div>
               </div>
@@ -317,7 +338,7 @@ export default function ImportClassList({ user, setPage, sidebar, selectedSchool
         )}
 
         {/* STEP 2: FILE UPLOAD ZONE */}
-        {!importResults && (
+        {!importResults && assignmentOptions.length > 0 && (
           <div className="card mb24">
             <div className="card-h">
               <h3 style={{ margin: 0 }}>2. Select Class List File (.xlsx or .csv)</h3>

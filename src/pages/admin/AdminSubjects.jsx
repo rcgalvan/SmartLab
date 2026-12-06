@@ -4,8 +4,9 @@ import {
   DB,
   flush,
   getActiveSchoolYear,
-  getSchoolYears,
-  getAssignedFaculty,
+  getActiveSemester,
+  getSubjectSections,
+  getSubjectSectionAssignments,
   removeSubjectAssignment,
   updateSubjectCurriculum,
   initializeSchoolYearCurriculum,
@@ -16,7 +17,6 @@ import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
-import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
 import AssignFacultyModal from "../../components/admin/AssignFacultyModal";
 import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import {
@@ -40,11 +40,9 @@ import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 export default function AdminSubjects({ user, setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
   const [selectedYearLevel, setSelectedYearLevel] = useState("ALL");
   const [selectedSemester, setSelectedSemester] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [showSyModal, setShowSyModal] = useState(false);
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [assignSub, setAssignSub] = useState(null);
   const [editSub, setEditSub] = useState(null);
@@ -65,13 +63,37 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const [msg, setMsg] = useState("");
 
   const activeSY = getActiveSchoolYear();
-  const schoolYears = getSchoolYears();
-  const isAllYears = selectedSyId === "ALL";
-  const currentSY = isAllYears
-    ? null
-    : schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const activeSemester = getActiveSemester();
+  const currentSY = activeSY;
+  const isAllYears = false;
 
   useEffect(() => {
+    // 2.1 Ensure INTE1043 (IT Practicum 486 hours) is removed from catalog & faculty assignments while keeping student records
+    const hasInteSub = (DB.subjects || []).some(
+      (x) => String(x.code || x.courseCode || "").toUpperCase() === "INTE1043"
+    );
+    const hasInteMaster = (DB.masterCurriculum || []).some(
+      (x) => String(x.code || x.courseCode || "").toUpperCase() === "INTE1043"
+    );
+    if (hasInteSub || hasInteMaster) {
+      const removedIds = new Set(
+        (DB.subjects || [])
+          .filter((x) => String(x.code || x.courseCode || "").toUpperCase() === "INTE1043")
+          .map((x) => String(x.id))
+      );
+      DB.subjects = (DB.subjects || []).filter(
+        (x) => String(x.code || x.courseCode || "").toUpperCase() !== "INTE1043"
+      );
+      DB.masterCurriculum = (DB.masterCurriculum || []).filter(
+        (x) => String(x.code || x.courseCode || "").toUpperCase() !== "INTE1043"
+      );
+      DB.subjectAssignments = (DB.subjectAssignments || []).filter(
+        (a) =>
+          !removedIds.has(String(a.subjectId)) &&
+          String(a.subjectCode || "").toUpperCase() !== "INTE1043"
+      );
+      flush();
+    }
     return subscribeDB(() => {
       forceUpdate((n) => n + 1);
     });
@@ -203,29 +225,13 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
     forceUpdate((n) => n + 1);
   };
 
-  const handleQuickUnassign = (s) => {
-    const targetSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
-    const targetSyName =
-      s.schoolYearName ||
-      schoolYears.find((sy) => String(sy.id) === String(targetSyId))?.schoolYearName ||
-      targetSyId;
-    const faculty = getAssignedFaculty(s.id, targetSyId);
-    if (!faculty) return;
-    if (!window.confirm(`Unassign ${faculty.name} from ${s.code} for School Year ${targetSyName}?`)) {
+  const handleQuickUnassignSection = (s, assignment) => {
+    if (!assignment) return;
+    if (!window.confirm(`Unassign ${assignment.facultyName} from ${s.code} (${assignment.section || "Default"})?`)) {
       return;
     }
-    const asgn = (DB.subjectAssignments || []).find(
-      (a) => String(a.subjectId) === String(s.id) && String(a.schoolYearId) === String(targetSyId)
-    );
-    if (asgn) {
-      removeSubjectAssignment(asgn.id);
-    } else {
-      DB.subjects = (DB.subjects || []).map((sub) =>
-        String(sub.id) === String(s.id) ? { ...sub, instructorId: null } : sub
-      );
-      flush();
-    }
-    setMsg(`Unassigned faculty from ${s.code} for ${targetSyName}.`);
+    removeSubjectAssignment(assignment.id);
+    setMsg(`Unassigned ${assignment.facultyName} from ${s.code} (${assignment.section || "Default"}).`);
     forceUpdate((n) => n + 1);
   };
 
@@ -241,16 +247,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             <p>Manage official curriculum subjects, year/semester mapping, unit totals, prerequisites, and faculty assignments.</p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            showAllOption={true}
-            onChange={(sy) => {
-              setSelectedSyId(sy.id);
-              forceUpdate((n) => n + 1);
-            }}
-            showManageButton={true}
-            onManage={() => setShowSyModal(true)}
-          />
+          <SchoolYearFilter />
         </div>
 
         {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}><AppIcon name="checkCircle" size={16} /> {msg}</div>}
@@ -259,23 +256,6 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-b" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "14px 18px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-              <select
-                className="fc"
-                style={{ width: 190 }}
-                value={selectedSyId}
-                onChange={(e) => {
-                  setSelectedSyId(e.target.value);
-                  forceUpdate((n) => n + 1);
-                }}
-                aria-label="Filter by School Year"
-              >
-                <option value="ALL">All School Years</option>
-                {schoolYears.map((sy) => (
-                  <option key={sy.id} value={sy.id}>
-                    {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
-                  </option>
-                ))}
-              </select>
 
               <select
                 className="fc"
@@ -415,7 +395,8 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                   <tbody>
                     {filteredSubjects.map((s) => {
                       const rowSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
-                      const faculty = getAssignedFaculty(s.id, rowSyId);
+                      const sections = getSubjectSections(s, rowSyId, activeSemester);
+                      const secAssignments = getSubjectSectionAssignments(s.id, rowSyId, activeSemester);
                       const { yearLevel, semester } = extractYearAndSemester(s);
                       const { lecUnits, labUnits, totalUnits } = parseSubjectUnits(s);
                       const prereqs = getSubjectPrerequisitesList(s);
@@ -424,11 +405,6 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                         <tr key={s.id}>
                           <td>
                             <span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span>
-                            {isAllYears && s.schoolYearName && (
-                              <div style={{ fontSize: "0.72rem", color: "#64748b", marginTop: 3 }}>
-                                {s.schoolYearName}
-                              </div>
-                            )}
                           </td>
                           <td className="fw7" style={{ color: "#0f172a" }}>{s.name}</td>
                           <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap" }}>
@@ -441,14 +417,57 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                             {prereqs.length > 0 ? prereqs.join("; ") : <span style={{ color: "#94a3b8" }}>None</span>}
                           </td>
                           <td>
-                            {faculty ? (
-                              <span style={{ fontWeight: 700, color: "#1e3a8a", display: "inline-flex", alignItems: "center", gap: 5 }}>
-                                <AppIcon name="instructors" size={14} /> {faculty.name || faculty.fullName}
-                              </span>
+                            {sections.length === 0 ? (
+                              secAssignments.length > 0 ? (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                  {secAssignments.map((a) => (
+                                    <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                      <span className="badge b-purple">{a.section || "Default"}</span>
+                                      <span className="badge b-green">{a.facultyName}</span>
+                                      <button
+                                        type="button"
+                                        className="btn btn-ghost btn-xs"
+                                        style={{ color: "#b91c1c", padding: "2px 6px" }}
+                                        onClick={() => handleQuickUnassignSection(s, a)}
+                                      >
+                                        Unassign
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="badge b-amber" style={{ fontWeight: 700 }}>
+                                  No Sections / Unassigned
+                                </span>
+                              )
                             ) : (
-                              <span className="badge b-amber" style={{ fontWeight: 700 }}>
-                                Unassigned
-                              </span>
+                              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                {sections.map((sec) => {
+                                  const asgn = secAssignments.find(
+                                    (a) => String(a.section || "Default").trim().toLowerCase() === sec.toLowerCase()
+                                  );
+                                  return (
+                                    <div key={sec} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                      <span className="badge b-purple">{sec}</span>
+                                      {asgn ? (
+                                        <>
+                                          <span className="badge b-green">{asgn.facultyName}</span>
+                                          <button
+                                            type="button"
+                                            className="btn btn-ghost btn-xs"
+                                            style={{ color: "#b91c1c", padding: "2px 6px" }}
+                                            onClick={() => handleQuickUnassignSection(s, asgn)}
+                                          >
+                                            Unassign
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <span className="badge b-amber">Unassigned</span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             )}
                           </td>
                           <td style={{ textAlign: "right" }}>
@@ -456,26 +475,10 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                               <button
                                 className="btn btn-primary btn-sm"
                                 onClick={() => setAssignSub(s)}
-                                style={{
-                                  background: faculty ? "#2D5F9F" : "#1C335C",
-                                  fontSize: "0.78rem",
-                                  padding: "5px 11px",
-                                }}
-                                title="Assign or reassign faculty for this school year"
+                                title="Manage sections and assign faculty per section"
                               >
-                                {faculty ? "Reassign" : "Assign"}
+                                Sections &amp; Assign
                               </button>
-
-                              {faculty && (
-                                <button
-                                  className="btn btn-ghost btn-sm"
-                                  onClick={() => handleQuickUnassign(s)}
-                                  style={{ fontSize: "0.78rem", padding: "5px 9px", color: "#b91c1c" }}
-                                  title="Remove faculty assignment"
-                                >
-                                  Unassign
-                                </button>
-                              )}
 
                               <button className="btn btn-outline btn-sm" onClick={() => openEdit(s)}>
                                 Edit
@@ -510,11 +513,10 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <AssignFacultyModal
           open={!!assignSub}
           subject={assignSub}
-          defaultSchoolYearId={assignSub?.schoolYearId || (isAllYears ? activeSY?.id : selectedSyId)}
           user={user}
           onClose={() => setAssignSub(null)}
           onAssigned={() => {
-            setMsg("Faculty assignment updated successfully.");
+            setMsg("Sections & faculty assignment updated successfully.");
             forceUpdate((n) => n + 1);
           }}
         />
@@ -523,7 +525,7 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <AddSubjectModal
           open={showAddSubject}
           user={user}
-          defaultSchoolYearId={isAllYears ? activeSY?.id : selectedSyId}
+          defaultSchoolYearId={activeSY?.id}
           onClose={() => setShowAddSubject(false)}
           onAdded={({ subject, assignment }) => {
             setMsg(
@@ -533,16 +535,6 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
             );
             forceUpdate((n) => n + 1);
             setTimeout(() => setMsg(""), 6000);
-          }}
-        />
-
-        {/* School Year Manager Modal */}
-        <SchoolYearManagerModal
-          open={showSyModal}
-          user={user}
-          onClose={() => setShowSyModal(false)}
-          onUpdated={() => {
-            forceUpdate((n) => n + 1);
           }}
         />
 

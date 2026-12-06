@@ -14,7 +14,6 @@ import AdminInstructors from "./AdminInstructors";
 import AdminStudents from "./AdminStudents";
 import ClassListHistory from "../instructor/ClassListHistory";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
-import SchoolYearManagerModal from "../../components/admin/SchoolYearManagerModal";
 import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
@@ -26,14 +25,11 @@ export { ADMIN_SIDEBAR_ITEMS };
 export default function AdminDashboard({ user, page = "dashboard", setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
-  const [showSyModal, setShowSyModal] = useState(false);
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [msg, setMsg] = useState("");
 
   const activeSY = getActiveSchoolYear();
-  const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const currentSY = activeSY;
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -88,15 +84,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             <p>Academic year oversight, subject faculty assignments, and lab content management.</p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            onChange={(sy) => {
-              setSelectedSyId(sy.id);
-              forceUpdate((n) => n + 1);
-            }}
-            showManageButton={true}
-            onManage={() => setShowSyModal(false || true)}
-          />
+          <SchoolYearFilter />
         </div>
 
         {/* Active Academic Year Banner */}
@@ -265,19 +253,11 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
           </div>
         </div>
 
-        {/* School Year Manager Modal */}
-        <SchoolYearManagerModal
-          open={showSyModal}
-          user={user}
-          onClose={() => setShowSyModal(false)}
-          onUpdated={() => forceUpdate((n) => n + 1)}
-        />
-
         {/* Add Subject & Assign Faculty Modal */}
         <AddSubjectModal
           open={showAddSubject}
           user={user}
-          defaultSchoolYearId={selectedSyId}
+          defaultSchoolYearId={activeSY?.id}
           onClose={() => setShowAddSubject(false)}
           onAdded={({ subject, assignment }) => {
             setMsg(

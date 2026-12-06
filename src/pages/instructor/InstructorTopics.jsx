@@ -3,6 +3,7 @@ import {
   DB,
   flush,
   getFacultySubjects,
+  getActiveSchoolYear,
   getSchoolYears,
   getSelectedSchoolYear,
   setSelectedSchoolYear,
@@ -19,28 +20,11 @@ import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
-export default function InstructorTopics({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
+export default function InstructorTopics({ user, setPage, sidebar }) {
   const router = useRouter();
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
-  );
-  const schoolYears = getSchoolYears();
-  const currentSY =
-    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
-    selectedSchoolYear ||
-    getSelectedSchoolYear();
-
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
-  };
+  const currentSY = getActiveSchoolYear();
+  const selectedSyId = currentSY.id;
+  const handleSchoolYearChange = () => {};
 
   const [showForm, setShowForm] = useState(false);
   const [msg, setMsg] = useState("");

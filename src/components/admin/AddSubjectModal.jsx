@@ -45,11 +45,13 @@ export default function AddSubjectModal({
     lecUnits: 2,
     labUnits: 1,
     prerequisites: [],
+    sections: [],
     accessCode: "",
     facultyId: "",
-    schoolYearId: defaultSchoolYearId || activeSY?.id || (schoolYears[0]?.id ?? ""),
+    schoolYearId: activeSY?.id || (schoolYears[0]?.id ?? ""),
   });
 
+  const [sectionInput, setSectionInput] = useState("");
   const [prereqPick, setPrereqPick] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -68,10 +70,12 @@ export default function AddSubjectModal({
         lecUnits: 2,
         labUnits: 1,
         prerequisites: [],
+        sections: [],
         accessCode: "",
         facultyId: "",
-        schoolYearId: initialSyId,
+        schoolYearId: activeSY?.id || (schoolYears[0]?.id ?? ""),
       });
+      setSectionInput("");
     }
   }, [open, defaultSchoolYearId]);
 
@@ -174,9 +178,10 @@ export default function AddSubjectModal({
         yearLevel: form.yearLevel,
         semester: form.semester,
         yearSemester: `${form.yearLevel}, ${form.semester}`,
+        sections: form.sections,
         accessCode: form.accessCode,
         facultyId: form.facultyId || null,
-        schoolYearId: form.schoolYearId || activeSY?.id,
+        schoolYearId: activeSY?.id || form.schoolYearId,
         adminId: user?.id || "admin",
       });
 
@@ -292,18 +297,14 @@ export default function AddSubjectModal({
               </div>
 
               <div className="fg">
-                <label className="fl">Academic Year</label>
-                <select
+                <label className="fl">Academic Year (Locked)</label>
+                <input
                   className="fc"
-                  value={form.schoolYearId}
-                  onChange={(e) => handleChange("schoolYearId", e.target.value)}
-                >
-                  {schoolYears.map((sy) => (
-                    <option key={sy.id} value={sy.id}>
-                      {sy.schoolYearName} {sy.isActive ? "(Active)" : ""}
-                    </option>
-                  ))}
-                </select>
+                  value={`SY ${activeSY?.schoolYearName || "2026–2027"}`}
+                  readOnly
+                  disabled
+                  style={{ background: "#f1f5f9", color: "#334155", fontWeight: 600 }}
+                />
               </div>
             </div>
 
@@ -433,6 +434,59 @@ export default function AddSubjectModal({
                   onChange={(e) => handleChange("accessCode", e.target.value)}
                 />
               </div>
+            </div>
+
+            {/* Sections (Unassigned Faculty by default) */}
+            <div className="fg">
+              <label className="fl">Sections (Optional — Faculty starts unassigned)</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  className="fc"
+                  placeholder="e.g. IT3A, IT3B, IT3C"
+                  value={sectionInput}
+                  onChange={(e) => setSectionInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const val = sectionInput.trim();
+                      if (val && !form.sections.some((s) => s.toLowerCase() === val.toLowerCase())) {
+                        handleChange("sections", [...form.sections, val]);
+                      }
+                      setSectionInput("");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    const val = sectionInput.trim();
+                    if (val && !form.sections.some((s) => s.toLowerCase() === val.toLowerCase())) {
+                      handleChange("sections", [...form.sections, val]);
+                    }
+                    setSectionInput("");
+                  }}
+                >
+                  Add Section
+                </button>
+              </div>
+              {form.sections.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                  {form.sections.map((sec) => (
+                    <span key={sec} className="badge b-purple" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      {sec}
+                      <button
+                        type="button"
+                        onClick={() => handleChange("sections", form.sections.filter((s) => s !== sec))}
+                        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "inherit", fontWeight: 700 }}
+                        aria-label={`Remove section ${sec}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

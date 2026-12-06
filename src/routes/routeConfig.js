@@ -19,8 +19,8 @@ export const ROUTES = {
   // Super Admin routes
   SUPER_ADMIN: {
     DASHBOARD: "/super-admin/dashboard",
-    PENDING: "/super-admin/pending",
     ACCOUNTS: "/super-admin/accounts",
+    ACADEMIC_TERM: "/super-admin/academic-term",
     AUDIT: "/super-admin/audit",
     REPORTS: "/super-admin/reports",
   },

@@ -1,17 +1,17 @@
 import {
   LAB_POINTS,
-  OFFICIAL_SIGNATORIES,
-  STI_VISION_MISSION,
   OFFICIAL_RUBRICS,
+  STI_VISION_MISSION,
+  CICT_STATEMENTS,
+  BSCS_PROGRAM_OUTCOMES,
+  SYLLABUS_GRADING_DISTRIBUTION,
+  SYLLABUS_SIGNATURE_ROLES,
   sortAndNormalizeChoices,
 } from "../constants/syllabusConfig.js";
 import { STI_LETTERHEAD, STI_LETTERHEAD_RATIO } from "./stiLetterhead.js";
 export { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
 import { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
 
-/**
- * Normalizes questions into prelab, inlab, and postlab arrays
- */
 function extractQuestions(topic, rawQuestions) {
   let preLab = [];
   let inLab = [];
@@ -31,7 +31,6 @@ function extractQuestions(topic, rawQuestions) {
     postLab = topic.syllabusLab.postLab || [];
   }
 
-  // Normalize choices for multiple choice items
   preLab = preLab.map((q) => {
     if (q.type === "multiple_choice" && (q.options || q.choices)) {
       const norm = sortAndNormalizeChoices(q.options || q.choices, q.answer);
@@ -51,8 +50,117 @@ function extractQuestions(topic, rawQuestions) {
   return { preLab, inLab, postLab };
 }
 
+function resolveManualMetadata(topic, subject, signatories) {
+  const syllabus = topic?.syllabus || subject?.parsedSyllabus || subject?.syllabus || {};
+  const headerMeta = topic?.header || topic?.syllabusLab?.header || {};
+  const labMeta = topic?.labMeta || topic?.syllabusLab?.labMeta || {};
+
+  const courseCode = headerMeta.courseCode || subject?.code || syllabus?.courseCode || "";
+  const courseTitle = headerMeta.courseTitle || subject?.title || subject?.name || syllabus?.courseTitle || "";
+  const credit = headerMeta.credit || subject?.credit || subject?.units || syllabus?.credit || syllabus?.units || "";
+  const courseDescription = headerMeta.courseDescription || subject?.description || syllabus?.courseDescription || "";
+  const prerequisite = headerMeta.prerequisite || subject?.prerequisite || syllabus?.prerequisite || syllabus?.prerequisites || "";
+  const assessmentTask = labMeta.assessmentTask || topic?.assessmentTask || "Laboratory Exercise";
+  const weekLabel = labMeta.weekLabel || topic?.weekLabel || "";
+  const lecHours = labMeta.lecHours ?? topic?.lecHours ?? "";
+  const labHours = labMeta.labHours ?? topic?.labHours ?? "";
+  const topicTitle = labMeta.topic || topic?.topic || topic?.title || "";
+  const subtopics = Array.isArray(labMeta.subtopics) ? labMeta.subtopics : Array.isArray(topic?.subtopics) ? topic.subtopics : [];
+  const teachingActivities = Array.isArray(labMeta.teachingActivities) ? labMeta.teachingActivities : [];
+  const learningObjectives = Array.isArray(labMeta.learningObjectives) ? labMeta.learningObjectives : [];
+
+  const courseOutcomes = Array.isArray(syllabus?.courseOutcomes)
+    ? syllabus.courseOutcomes
+    : Array.isArray(topic?.courseOutcomes)
+    ? topic.courseOutcomes
+    : [];
+  const poMatrix = syllabus?.poMatrix || topic?.poMatrix || {};
+
+  const mandatedBook = syllabus?.mandatedBook ?? "";
+  const coursewareReferences = Array.isArray(syllabus?.coursewareReferences)
+    ? syllabus.coursewareReferences
+    : syllabus?.coursewareReferences
+    ? [syllabus.coursewareReferences]
+    : [];
+  const bookReferences = Array.isArray(syllabus?.bookReferences)
+    ? syllabus.bookReferences
+    : syllabus?.bookReferences
+    ? [syllabus.bookReferences]
+    : [];
+  const courseRequirements = Array.isArray(syllabus?.courseRequirements)
+    ? syllabus.courseRequirements
+    : syllabus?.courseRequirements
+    ? [syllabus.courseRequirements]
+    : [];
+
+  const contentRows =
+    Array.isArray(syllabus?.contentRows) && syllabus.contentRows.length > 0
+      ? syllabus.contentRows
+      : [
+          ...(labMeta.period ? [{ isPeriodHeader: true, period: labMeta.period }] : []),
+          {
+            learningObjectives,
+            week: weekLabel,
+            lecHrs: lecHours,
+            labHrs: labHours,
+            topic: topicTitle,
+            subtopics,
+            teachingActivity: teachingActivities,
+            assessmentTask,
+            courseOutcomes: labMeta.courseOutcomes || "",
+            slide: labMeta.slide ?? "",
+            iGuide: labMeta.iGuide ?? "",
+            studentHandouts: labMeta.studentHandouts ?? "",
+          },
+        ];
+
+  const sigs = {
+    preparedBy: {
+      name: signatories?.preparedBy?.name || topic?.instructorName || "",
+      title: signatories?.preparedBy?.title || "Faculty",
+    },
+    reviewedBy: {
+      name: signatories?.reviewedBy?.name || "",
+      title: signatories?.reviewedBy?.title || "Program Head",
+    },
+    verifiedBy: {
+      name: signatories?.verifiedBy?.name || "",
+      title: signatories?.verifiedBy?.title || "Dean",
+    },
+  };
+
+  const rubric =
+    Array.isArray(topic?.rubric) && topic.rubric.length > 0
+      ? topic.rubric
+      : /robot|hardware|circuit|sensor|arduino|microcontroller|embedded/i.test(`${courseCode} ${courseTitle} ${topicTitle}`)
+      ? OFFICIAL_RUBRICS.HARDWARE
+      : OFFICIAL_RUBRICS.PROGRAMMING;
+
+  return {
+    courseCode,
+    courseTitle,
+    credit,
+    courseDescription,
+    prerequisite,
+    assessmentTask,
+    weekLabel,
+    topicTitle,
+    courseOutcomes,
+    poMatrix,
+    mandatedBook,
+    coursewareReferences,
+    bookReferences,
+    courseRequirements,
+    contentRows,
+    sigs,
+    rubric,
+  };
+}
+
+const fmtHrs = (v) => (v === 0 || v === "0" || v === "" || v === null || v === undefined ? "-" : String(v));
+
 // ============================================================================
-// PDF EXPORT SERVICE
+// PDF EXPORT SERVICE (LANDSCAPE SYLLABUS PDF FORMAT)
 // ============================================================================
 
 export async function exportLabToPdf({
@@ -71,524 +179,418 @@ export async function exportLabToPdf({
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF({
-    orientation: "portrait",
+    orientation: "landscape",
     unit: "mm",
     format: "a4",
   });
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 14;
+  const pageWidth = doc.internal.pageSize.getWidth(); // 297mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 210mm
+  const margin = 10;
   const contentWidth = pageWidth - margin * 2;
+  const bottomSigY = pageHeight - 23;
+  const tableMargin = { top: 12, bottom: 26, left: margin, right: margin };
 
-  const headerMeta = topic?.header || topic?.syllabusLab?.header || {};
-  const labMeta = topic?.labMeta || topic?.syllabusLab?.labMeta || {};
-  const courseCode = headerMeta.courseCode || subject?.code || "BSIT";
-  const courseTitle = headerMeta.courseTitle || subject?.name || "Laboratory Course";
-  const assessmentTask = labMeta.assessmentTask || "01 Laboratory Exercise 1";
-
+  const meta = resolveManualMetadata(topic, subject, signatories);
   const { preLab, inLab, postLab } = extractQuestions(topic, questions);
-  const activeSigs = { ...OFFICIAL_SIGNATORIES, ...(signatories || {}) };
 
   const sLower = String(section).toLowerCase();
   const includePre = sLower.includes("pre") || sLower.includes("complete") || sLower === "all";
   const includeIn = sLower.includes("in") || sLower.includes("complete") || sLower === "all";
   const includePost = sLower.includes("post") || sLower.includes("complete") || sLower === "all";
 
-  // Common styling constants
-  const yellowHeaderColor = [255, 255, 0];
-  const blackTextColor = [0, 0, 0];
-  const stiBlue = [0, 51, 102];
-  const borderColor = [0, 0, 0];
+  const yellowFill = [255, 255, 0];
+  const periodFill = [180, 198, 231];
+  const black = [0, 0, 0];
 
-  // Standard table margins: top 26mm reserves space for the official STI letterhead (y=5 to 22.5mm)
-  // bottom 14mm reserves space for the running page footer (y=289mm)
-  const tableMargin = { top: 26, bottom: 14, left: margin, right: margin };
-
-  let currentY = 26;
-
-  function ensurePageSpace(neededHeight = 25) {
-    if (currentY + neededHeight > pageHeight - tableMargin.bottom) {
-      doc.addPage();
-      currentY = 26;
-    }
+  // Helper to draw 3-cell signature block at bottom of a page
+  function drawSignatureBlockOnPage(yPos = bottomSigY) {
+    autoTable(doc, {
+      startY: yPos,
+      margin: { top: 10, bottom: 4, left: margin, right: margin },
+      theme: "grid",
+      styles: {
+        font: "helvetica",
+        fontSize: 7.5,
+        lineColor: black,
+        lineWidth: 0.2,
+        textColor: black,
+        cellPadding: 2,
+      },
+      body: [
+        SYLLABUS_SIGNATURE_ROLES.map((s) => {
+          const nm = meta.sigs[s.key]?.name || "";
+          const ttl = meta.sigs[s.key]?.title || s.role;
+          return `${s.label}\n\n${nm}\n${ttl}`;
+        }),
+      ],
+      columnStyles: {
+        0: { cellWidth: contentWidth / 3 },
+        1: { cellWidth: contentWidth / 3 },
+        2: { cellWidth: contentWidth / 3 },
+      },
+    });
   }
 
-  // Optional Vision & Mission
+  // ==================== PAGE 1: HEADER + VMO/IO + COURSE INFO + OUTCOMES ====================
+  let y = 8;
+  try {
+    const logoW = 36;
+    const logoH = logoW * STI_LETTERHEAD_RATIO;
+    doc.addImage(STI_LETTERHEAD, "PNG", margin, y, logoW, Math.min(logoH, 16));
+  } catch {
+    // Ignore if image decode unavailable
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(30, 58, 138);
+  doc.text(CICT_STATEMENTS.college, margin + 40, y + 4);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.text(CICT_STATEMENTS.address, margin + 40, y + 8.5);
+  doc.text(`Tel. ${CICT_STATEMENTS.telephone}`, margin + 40, y + 12.5);
+
+  // Version tag top-right
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(0, 0, 0);
+  doc.text(
+    isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
+    pageWidth - margin,
+    y + 5,
+    { align: "right" }
+  );
+
+  y += 19;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("LABORATORY MANUAL & COURSE SYLLABUS", pageWidth / 2, y, { align: "center" });
+  y += 4;
+
   if (includeVisionMission) {
+    const vmoLeft = `STI WNU VISION:\n${STI_VISION_MISSION.vision}\n\nSTI WNU MISSION:\n${STI_VISION_MISSION.mission}\n\nSTI WNU CORE VALUES:\n${STI_VISION_MISSION.coreValues}`;
+    const ioRight =
+      "STI WNU INSTITUTIONAL OUTCOMES:\n\n" +
+      STI_VISION_MISSION.institutionalOutcomes
+        .map((io) => `${io.title} (${io.code}): ${io.text}`)
+        .join("\n\n");
+
     autoTable(doc, {
-      startY: currentY,
+      startY: y,
       margin: tableMargin,
       theme: "grid",
-      styles: { font: "helvetica", fontSize: 7.5, lineColor: borderColor, lineWidth: 0.2, textColor: [30, 41, 59] },
-      headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 8 },
-      head: [["STI WEST NEGROS UNIVERSITY — INSTITUTIONAL STATEMENTS"]],
-      body: [
-        [`VISION: ${STI_VISION_MISSION.vision}\n\nMISSION: ${STI_VISION_MISSION.mission}\n\nCORE VALUES: ${STI_VISION_MISSION.coreValues}`],
-      ],
+      styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2.5 },
+      body: [[vmoLeft, ioRight]],
+      columnStyles: {
+        0: { cellWidth: contentWidth * 0.36 },
+        1: { cellWidth: contentWidth * 0.64 },
+      },
     });
-    currentY = doc.lastAutoTable.finalY + 4;
+    y = doc.lastAutoTable.finalY;
   }
 
-  // Document Version Banner Table (Instructor with Answer Key vs Student without Answer Key)
-  const bannerTitle = isInstructorCopy
-    ? "INSTRUCTOR VERSION – WITH ANSWER KEY"
-    : "STUDENT VERSION – WITHOUT ANSWER KEY";
-  const bannerSubtitle = isInstructorCopy
-    ? "CONFIDENTIAL FACULTY EVALUATION COPY\nIncludes complete answer keys, expected outputs, verification benchmarks, teaching guidance, and rubrics."
-    : "OFFICIAL STUDENT LABORATORY MANUAL\nComplete all assigned Pre-Lab questions, In-Lab hands-on procedures, and Post-Lab reflection analysis.";
-
+  // Course Code, Title, Units, Description, Pre-requisite
   autoTable(doc, {
-    startY: currentY,
+    startY: y,
     margin: tableMargin,
     theme: "grid",
-    styles: { font: "helvetica", fontSize: 8, lineColor: borderColor, lineWidth: 0.2, halign: "center" },
-    headStyles: {
-      fillColor: yellowHeaderColor,
-      textColor: blackTextColor,
-      fontStyle: "bold",
-      fontSize: 9.5,
-    },
-    head: [[bannerTitle]],
-    body: [[bannerSubtitle]],
-  });
-  currentY = doc.lastAutoTable.finalY + 4;
-
-  // Course Info Table
-  autoTable(doc, {
-    startY: currentY,
-    margin: tableMargin,
-    theme: "grid",
-    styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-    headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 8.5 },
-    head: [["Course Code", "Course Title", "Credit", "Prerequisite"]],
+    styles: { font: "helvetica", fontSize: 8, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2.2 },
     body: [
       [
-        courseCode,
-        courseTitle,
-        headerMeta.credit || "2 units lec, 1 unit lab",
-        headerMeta.prerequisite || "None",
-      ],
-    ],
-  });
-  currentY = doc.lastAutoTable.finalY + 4;
-
-  // Lab Details Table
-  const subtopicsList = Array.isArray(labMeta.subtopics) && labMeta.subtopics.length > 0
-    ? labMeta.subtopics.map((s) => `• ${s}`).join("\n")
-    : "Comprehensive laboratory exploration";
-
-  autoTable(doc, {
-    startY: currentY,
-    margin: tableMargin,
-    theme: "grid",
-    styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-    headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 8.5 },
-    head: [["Assessment Task", "Week", "Lab Hours", "Topic", "Teaching Activity"]],
-    body: [
-      [
-        assessmentTask,
-        labMeta.week ? `Week ${labMeta.week}` : "Week 1-2",
-        labMeta.labHours ? `${labMeta.labHours} hrs` : "3 hrs",
-        labMeta.topic || topic?.title || "Laboratory Activity",
-        labMeta.teachingActivity || "Lecture-Demonstration / Hands-on Lab",
+        { content: `COURSE CODE: ${meta.courseCode}`, styles: { fontStyle: "bold" } },
+        { content: `COURSE TITLE: ${meta.courseTitle}`, styles: { fontStyle: "bold" } },
+        { content: meta.credit, styles: { fontStyle: "bold" } },
       ],
       [
-        {
-          content: `Subtopics Covered:\n${subtopicsList}`,
-          colSpan: 5,
-          styles: { fontStyle: "normal", fontSize: 8, textColor: [50, 50, 50] },
-        },
+        { content: "COURSE DESCRIPTION:", styles: { fontStyle: "bold" } },
+        { content: meta.courseDescription, colSpan: 2 },
+      ],
+      [
+        { content: "PRE-REQUISITE:", styles: { fontStyle: "bold" } },
+        { content: meta.prerequisite, colSpan: 2 },
       ],
     ],
-  });
-  currentY = doc.lastAutoTable.finalY + 4;
-
-  // Learning Objectives Table
-  const loRows = Array.isArray(labMeta.learningObjectives) && labMeta.learningObjectives.length > 0
-    ? labMeta.learningObjectives.map((lo, i) => [
-        `LO${i + 1}`,
-        lo.objective || lo.text || `Master topic concepts`,
-        lo.bloomLevel || "Applying",
-        lo.co || `CO${i + 1}`,
-      ])
-    : [
-        ["LO1", "Explain and demonstrate theoretical concepts", "Understanding", "CO1"],
-        ["LO2", "Execute hands-on laboratory procedures and verify output", "Applying", "CO2"],
-        ["LO3", "Analyze findings and synthesize evaluation results", "Evaluating", "CO3"],
-      ];
-
-  autoTable(doc, {
-    startY: currentY,
-    margin: tableMargin,
-    theme: "grid",
-    styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-    headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 8.5 },
-    head: [["LO #", "Learning Objective", "Bloom's Level", "Course Outcome (CO)"]],
-    body: loRows,
     columnStyles: {
-      0: { cellWidth: 16, fontStyle: "bold", halign: "center" },
-      1: { cellWidth: "auto" },
-      2: { cellWidth: 28, halign: "center" },
-      3: { cellWidth: 26, fontStyle: "bold", halign: "center" },
+      0: { cellWidth: contentWidth * 0.22 },
+      1: { cellWidth: contentWidth * 0.5 },
+      2: { cellWidth: contentWidth * 0.28 },
     },
   });
-  currentY = doc.lastAutoTable.finalY + 4;
+  y = doc.lastAutoTable.finalY;
 
-  // Student Info Block (Student copy only)
-  if (!isInstructorCopy) {
-    ensurePageSpace(18);
-    autoTable(doc, {
-      startY: currentY,
-      margin: tableMargin,
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-      body: [
-        [
-          "Student Name: ____________________________________________",
-          "Section: ____________________",
-        ],
-        [
-          `Date Performed: _________________________________________`,
-          "Score:   _______ / 100 pts",
-        ],
-      ],
-    });
-    currentY = doc.lastAutoTable.finalY + 5;
-  }
+  // Course Outcomes + Legend + BSCS PO 1..10 matrix
+  const coListText =
+    meta.courseOutcomes.length > 0
+      ? "At the end of the course, students should be able to:\n" +
+        meta.courseOutcomes
+          .map((co, idx) => (typeof co === "string" ? co : `${co.code || `CO${idx + 1}`}. ${co.text || co.description || ""}`))
+          .join("\n")
+      : "At the end of the course, students should be able to:";
 
-  // Helper: Format Answer Content for tables
-  function formatQuestionContent(q, isStudent) {
-    let text = q.question || q.task || "";
-    if (q.type === "multiple_choice" && q.options) {
-      text += "\n\nOptions:";
-      Object.entries(q.options).forEach(([k, v]) => {
-        text += `\n   ${k.toUpperCase()}. ${v}`;
-      });
-    }
-    return text;
-  }
-
-  function formatAnswerContent(q, isStudent) {
-    if (isStudent) {
-      if (q.type === "multiple_choice") {
-        return "Answer: [   ]\n\n";
-      }
-      return "Answer:\n\n\n\n\n";
-    }
-    // Instructor copy
-    if (q.type === "multiple_choice") {
-      const correctKey = (q.answer || "").toUpperCase();
-      const optionText = q.options && q.options[q.answer?.toLowerCase()] ? ` — ${q.options[q.answer?.toLowerCase()]}` : "";
-      return `✓ KEY: [ ${correctKey} ]${optionText}`;
-    }
-    return `Model Answer / Rubric:\n${q.answer || "N/A"}`;
-  }
-
-  // Pre-Lab Table
-  if (includePre && preLab.length > 0) {
-    const preLabBody = preLab.map((q, i) => [
-      `Q${i + 1}`,
-      formatQuestionContent(q, !isInstructorCopy),
-      q.co || "CO1",
-      `${q.points || 5} pts`,
-      formatAnswerContent(q, !isInstructorCopy),
-    ]);
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: tableMargin,
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-      headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 9 },
-      head: [
-        [
-          {
-            content: `PART I: PRE-LABORATORY ACTIVITIES (Prior Knowledge & Concepts — ${LAB_POINTS.PRE_LAB} pts)`,
-            colSpan: 5,
-            styles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold" },
-          },
-        ],
-        ["Item #", "Question / Conceptual Task", "CO", "Points", isInstructorCopy ? "Model Answer / Key" : "Answer Space"],
-      ],
-      body: preLabBody,
-      columnStyles: {
-        0: { cellWidth: 16, fontStyle: "bold", halign: "center" },
-        1: { cellWidth: "auto" },
-        2: { cellWidth: 16, fontStyle: "bold", halign: "center" },
-        3: { cellWidth: 18, halign: "center" },
-        4: { cellWidth: 50 },
-      },
-    });
-    currentY = doc.lastAutoTable.finalY + 5;
-  }
-
-  // In-Lab Table
-  if (includeIn && inLab.length > 0) {
-    const inLabBody = inLab.map((step, i) => {
-      const partPrefix = step.part ? `[${step.part}]\n` : "";
-      const taskTitle = step.task || `Step ${step.step || i + 1} Procedure`;
-      const instr = step.instruction ? `\n\nInstructions:\n${step.instruction}` : "";
-      const taskCell = `${partPrefix}${taskTitle}${instr}`;
-      const expected = step.expectedOutput || "Successful operation and verification without runtime errors.";
-      
-      const stepContent = isInstructorCopy
-        ? `Model Verification / Expectation:\n${step.expectedOutput || "Verified output matches criteria."}\n\nValidation Criteria:\n${step.verificationCriteria || step.answer || "Output meets specified benchmark."}${step.instructorNotes ? `\n\nTeaching Guidance:\n${step.instructorNotes}` : ""}`
-        : "[  ] Step Completed & Verified\n\nStudent Observations / Notes:\n\n\n";
-
-      return [
-        `Step ${step.step || i + 1}`,
-        taskCell,
-        expected,
-        step.co || "CO2",
-        `${step.points || 10} pts`,
-        stepContent,
-      ];
-    });
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: tableMargin,
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-      headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 9 },
-      head: [
-        [
-          {
-            content: `PART II: IN-LABORATORY HANDS-ON PROCEDURES (${LAB_POINTS.IN_LAB} pts)`,
-            colSpan: 6,
-            styles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold" },
-          },
-        ],
-        ["Step #", "Task / Procedure Instructions", "Expected Verification", "CO", "Points", isInstructorCopy ? "Verification Criteria" : "Done / Notes"],
-      ],
-      body: inLabBody,
-      columnStyles: {
-        0: { cellWidth: 18, fontStyle: "bold", halign: "center" },
-        1: { cellWidth: "auto" },
-        2: { cellWidth: 38 },
-        3: { cellWidth: 14, fontStyle: "bold", halign: "center" },
-        4: { cellWidth: 16, halign: "center" },
-        5: { cellWidth: 42 },
-      },
-    });
-    currentY = doc.lastAutoTable.finalY + 5;
-  }
-
-  // Post-Lab Table
-  if (includePost && postLab.length > 0) {
-    const postLabBody = postLab.map((q, i) => [
-      `Item ${i + 1}`,
-      formatQuestionContent(q, !isInstructorCopy),
-      q.co || "CO3",
-      `${q.points || 10} pts`,
-      formatAnswerContent(q, !isInstructorCopy),
-    ]);
-
-    autoTable(doc, {
-      startY: currentY,
-      margin: tableMargin,
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 8.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-      headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 9 },
-      head: [
-        [
-          {
-            content: `PART III: POST-LABORATORY EVALUATION & REFLECTION (${LAB_POINTS.POST_LAB} pts)`,
-            colSpan: 5,
-            styles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold" },
-          },
-        ],
-        ["Item #", "Analysis / Reflection Question", "CO", "Points", isInstructorCopy ? "Model Answer / Rubric" : "Answer Space"],
-      ],
-      body: postLabBody,
-      columnStyles: {
-        0: { cellWidth: 16, fontStyle: "bold", halign: "center" },
-        1: { cellWidth: "auto" },
-        2: { cellWidth: 16, fontStyle: "bold", halign: "center" },
-        3: { cellWidth: 18, halign: "center" },
-        4: { cellWidth: 50 },
-      },
-    });
-    currentY = doc.lastAutoTable.finalY + 5;
-  }
-
-  // 4/3/2/1/0 Official Rubric Table
-  const rubricData = topic?.rubric || topic?.syllabusLab?.rubric || OFFICIAL_RUBRICS.PROGRAMMING;
-  const rubricRows = rubricData.map((item) => [
-    item.criteria,
-    item.scale["4"] || "100% complete",
-    item.scale["3"] || "75% complete",
-    item.scale["2"] || "50% complete",
-    item.scale["1"] || "< 50% complete",
-    item.scale["0"] || "No progress",
-  ]);
-
-  ensurePageSpace(35);
   autoTable(doc, {
-    startY: currentY,
+    startY: y,
     margin: tableMargin,
     theme: "grid",
-    styles: { font: "helvetica", fontSize: 7.5, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor },
-    headStyles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold", fontSize: 8 },
-    head: [
+    styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+    body: [
       [
         {
-          content: "OFFICIAL STI WNU CICT LABORATORY GRADING RUBRIC (4/3/2/1/0 Scale)",
-          colSpan: 6,
-          styles: { fillColor: yellowHeaderColor, textColor: blackTextColor, fontStyle: "bold" },
+          content: "COURSE OUTCOMES:\n\nLegend:\nI-Introduce (Concepts & Theories)\nE-Evaluation (Applications)\nD-Demonstrate (I+E)\n* - Refer to Attachment A",
+          rowSpan: 2,
+          styles: { fontSize: 7 },
         },
+        { content: coListText, rowSpan: 2 },
+        { content: "BSCS Program Outcomes*", colSpan: 10, styles: { halign: "center", fontStyle: "bold" } },
       ],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
+        content: `${n}\n\n${meta.poMatrix?.[n] || meta.poMatrix?.[String(n)] || ""}`,
+        styles: { halign: "center", fontStyle: "bold" },
+      })),
+    ],
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.22 },
+      1: { cellWidth: contentWidth * 0.44 },
+    },
+  });
+
+  // ==================== PAGE 2: REFERENCES & GRADING SYSTEM ====================
+  doc.addPage();
+  const termsText =
+    "The following percentage distribution shall be followed:\n" +
+    SYLLABUS_GRADING_DISTRIBUTION.terms.map((t) => `    ${t.label.padEnd(14, " ")} ${t.weight}`).join("\n") +
+    "\n    Total          100%\n\n" +
+    "The following are the recommended periodical grade components for this course:\nLecture:\n" +
+    SYLLABUS_GRADING_DISTRIBUTION.lectureComponents.map((c) => `    ${c.label.padEnd(26, " ")} ${c.weight}`).join("\n") +
+    "\n    Total                      100%\n\nLaboratory:\n" +
+    SYLLABUS_GRADING_DISTRIBUTION.laboratoryComponents.map((c) => `    ${c.label}  ${c.weight}`).join("\n");
+
+  autoTable(doc, {
+    startY: 14,
+    margin: tableMargin,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 8, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 3 },
+    body: [
+      [{ content: "MANDATED BOOK:", styles: { fontStyle: "bold" } }, meta.mandatedBook],
+      [{ content: "COURSEWARE REFERENCES:", styles: { fontStyle: "bold" } }, meta.coursewareReferences.join("\n")],
+      [{ content: "BOOK REFERENCES:", styles: { fontStyle: "bold" } }, meta.bookReferences.join("\n")],
+      [{ content: "COURSE REQUIREMENTS:", styles: { fontStyle: "bold" } }, meta.courseRequirements.join("\n")],
+      [{ content: "GRADING SYSTEM:", styles: { fontStyle: "bold" } }, termsText],
+    ],
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.24 },
+      1: { cellWidth: contentWidth * 0.76 },
+    },
+  });
+
+  // ==================== FOLLOWING PAGES: COURSE CONTENT TABLE ====================
+  doc.addPage();
+  const hasCOCol = meta.contentRows.some((r) => !r.isPeriodHeader && Boolean(r.courseOutcomes));
+  const hasSlideCol = meta.contentRows.some((r) => !r.isPeriodHeader && r.slide !== undefined && r.slide !== "");
+  const hasIGuideCol = meta.contentRows.some((r) => !r.isPeriodHeader && r.iGuide !== undefined && r.iGuide !== "");
+  const hasHandoutsCol = meta.contentRows.some((r) => !r.isPeriodHeader && r.studentHandouts !== undefined && r.studentHandouts !== "");
+
+  const ccHead = [
+    ...(hasCOCol ? ["COURSE OUTCOMES"] : []),
+    "LEARNING OBJECTIVES",
+    "Week",
+    "LEC Hrs",
+    "LAB Hrs",
+    "TOPICS",
+    ...(hasSlideCol ? ["SLIDE"] : []),
+    ...(hasIGuideCol ? ["I-GUIDE"] : []),
+    ...(hasHandoutsCol ? ["Student Handouts"] : []),
+    "TEACHING AND LEARNING ACTIVITY",
+    "ASSESSMENT TASK",
+  ];
+
+  let objNum = 0;
+  const ccBody = meta.contentRows.map((row) => {
+    if (row.isPeriodHeader) {
+      return [{ content: String(row.period || "").toUpperCase(), colSpan: ccHead.length, styles: { fillColor: periodFill, fontStyle: "bold" } }];
+    }
+    const objs = (Array.isArray(row.learningObjectives) ? row.learningObjectives : []).map((o) => {
+      objNum += 1;
+      const txt = typeof o === "string" ? o : o.text || o.objective || "";
+      return row.isExam ? txt : `${objNum}. ${txt}`;
+    });
+    const subs = Array.isArray(row.subtopics) ? row.subtopics.map((s) => `  ${s}`) : [];
+    const topicBlock = [row.topic || "", ...subs].filter(Boolean).join("\n");
+    const tlas = Array.isArray(row.teachingActivity) ? row.teachingActivity.join("\n") : row.teachingActivity || "";
+    const tasks = Array.isArray(row.assessmentTask) ? row.assessmentTask.join("\n") : row.assessmentTask || "";
+
+    return [
+      ...(hasCOCol ? [row.courseOutcomes || ""] : []),
+      objs.join("\n"),
+      row.week || "",
+      fmtHrs(row.lecHrs),
+      fmtHrs(row.labHrs),
+      topicBlock,
+      ...(hasSlideCol ? [row.slide ?? ""] : []),
+      ...(hasIGuideCol ? [row.iGuide ?? ""] : []),
+      ...(hasHandoutsCol ? [row.studentHandouts ?? ""] : []),
+      tlas,
+      tasks,
+    ];
+  });
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("Course Content", pageWidth / 2, 11, { align: "center" });
+
+  autoTable(doc, {
+    startY: 14,
+    margin: tableMargin,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+    headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold", halign: "center" },
+    head: [ccHead],
+    body: ccBody,
+  });
+
+  let curY = doc.lastAutoTable.finalY + 5;
+
+  // Pre-Lab, In-Lab, Post-Lab & Rubric (preserving instructor/student versions)
+  if (includePre && preLab.length > 0) {
+    autoTable(doc, {
+      startY: curY,
+      margin: tableMargin,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+      headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold" },
+      head: [
+        [{ content: `PART I: PRE-LABORATORY ACTIVITIES (${LAB_POINTS.PRE_LAB} pts)`, colSpan: 5 }],
+        ["Item #", "Question / Conceptual Task", "CO", "Points", isInstructorCopy ? "Model Answer / Key" : "Student Response"],
+      ],
+      body: preLab.map((q, idx) => {
+        const opts = q.options || q.choices || {};
+        const optLines = Object.entries(opts).map(([k, v]) => `${k.toUpperCase()}. ${v}`).join("\n");
+        const qText = [q.question || q.task || "", optLines].filter(Boolean).join("\n");
+        const ans = isInstructorCopy ? String(q.answer || "") : "";
+        return [`Q${idx + 1}`, qText, q.co || "CO1", `${q.points || 5} pts`, ans];
+      }),
+    });
+    curY = doc.lastAutoTable.finalY + 5;
+  }
+
+  if (includeIn && inLab.length > 0) {
+    autoTable(doc, {
+      startY: curY,
+      margin: tableMargin,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+      headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold" },
+      head: [
+        [{ content: `PART II: IN-LABORATORY HANDS-ON PROCEDURES (${LAB_POINTS.IN_LAB} pts)`, colSpan: 6 }],
+        ["Step #", "Task / Procedure Instructions", "Expected Verification", "CO", "Points", isInstructorCopy ? "Validation Criteria" : "Status"],
+      ],
+      body: inLab.map((s, idx) => [
+        `Step ${s.step || idx + 1}`,
+        [s.t || s.task || "", s.i || s.instruction || ""].filter(Boolean).join("\n"),
+        s.g || s.expectedOutput || "",
+        s.co || "CO1",
+        `${s.pts || s.points || 10} pts`,
+        isInstructorCopy ? s.v || s.verificationCriteria || "" : "[  ] Verified",
+      ]),
+    });
+    curY = doc.lastAutoTable.finalY + 5;
+  }
+
+  if (includePost && postLab.length > 0) {
+    autoTable(doc, {
+      startY: curY,
+      margin: tableMargin,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7.5, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+      headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold" },
+      head: [
+        [{ content: `PART III: POST-LABORATORY EVALUATION & REFLECTION (${LAB_POINTS.POST_LAB} pts)`, colSpan: 5 }],
+        ["Item #", "Analysis / Reflection Question", "CO", "Points", isInstructorCopy ? "Model Answer / Rubric" : "Student Response"],
+      ],
+      body: postLab.map((q, idx) => [
+        `Item ${idx + 1}`,
+        q.question || q.task || "",
+        q.co || "CO1",
+        `${q.points || 10} pts`,
+        isInstructorCopy ? String(q.answer || "") : "",
+      ]),
+    });
+    curY = doc.lastAutoTable.finalY + 5;
+  }
+
+  // Grading Rubric
+  autoTable(doc, {
+    startY: curY,
+    margin: tableMargin,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 7, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2 },
+    headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold" },
+    head: [
+      [{ content: "OFFICIAL STI WNU CICT LABORATORY GRADING RUBRIC (4/3/2/1/0 Scale)", colSpan: 6 }],
       ["Criteria", "4 - Exemplary", "3 - Proficient", "2 - Developing", "1 - Beginning", "0 - Incomplete"],
     ],
-    body: rubricRows,
+    body: meta.rubric.map((r) => [
+      { content: r.criteria, styles: { fontStyle: "bold" } },
+      r.scale?.["4"] || "",
+      r.scale?.["3"] || "",
+      r.scale?.["2"] || "",
+      r.scale?.["1"] || "",
+      r.scale?.["0"] || "",
+    ]),
+  });
+
+  // ==================== LAST PAGE: ATTACHMENT A ====================
+  doc.addPage();
+  autoTable(doc, {
+    startY: 14,
+    margin: tableMargin,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 8, lineColor: black, lineWidth: 0.2, textColor: black, cellPadding: 2.5 },
+    headStyles: { fillColor: yellowFill, textColor: black, fontStyle: "bold", halign: "center" },
+    head: [
+      [{ content: "ATTACHMENT A\nBSCS Program Outcomes", colSpan: 2 }],
+      [
+        { content: "Code", styles: { fillColor: [226, 232, 240], halign: "center" } },
+        { content: "Program Outcomes/Competencies", styles: { fillColor: [226, 232, 240], halign: "center" } },
+      ],
+    ],
+    body: BSCS_PROGRAM_OUTCOMES.map((po) => [
+      { content: po.code, styles: { halign: "center", fontStyle: "bold" } },
+      po.description,
+    ]),
     columnStyles: {
-      0: { cellWidth: 32, fontStyle: "bold" },
-      1: { cellWidth: "auto" },
-      2: { cellWidth: "auto" },
-      3: { cellWidth: "auto" },
-      4: { cellWidth: "auto" },
-      5: { cellWidth: "auto" },
+      0: { cellWidth: contentWidth * 0.12 },
+      1: { cellWidth: contentWidth * 0.88 },
     },
   });
-  currentY = doc.lastAutoTable.finalY + 4;
 
-  // Total Points Summary Line
-  let totalPtsString = `TOTAL POINTS: Pre-Lab (${LAB_POINTS.PRE_LAB} pts) + In-Lab (${LAB_POINTS.IN_LAB} pts) + Post-Lab (${LAB_POINTS.POST_LAB} pts) = 100 pts.`;
-  if (!includePre && includeIn && !includePost) totalPtsString = `TOTAL POINTS: In-Lab = ${LAB_POINTS.IN_LAB} pts.`;
-  else if (includePre && !includeIn && !includePost) totalPtsString = `TOTAL POINTS: Pre-Lab = ${LAB_POINTS.PRE_LAB} pts.`;
-  else if (!includePre && !includeIn && includePost) totalPtsString = `TOTAL POINTS: Post-Lab = ${LAB_POINTS.POST_LAB} pts.`;
-
-  ensurePageSpace(12);
-  autoTable(doc, {
-    startY: currentY,
-    margin: tableMargin,
-    theme: "grid",
-    styles: { font: "helvetica", fontStyle: "bold", fontSize: 9, lineColor: borderColor, lineWidth: 0.2, halign: "center" },
-    body: [[totalPtsString]],
-  });
-  currentY = doc.lastAutoTable.finalY + 4;
-
-  // 4-Column Official Signature Block
-  const sigHeaders = [
-    "Prepared by:",
-    "Reviewed by:",
-    "Verified by:",
-    "Approved by:",
-  ];
-  const sigNames = [
-    `${activeSigs.preparedBy.name}\n${activeSigs.preparedBy.title}`,
-    `${activeSigs.reviewedBy.name}\n${activeSigs.reviewedBy.title}`,
-    `${activeSigs.verifiedBy.name}\n${activeSigs.verifiedBy.title}`,
-    `${activeSigs.approvedBy.name}\n${activeSigs.approvedBy.title}`,
-  ];
-
-  ensurePageSpace(35);
-  autoTable(doc, {
-    startY: currentY,
-    margin: tableMargin,
-    theme: "grid",
-    styles: { font: "helvetica", fontSize: 8, lineColor: borderColor, lineWidth: 0.2, textColor: blackTextColor, halign: "center" },
-    headStyles: { fillColor: [245, 245, 245], textColor: blackTextColor, fontStyle: "bold", fontSize: 8 },
-    head: [sigHeaders],
-    body: [
-      ["\n\n\n", "\n\n\n", "\n\n\n", "\n\n\n"], // Signature writing space
-      sigNames,
-    ],
-  });
-
-  // Stamp Consistent Official STI Letterhead Header & Page Footer on EVERY page (1 to totalPages)
+  // Draw the 3-cell Signature Row at the bottom of EVERY page
   const totalPages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-
-    // 1. Official STI Letterhead Banner matching official STI WNU CICT standard
-    const headerWidth = 105;
-    const headerHeight = headerWidth * STI_LETTERHEAD_RATIO; // 105 * (146/1024) = 14.97 mm
-    let renderedImage = false;
-    if (STI_LETTERHEAD) {
-      try {
-        doc.addImage(STI_LETTERHEAD, "PNG", margin, 5, headerWidth, headerHeight);
-        renderedImage = true;
-      } catch (err) {
-        console.warn("Could not render STI letterhead image:", err);
-      }
-    }
-    if (!renderedImage) {
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.5);
-      doc.setTextColor(0, 51, 102);
-      doc.text("College of Information and Communications Technology", margin, 9);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7);
-      doc.setTextColor(71, 85, 105);
-      doc.text("Burgos Street, Bacolod City,\nNegros Occidental, Philippines 6100\nTel. (034) 434 4561 local (157)", margin, 13);
-    }
-
-    // Right: Document Title & Metadata
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.setTextColor(...stiBlue);
-    doc.text("LABORATORY MANUAL", pageWidth - margin, 11, { align: "right" });
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.setTextColor(51, 65, 85);
-    doc.text(courseCode.toUpperCase(), pageWidth - margin, 15.5, { align: "right" });
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
-      pageWidth - margin,
-      19.5,
-      { align: "right" }
-    );
-
-    // Header divider line (at y = 22.5 mm, leaving 3.5mm padding before content at y = 26mm)
-    doc.setDrawColor(...stiBlue);
-    doc.setLineWidth(0.4);
-    doc.line(margin, 22.5, pageWidth - margin, 22.5);
-
-    // 2. Footer on every page: "{CourseCode} - {AssessmentTask} — Page i of N"
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      `${courseCode} - ${assessmentTask} — Page ${i} of ${totalPages}`,
-      pageWidth / 2,
-      pageHeight - 8,
-      { align: "center" }
-    );
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    drawSignatureBlockOnPage(bottomSigY);
   }
 
-  // Trigger Save / Download
-  const weekLabel = labMeta.week || topic?.weekLabel || topic?.week || "";
   const filename = getExportFilename({
-    courseCode,
-    assessmentTask,
+    courseCode: meta.courseCode || "LAB",
+    assessmentTask: meta.assessmentTask,
     section,
     isInstructorCopy,
     extension: "pdf",
-    weekLabel,
+    weekLabel: meta.weekLabel,
   });
 
-  // Set standard PDF document metadata so PDF readers (Edge, Chrome, Acrobat) display the real title
   doc.setDocumentProperties({
     title: filename.replace(/\.pdf$/i, ""),
-    subject: `${courseCode} - ${assessmentTask} (${section})`,
+    subject: `${meta.courseCode} - ${meta.assessmentTask} (${section})`,
     author: "STI West Negros University",
     creator: "SmartLab STI WNU CICT",
-    keywords: `STI WNU, Laboratory Manual, BSIT, ${courseCode}, ${assessmentTask}`,
   });
 
   if (autoPrint && typeof doc.autoPrint === "function") {
     try {
       doc.autoPrint();
-    } catch (printErr) {
-      console.warn("doc.autoPrint warning:", printErr);
-    }
+    } catch {}
   }
 
   if (autoDownload && typeof window !== "undefined" && window.document) {
@@ -613,7 +615,7 @@ export async function exportLabToPdf({
 }
 
 // ============================================================================
-// WORD (DOCX) EXPORT SERVICE
+// WORD (DOCX) EXPORT SERVICE (LANDSCAPE SYLLABUS FORMAT)
 // ============================================================================
 
 export async function exportLabToDocx({
@@ -636,29 +638,22 @@ export async function exportLabToDocx({
     WidthType,
     AlignmentType,
     BorderStyle,
-    Header,
     Footer,
-    PageNumber,
     ShadingType,
+    PageOrientation,
+    PageBreak,
   } = await import("docx");
 
-  const headerMeta = topic?.header || topic?.syllabusLab?.header || {};
-  const labMeta = topic?.labMeta || topic?.syllabusLab?.labMeta || {};
-  const courseCode = headerMeta.courseCode || subject?.code || "BSIT";
-  const courseTitle = headerMeta.courseTitle || subject?.name || "Laboratory Course";
-  const assessmentTask = labMeta.assessmentTask || "01 Laboratory Exercise 1";
-
+  const meta = resolveManualMetadata(topic, subject, signatories);
   const { preLab, inLab, postLab } = extractQuestions(topic, questions);
-  const activeSigs = { ...OFFICIAL_SIGNATORIES, ...(signatories || {}) };
 
   const sLower = String(section).toLowerCase();
   const includePre = sLower.includes("pre") || sLower.includes("complete") || sLower === "all";
   const includeIn = sLower.includes("in") || sLower.includes("complete") || sLower === "all";
   const includePost = sLower.includes("post") || sLower.includes("complete") || sLower === "all";
 
-  // Docx styling definitions
   const blackBorder = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
-  const tableBorders = {
+  const borders = {
     top: blackBorder,
     bottom: blackBorder,
     left: blackBorder,
@@ -666,714 +661,407 @@ export async function exportLabToDocx({
     insideHorizontal: blackBorder,
     insideVertical: blackBorder,
   };
+  const yellowShading = { fill: "FFFF00", type: ShadingType.CLEAR };
+  const periodShading = { fill: "B4C6E7", type: ShadingType.CLEAR };
 
-  const yellowHeaderShading = {
-    fill: "FFFF00",
-    type: ShadingType.CLEAR,
-  };
-
-  const instructorBannerShading = {
-    fill: "FEF08A", // Soft gold/amber
-    type: ShadingType.CLEAR,
-  };
-
-  const studentBannerShading = {
-    fill: "E0F2FE", // Soft light blue/cyan
-    type: ShadingType.CLEAR,
-  };
-
-  const bodyParagraphs = [];
-
-  // Helper cell creator that splits newlines into separate paragraphs to prevent Word text overlap/clipping
-  const createCell = (text, opts = {}) => {
-    const raw = String(text ?? "");
-    const lines = raw.split("\n");
-    const paragraphs = lines.map(
-      (line) =>
-        new Paragraph({
-          alignment: opts.alignment || AlignmentType.LEFT,
-          spacing: { after: 30, before: 20 },
-          children: [
-            new TextRun({
-              text: line,
-              bold: opts.bold || false,
-              size: opts.size || 19, // 9.5 pt in half-points
-              font: "Calibri",
-              color: opts.color || "000000",
-            }),
-          ],
-        })
-    );
-
-    return new TableCell({
-      shading: opts.shading,
-      columnSpan: opts.columnSpan,
-      children: paragraphs.length > 0 ? paragraphs : [new Paragraph({})],
+  const makePara = (text, bold = false, align = AlignmentType.LEFT, size = 18) =>
+    new Paragraph({
+      alignment: align,
+      spacing: { after: 40 },
+      children: [new TextRun({ text: String(text ?? ""), bold, size, font: "Calibri" })],
     });
-  };
 
-  // 2. Student Submission Information Block (Student Copy Only)
-  if (!isInstructorCopy) {
-    bodyParagraphs.push(
-      new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBorders,
-        rows: [
-          new TableRow({
-            cantSplit: true,
-            children: [
-              createCell("Student Name: __________________________________________________", { bold: true }),
-              createCell("Section / Group: ____________________", { bold: true }),
-            ],
-          }),
-          new TableRow({
-            cantSplit: true,
-            children: [
-              createCell("Student ID Number: ____________________________________________", { bold: true }),
-              createCell("Date Conducted: ____________________", { bold: true }),
-            ],
-          }),
-          new TableRow({
-            cantSplit: true,
-            children: [
-              createCell(`Subject: ${courseCode} — ${courseTitle}`),
-              createCell("Rating / Score: ________ / 100 pts", { bold: true, color: "0369A1" }),
-            ],
-          }),
-        ],
-      })
-    );
-    bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
-  }
+  const makeMultiPara = (lines = [], bold = false, size = 18) =>
+    lines.map((ln) => makePara(ln, bold, AlignmentType.LEFT, size));
 
-  // Optional Vision & Mission Table
+  const makeCell = (children, { shading = null, bold = false, widthPct = null, colSpan = 1, align = AlignmentType.LEFT } = {}) =>
+    new TableCell({
+      columnSpan: colSpan,
+      ...(widthPct ? { width: { size: widthPct, type: WidthType.PERCENTAGE } } : {}),
+      ...(shading ? { shading } : {}),
+      children: Array.isArray(children) ? children : [makePara(children, bold, align)],
+    });
+
+  const makeSignatureTable = () =>
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders,
+      rows: [
+        new TableRow({
+          children: SYLLABUS_SIGNATURE_ROLES.map((s) =>
+            makeCell(
+              [
+                makePara(s.label, false, AlignmentType.LEFT, 16),
+                makePara(meta.sigs[s.key]?.name || "", true, AlignmentType.LEFT, 18),
+                makePara(meta.sigs[s.key]?.title || s.role, false, AlignmentType.LEFT, 16),
+              ],
+              { widthPct: 33 }
+            )
+          ),
+        }),
+      ],
+    });
+
+  const children = [];
+
+  // PAGE 1: Header + Title
+  children.push(
+    makePara(CICT_STATEMENTS.college, true, AlignmentType.LEFT, 22),
+    makePara(`${CICT_STATEMENTS.address} | Tel. ${CICT_STATEMENTS.telephone}`, false, AlignmentType.LEFT, 17),
+    makePara(isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY", true, AlignmentType.RIGHT, 16),
+    makePara("LABORATORY MANUAL & COURSE SYLLABUS", true, AlignmentType.CENTER, 24)
+  );
+
   if (includeVisionMission) {
-    bodyParagraphs.push(
+    children.push(
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBorders,
+        borders,
         rows: [
           new TableRow({
-            cantSplit: true,
             children: [
-              createCell("STI WEST NEGROS UNIVERSITY — INSTITUTIONAL STATEMENTS", {
-                bold: true,
-                shading: yellowHeaderShading,
-              }),
-            ],
-          }),
-          new TableRow({
-            cantSplit: true,
-            children: [
-              new TableCell({
-                children: [
-                  new Paragraph({
-                    children: [
-                      new TextRun({ text: "VISION: ", bold: true, font: "Calibri", size: 18 }),
-                      new TextRun({ text: STI_VISION_MISSION.vision, font: "Calibri", size: 18 }),
-                    ],
-                  }),
-                  new Paragraph({
-                    children: [
-                      new TextRun({ text: "MISSION: ", bold: true, font: "Calibri", size: 18 }),
-                      new TextRun({ text: STI_VISION_MISSION.mission, font: "Calibri", size: 18 }),
-                    ],
-                  }),
-                  new Paragraph({
-                    children: [
-                      new TextRun({ text: "CORE VALUES: ", bold: true, font: "Calibri", size: 18 }),
-                      new TextRun({ text: STI_VISION_MISSION.coreValues, font: "Calibri", size: 18 }),
-                    ],
-                  }),
+              makeCell(
+                [
+                  makePara("STI WNU VISION:", true, AlignmentType.LEFT, 17),
+                  makePara(STI_VISION_MISSION.vision, false, AlignmentType.LEFT, 17),
+                  makePara("STI WNU MISSION:", true, AlignmentType.LEFT, 17),
+                  makePara(STI_VISION_MISSION.mission, false, AlignmentType.LEFT, 17),
+                  makePara("STI WNU CORE VALUES:", true, AlignmentType.LEFT, 17),
+                  makePara(STI_VISION_MISSION.coreValues, false, AlignmentType.LEFT, 17),
                 ],
-              }),
+                { widthPct: 36 }
+              ),
+              makeCell(
+                [
+                  makePara("STI WNU INSTITUTIONAL OUTCOMES:", true, AlignmentType.LEFT, 17),
+                  ...STI_VISION_MISSION.institutionalOutcomes.map((io) =>
+                    makePara(`${io.title} (${io.code}): ${io.text}`, false, AlignmentType.LEFT, 17)
+                  ),
+                ],
+                { widthPct: 64 }
+              ),
             ],
           }),
         ],
       })
     );
-    bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
   }
 
-  // Course Info Table
-  bodyParagraphs.push(
+  // Course Header Info Table
+  const coLines =
+    meta.courseOutcomes.length > 0
+      ? meta.courseOutcomes.map((co, idx) => (typeof co === "string" ? co : `${co.code || `CO${idx + 1}`}. ${co.text || co.description || ""}`))
+      : [""];
+
+  children.push(
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
+      borders,
       rows: [
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell("Course Code", { bold: true, shading: yellowHeaderShading }),
-            createCell("Course Title", { bold: true, shading: yellowHeaderShading }),
-            createCell("Credit", { bold: true, shading: yellowHeaderShading }),
-            createCell("Prerequisite", { bold: true, shading: yellowHeaderShading }),
+            makeCell(`COURSE CODE: ${meta.courseCode}`, { bold: true, widthPct: 22 }),
+            makeCell(`COURSE TITLE: ${meta.courseTitle}`, { bold: true, widthPct: 50 }),
+            makeCell(meta.credit, { bold: true, widthPct: 28 }),
           ],
         }),
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell(courseCode),
-            createCell(courseTitle),
-            createCell(headerMeta.credit || "2 units lec, 1 unit lab"),
-            createCell(headerMeta.prerequisite || "None"),
+            makeCell("COURSE DESCRIPTION:", { bold: true, widthPct: 22 }),
+            makeCell(meta.courseDescription, { colSpan: 2, widthPct: 78 }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            makeCell("PRE-REQUISITE:", { bold: true, widthPct: 22 }),
+            makeCell(meta.prerequisite, { colSpan: 2, widthPct: 78 }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            makeCell(
+              makeMultiPara([
+                "COURSE OUTCOMES:",
+                "Legend:",
+                "I - Introduce (Concepts & Theories)",
+                "E - Evaluation (Applications)",
+                "D - Demonstrate (I+E)",
+                "* - Refer to Attachment A",
+              ], false, 16),
+              { widthPct: 22 }
+            ),
+            makeCell(
+              [
+                makePara("At the end of the course, students should be able to:", true, AlignmentType.LEFT, 17),
+                ...makeMultiPara(coLines, false, 17),
+              ],
+              { widthPct: 50 }
+            ),
+            makeCell(
+              [
+                makePara("BSCS Program Outcomes* (1–10)", true, AlignmentType.CENTER, 17),
+                makePara(
+                  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                    .map((n) => `${n}:${meta.poMatrix?.[n] || meta.poMatrix?.[String(n)] || "-"}`)
+                    .join("  "),
+                  false,
+                  AlignmentType.CENTER,
+                  16
+                ),
+              ],
+              { widthPct: 28 }
+            ),
           ],
         }),
       ],
     })
   );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
 
-  // Lab Details Table
-  const subtopicsText = Array.isArray(labMeta.subtopics) && labMeta.subtopics.length > 0
-    ? labMeta.subtopics.map((s) => `• ${s}`).join("\n")
-    : "Comprehensive laboratory exploration";
-
-  bodyParagraphs.push(
+  // PAGE 2: References & Grading System
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  children.push(
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
+      borders,
       rows: [
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell("Assessment Task", { bold: true, shading: yellowHeaderShading }),
-            createCell("Week", { bold: true, shading: yellowHeaderShading }),
-            createCell("Lab Hours", { bold: true, shading: yellowHeaderShading }),
-            createCell("Topic", { bold: true, shading: yellowHeaderShading }),
-            createCell("Teaching Activity", { bold: true, shading: yellowHeaderShading }),
+            makeCell("MANDATED BOOK:", { bold: true, widthPct: 24 }),
+            makeCell(meta.mandatedBook, { widthPct: 76 }),
           ],
         }),
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell(assessmentTask),
-            createCell(labMeta.week ? `Week ${labMeta.week}` : "Week 1-2"),
-            createCell(labMeta.labHours ? `${labMeta.labHours} hrs` : "3 hrs"),
-            createCell(labMeta.topic || topic?.title || "Laboratory Activity"),
-            createCell(labMeta.teachingActivity || "Lecture-Demonstration"),
+            makeCell("COURSEWARE REFERENCES:", { bold: true, widthPct: 24 }),
+            makeCell(makeMultiPara(meta.coursewareReferences.length ? meta.coursewareReferences : [""]), { widthPct: 76 }),
           ],
         }),
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell(`Subtopics Covered:\n${subtopicsText}`, { columnSpan: 5, size: 18 }),
+            makeCell("BOOK REFERENCES:", { bold: true, widthPct: 24 }),
+            makeCell(makeMultiPara(meta.bookReferences.length ? meta.bookReferences : [""]), { widthPct: 76 }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            makeCell("COURSE REQUIREMENTS:", { bold: true, widthPct: 24 }),
+            makeCell(makeMultiPara(meta.courseRequirements.length ? meta.courseRequirements : [""]), { widthPct: 76 }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            makeCell("GRADING SYSTEM:", { bold: true, widthPct: 24 }),
+            makeCell(
+              makeMultiPara([
+                "The following percentage distribution shall be followed:",
+                ...SYLLABUS_GRADING_DISTRIBUTION.terms.map((t) => `${t.label}: ${t.weight}`),
+                "Total: 100%",
+                "Lecture:",
+                ...SYLLABUS_GRADING_DISTRIBUTION.lectureComponents.map((c) => `${c.label}: ${c.weight}`),
+                "Laboratory:",
+                ...SYLLABUS_GRADING_DISTRIBUTION.laboratoryComponents.map((c) => `${c.label}: ${c.weight}`),
+              ]),
+              { widthPct: 76 }
+            ),
           ],
         }),
       ],
     })
   );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
 
-  // Learning Objectives Table
-  const loTableRows = [
+  // PAGE 3+: Course Content + Lab Activities
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  children.push(makePara("Course Content", true, AlignmentType.CENTER, 20));
+
+  let objNum = 0;
+  const ccRows = [
     new TableRow({
-      cantSplit: true,
       children: [
-        createCell("LO #", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-        createCell("Learning Objective", { bold: true, shading: yellowHeaderShading }),
-        createCell("Bloom's Level", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-        createCell("Course Outcome (CO)", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
+        makeCell("LEARNING OBJECTIVES", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("Week", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("LEC Hrs", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("LAB Hrs", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("TOPICS", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("TEACHING AND LEARNING ACTIVITY", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
+        makeCell("ASSESSMENT TASK", { shading: yellowShading, bold: true, align: AlignmentType.CENTER }),
       ],
+    }),
+    ...meta.contentRows.map((row) => {
+      if (row.isPeriodHeader) {
+        return new TableRow({
+          children: [makeCell(String(row.period || "").toUpperCase(), { shading: periodShading, bold: true, colSpan: 7 })],
+        });
+      }
+      const objs = (Array.isArray(row.learningObjectives) ? row.learningObjectives : []).map((o) => {
+        objNum += 1;
+        const txt = typeof o === "string" ? o : o.text || o.objective || "";
+        return row.isExam ? txt : `${objNum}. ${txt}`;
+      });
+      const subs = Array.isArray(row.subtopics) ? row.subtopics.map((s) => `  ${s}`) : [];
+      const topicLines = [row.topic || "", ...subs].filter(Boolean);
+      const tlas = Array.isArray(row.teachingActivity) ? row.teachingActivity : row.teachingActivity ? [row.teachingActivity] : [""];
+      const tasks = Array.isArray(row.assessmentTask) ? row.assessmentTask : row.assessmentTask ? [row.assessmentTask] : [""];
+      return new TableRow({
+        children: [
+          makeCell(makeMultiPara(objs.length ? objs : [""])),
+          makeCell(row.week || "", { align: AlignmentType.CENTER }),
+          makeCell(fmtHrs(row.lecHrs), { align: AlignmentType.CENTER }),
+          makeCell(fmtHrs(row.labHrs), { align: AlignmentType.CENTER }),
+          makeCell(makeMultiPara(topicLines.length ? topicLines : [""])),
+          makeCell(makeMultiPara(tlas)),
+          makeCell(makeMultiPara(tasks)),
+        ],
+      });
     }),
   ];
 
-  const los = Array.isArray(labMeta.learningObjectives) && labMeta.learningObjectives.length > 0
-    ? labMeta.learningObjectives
-    : [
-        { objective: "Demonstrate conceptual foundations", bloomLevel: "Understanding", co: "CO1" },
-        { objective: "Execute hands-on laboratory exercises and procedures", bloomLevel: "Applying", co: "CO2" },
-        { objective: "Evaluate and reflect on laboratory findings", bloomLevel: "Evaluating", co: "CO3" },
-      ];
+  children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders, rows: ccRows }));
 
-  los.forEach((lo, i) => {
-    loTableRows.push(
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell(`LO${i + 1}`, { bold: true, alignment: AlignmentType.CENTER }),
-          createCell(lo.objective || lo.text || "Objective item"),
-          createCell(lo.bloomLevel || "Applying", { alignment: AlignmentType.CENTER }),
-          createCell(lo.co || `CO${i + 1}`, { bold: true, alignment: AlignmentType.CENTER }),
-        ],
-      })
-    );
-  });
-
-  bodyParagraphs.push(
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
-      rows: loTableRows,
-    })
-  );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
-
-  // Part I: Pre-Lab Section Table
   if (includePre && preLab.length > 0) {
-    const preRows = [
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell(
-            `PART I: PRE-LABORATORY READINESS ACTIVITIES (${LAB_POINTS.PRE_LAB} pts)`,
-            {
-              columnSpan: 5,
-              bold: true,
-              shading: yellowHeaderShading,
-            }
-          ),
-        ],
-      }),
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell("Item #", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Question / Conceptual Task", { bold: true, shading: yellowHeaderShading }),
-          createCell("CO", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Points", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell(
-            isInstructorCopy ? "Model Answer & Verification Key" : "Student Answer Space",
-            { bold: true, shading: yellowHeaderShading }
-          ),
-        ],
-      }),
-    ];
-
-    preLab.forEach((q, i) => {
-      let qText = q.question || q.task || "";
-      if (q.type === "multiple_choice" && q.options) {
-        qText += "\n\nOptions:";
-        Object.entries(q.options).forEach(([k, v]) => {
-          qText += `\n   ${k.toUpperCase()}. ${v}`;
-        });
-      }
-
-      let aText = "";
-      if (isInstructorCopy) {
-        if (q.type === "multiple_choice") {
-          const correctKey = (q.answer || "").toUpperCase();
-          const optionText =
-            q.options && q.options[q.answer?.toLowerCase()]
-              ? ` — ${q.options[q.answer?.toLowerCase()]}`
-              : "";
-          aText = `✓ CORRECT KEY: [ ${correctKey} ]${optionText}`;
-          if (q.explanation) {
-            aText += `\n\nExplanation:\n${q.explanation}`;
-          }
-        } else {
-          aText = `Suggested Model Answer / Solution:\n${q.answer || "Accurate technical response."}`;
-          if (q.verificationCriteria) {
-            aText += `\n\nKey Concepts Expected:\n${q.verificationCriteria}`;
-          }
-        }
-      } else {
-        if (q.type === "multiple_choice") {
-          aText = "Student Answer: [ _____ ]\n";
-        } else {
-          aText =
-            "Student Answer / Solution Space:\n___________________________________________________\n___________________________________________________\n___________________________________________________";
-        }
-      }
-
-      preRows.push(
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(`Q${i + 1}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(qText),
-            createCell(q.co || "CO1", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${q.points || 5} pts`, { alignment: AlignmentType.CENTER }),
-            createCell(aText, {
-              color: isInstructorCopy ? "15803D" : "000000",
-              bold: isInstructorCopy && q.type === "multiple_choice",
-            }),
-          ],
-        })
-      );
-    });
-
-    bodyParagraphs.push(
+    children.push(
+      makePara(`PART I: PRE-LABORATORY ACTIVITIES (${LAB_POINTS.PRE_LAB} pts)`, true, AlignmentType.LEFT, 19),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBorders,
-        rows: preRows,
+        borders,
+        rows: [
+          new TableRow({
+            children: ["Item #", "Question / Conceptual Task", "CO", "Points", isInstructorCopy ? "Model Answer / Key" : "Student Response"].map(
+              (h) => makeCell(h, { shading: yellowShading, bold: true })
+            ),
+          }),
+          ...preLab.map((q, idx) =>
+            new TableRow({
+              children: [
+                makeCell(`Q${idx + 1}`, { bold: true }),
+                makeCell(q.question || q.task || ""),
+                makeCell(q.co || "CO1"),
+                makeCell(`${q.points || 5} pts`),
+                makeCell(isInstructorCopy ? String(q.answer || "") : ""),
+              ],
+            })
+          ),
+        ],
       })
     );
-    bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
   }
 
-  // Part II: In-Lab Section Table
   if (includeIn && inLab.length > 0) {
-    const inRows = [
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell(
-            `PART II: IN-LABORATORY HANDS-ON PROCEDURES (${LAB_POINTS.IN_LAB} pts)`,
-            {
-              columnSpan: 6,
-              bold: true,
-              shading: yellowHeaderShading,
-            }
-          ),
-        ],
-      }),
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell("Step #", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Task / Procedure Instructions", { bold: true, shading: yellowHeaderShading }),
-          createCell("Expected Deliverable", { bold: true, shading: yellowHeaderShading }),
-          createCell("CO", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Points", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell(
-            isInstructorCopy ? "Verification Criteria & Guidance" : "Checklist / Observations",
-            { bold: true, shading: yellowHeaderShading }
-          ),
-        ],
-      }),
-    ];
-
-    inLab.forEach((step, i) => {
-      const partPrefix = step.part ? `[${step.part}]\n` : "";
-      const taskTitle = step.task || `Step ${step.step || i + 1} Procedure`;
-      const instr = step.instruction ? `\n\nInstructions:\n${step.instruction}` : "";
-      const fullTaskCell = `${partPrefix}${taskTitle}${instr}`;
-      const expected = step.expectedOutput || "Successful operation and verifiable output without errors.";
-
-      let evalCell = "";
-      if (isInstructorCopy) {
-        const criteria = step.verificationCriteria || step.answer || "Output precisely matches procedure requirements.";
-        evalCell = `Model Verification Criteria:\n${criteria}`;
-        if (step.instructorNotes) {
-          evalCell += `\n\nTeaching Guidance / Notes:\n${step.instructorNotes}`;
-        }
-      } else {
-        evalCell =
-          "[  ] Step Completed and Verified\n\nStudent Observations / Output Notes:\n___________________________________________________\n___________________________________________________";
-      }
-
-      inRows.push(
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(`Step ${step.step || i + 1}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(fullTaskCell),
-            createCell(expected),
-            createCell(step.co || "CO2", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${step.points || 10} pts`, { alignment: AlignmentType.CENTER }),
-            createCell(evalCell, {
-              color: isInstructorCopy ? "15803D" : "000000",
-            }),
-          ],
-        })
-      );
-    });
-
-    bodyParagraphs.push(
+    children.push(
+      makePara(`PART II: IN-LABORATORY HANDS-ON PROCEDURES (${LAB_POINTS.IN_LAB} pts)`, true, AlignmentType.LEFT, 19),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBorders,
-        rows: inRows,
+        borders,
+        rows: [
+          new TableRow({
+            children: ["Step #", "Task / Procedure Instructions", "Expected Verification", "CO", "Points", isInstructorCopy ? "Validation Criteria" : "Status"].map(
+              (h) => makeCell(h, { shading: yellowShading, bold: true })
+            ),
+          }),
+          ...inLab.map((s, idx) =>
+            new TableRow({
+              children: [
+                makeCell(`Step ${s.step || idx + 1}`, { bold: true }),
+                makeCell([s.t || s.task || "", s.i || s.instruction || ""].filter(Boolean).join("\n")),
+                makeCell(s.g || s.expectedOutput || ""),
+                makeCell(s.co || "CO1"),
+                makeCell(`${s.pts || s.points || 10} pts`),
+                makeCell(isInstructorCopy ? s.v || s.verificationCriteria || "" : "[  ] Verified"),
+              ],
+            })
+          ),
+        ],
       })
     );
-    bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
   }
 
-  // Part III: Post-Lab Section Table
   if (includePost && postLab.length > 0) {
-    const postRows = [
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell(
-            `PART III: POST-LABORATORY ANALYSIS & REFLECTION (${LAB_POINTS.POST_LAB} pts)`,
-            {
-              columnSpan: 5,
-              bold: true,
-              shading: yellowHeaderShading,
-            }
-          ),
-        ],
-      }),
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell("Item #", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Analysis / Reflection Question", { bold: true, shading: yellowHeaderShading }),
-          createCell("CO", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell("Points", { bold: true, shading: yellowHeaderShading, alignment: AlignmentType.CENTER }),
-          createCell(
-            isInstructorCopy ? "Model Answer & Solution Benchmark" : "Student Analysis Space",
-            { bold: true, shading: yellowHeaderShading }
-          ),
-        ],
-      }),
-    ];
-
-    postLab.forEach((q, i) => {
-      let qText = q.question || q.task || "";
-      if (q.type === "multiple_choice" && q.options) {
-        qText += "\n\nOptions:";
-        Object.entries(q.options).forEach(([k, v]) => {
-          qText += `\n   ${k.toUpperCase()}. ${v}`;
-        });
-      }
-
-      let aText = "";
-      if (isInstructorCopy) {
-        if (q.type === "multiple_choice") {
-          const correctKey = (q.answer || "").toUpperCase();
-          const optionText =
-            q.options && q.options[q.answer?.toLowerCase()]
-              ? ` — ${q.options[q.answer?.toLowerCase()]}`
-              : "";
-          aText = `✓ CORRECT KEY: [ ${correctKey} ]${optionText}`;
-        } else {
-          aText = `Suggested Model Answer / Benchmark:\n${q.answer || "Accurate comprehensive synthesis."}`;
-        }
-      } else {
-        if (q.type === "multiple_choice") {
-          aText = "Student Answer: [ _____ ]\n";
-        } else {
-          aText =
-            "Student Analysis & Reflection Space:\n___________________________________________________\n___________________________________________________\n___________________________________________________\n___________________________________________________";
-        }
-      }
-
-      postRows.push(
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(`Item ${i + 1}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(qText),
-            createCell(q.co || "CO3", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${q.points || 10} pts`, { alignment: AlignmentType.CENTER }),
-            createCell(aText, {
-              color: isInstructorCopy ? "15803D" : "000000",
-              bold: isInstructorCopy && q.type === "multiple_choice",
-            }),
-          ],
-        })
-      );
-    });
-
-    bodyParagraphs.push(
+    children.push(
+      makePara(`PART III: POST-LABORATORY EVALUATION & REFLECTION (${LAB_POINTS.POST_LAB} pts)`, true, AlignmentType.LEFT, 19),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: tableBorders,
-        rows: postRows,
-      })
-    );
-    bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
-  }
-
-  // 4/3/2/1/0 Official Rubric Table
-  const rubricData = topic?.rubric || topic?.syllabusLab?.rubric || OFFICIAL_RUBRICS.PROGRAMMING;
-  const rubricTableRows = [
-    new TableRow({
-      cantSplit: true,
-      children: [
-        createCell("OFFICIAL STI WNU CICT LABORATORY GRADING RUBRIC (4/3/2/1/0 Scale)", {
-          columnSpan: 6,
-          bold: true,
-          shading: yellowHeaderShading,
-        }),
-      ],
-    }),
-    new TableRow({
-      cantSplit: true,
-      children: [
-        createCell("Criteria", { bold: true, shading: yellowHeaderShading }),
-        createCell("4 - Exemplary", { bold: true, shading: yellowHeaderShading }),
-        createCell("3 - Proficient", { bold: true, shading: yellowHeaderShading }),
-        createCell("2 - Developing", { bold: true, shading: yellowHeaderShading }),
-        createCell("1 - Beginning", { bold: true, shading: yellowHeaderShading }),
-        createCell("0 - Incomplete", { bold: true, shading: yellowHeaderShading }),
-      ],
-    }),
-  ];
-
-  rubricData.forEach((item) => {
-    rubricTableRows.push(
-      new TableRow({
-        cantSplit: true,
-        children: [
-          createCell(item.criteria, { bold: true }),
-          createCell(item.scale["4"] || "100% complete", { size: 17 }),
-          createCell(item.scale["3"] || "75% complete", { size: 17 }),
-          createCell(item.scale["2"] || "50% complete", { size: 17 }),
-          createCell(item.scale["1"] || "< 50% complete", { size: 17 }),
-          createCell(item.scale["0"] || "No progress", { size: 17 }),
+        borders,
+        rows: [
+          new TableRow({
+            children: ["Item #", "Analysis / Reflection Question", "CO", "Points", isInstructorCopy ? "Model Answer / Rubric" : "Student Response"].map(
+              (h) => makeCell(h, { shading: yellowShading, bold: true })
+            ),
+          }),
+          ...postLab.map((q, idx) =>
+            new TableRow({
+              children: [
+                makeCell(`Item ${idx + 1}`, { bold: true }),
+                makeCell(q.question || q.task || ""),
+                makeCell(q.co || "CO1"),
+                makeCell(`${q.points || 10} pts`),
+                makeCell(isInstructorCopy ? String(q.answer || "") : ""),
+              ],
+            })
+          ),
         ],
       })
     );
-  });
+  }
 
-  bodyParagraphs.push(
+  // LAST PAGE: Attachment A
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  children.push(
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
-      rows: rubricTableRows,
-    })
-  );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
-
-  // Total Points Summary Row
-  let totalPtsString = `TOTAL EVALUATION: Pre-Lab (${LAB_POINTS.PRE_LAB} pts) + In-Lab (${LAB_POINTS.IN_LAB} pts) + Post-Lab (${LAB_POINTS.POST_LAB} pts) = 100 pts.`;
-  if (!includePre && includeIn && !includePost) totalPtsString = `TOTAL EVALUATION: In-Lab = ${LAB_POINTS.IN_LAB} pts.`;
-  else if (includePre && !includeIn && !includePost) totalPtsString = `TOTAL EVALUATION: Pre-Lab = ${LAB_POINTS.PRE_LAB} pts.`;
-  else if (!includePre && !includeIn && includePost) totalPtsString = `TOTAL EVALUATION: Post-Lab = ${LAB_POINTS.POST_LAB} pts.`;
-
-  bodyParagraphs.push(
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
+      borders,
       rows: [
         new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(totalPtsString, { bold: true, alignment: AlignmentType.CENTER, size: 20 }),
-          ],
-        }),
-      ],
-    })
-  );
-  bodyParagraphs.push(new Paragraph({ spacing: { after: 120 } }));
-
-  // 4-Column Official Signature Table
-  bodyParagraphs.push(
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: tableBorders,
-      rows: [
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell("Prepared by:", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell("Reviewed by:", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell("Verified by:", { bold: true, alignment: AlignmentType.CENTER }),
-            createCell("Approved by:", { bold: true, alignment: AlignmentType.CENTER }),
-          ],
+          children: [makeCell("ATTACHMENT A — BSCS Program Outcomes", { shading: yellowShading, bold: true, colSpan: 2, align: AlignmentType.CENTER })],
         }),
         new TableRow({
-          cantSplit: true,
           children: [
-            createCell("\n\n\n", { alignment: AlignmentType.CENTER }),
-            createCell("\n\n\n", { alignment: AlignmentType.CENTER }),
-            createCell("\n\n\n", { alignment: AlignmentType.CENTER }),
-            createCell("\n\n\n", { alignment: AlignmentType.CENTER }),
+            makeCell("Code", { bold: true, widthPct: 14, align: AlignmentType.CENTER }),
+            makeCell("Program Outcomes/Competencies", { bold: true, widthPct: 86, align: AlignmentType.CENTER }),
           ],
         }),
-        new TableRow({
-          cantSplit: true,
-          children: [
-            createCell(`${activeSigs.preparedBy.name}\n${activeSigs.preparedBy.title}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${activeSigs.reviewedBy.name}\n${activeSigs.reviewedBy.title}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${activeSigs.verifiedBy.name}\n${activeSigs.verifiedBy.title}`, { bold: true, alignment: AlignmentType.CENTER }),
-            createCell(`${activeSigs.approvedBy.name}\n${activeSigs.approvedBy.title}`, { bold: true, alignment: AlignmentType.CENTER }),
-          ],
-        }),
+        ...BSCS_PROGRAM_OUTCOMES.map((po) =>
+          new TableRow({
+            children: [
+              makeCell(po.code, { bold: true, widthPct: 14, align: AlignmentType.CENTER }),
+              makeCell(po.description, { widthPct: 86 }),
+            ],
+          })
+        ),
       ],
     })
   );
 
-  // Build Full Document
   const doc = new Document({
     sections: [
       {
-        properties: {},
-        headers: {
-          default: new Header({
-            children: [
-              new Table({
-                width: { size: 100, type: WidthType.PERCENTAGE },
-                borders: {
-                  top: { style: BorderStyle.NONE },
-                  bottom: { style: BorderStyle.SINGLE, size: 12, color: "0056B3" },
-                  left: { style: BorderStyle.NONE },
-                  right: { style: BorderStyle.NONE },
-                  insideHorizontal: { style: BorderStyle.NONE },
-                  insideVertical: { style: BorderStyle.NONE },
-                },
-                rows: [
-                  new TableRow({
-                    children: [
-                      new TableCell({
-                        width: { size: 60, type: WidthType.PERCENTAGE },
-                        children: [
-                          new Paragraph({
-                            children: [
-                              new TextRun({ text: "College of Information and Communications Technology\n", bold: true, size: 20, color: "003366", font: "Calibri" }),
-                              new TextRun({ text: "Burgos Street, Bacolod City,\nNegros Occidental, Philippines 6100\nTel. (034) 434 4561 local (157)", size: 15, color: "475569", font: "Calibri" }),
-                            ],
-                          }),
-                        ],
-                      }),
-                      new TableCell({
-                        width: { size: 40, type: WidthType.PERCENTAGE },
-                        children: [
-                          new Paragraph({
-                            alignment: AlignmentType.RIGHT,
-                            children: [
-                              new TextRun({ text: "LABORATORY MANUAL\n", bold: true, size: 24, font: "Calibri", color: "0056B3" }),
-                              new TextRun({ text: `${courseCode.toUpperCase()}\n`, bold: true, size: 18, font: "Calibri", color: "334155" }),
-                              new TextRun({
-                                text: isInstructorCopy ? "INSTRUCTOR COPY" : "STUDENT COPY",
-                                bold: true,
-                                size: 15,
-                                font: "Calibri",
-                                color: "64748B",
-                              }),
-                            ],
-                          }),
-                        ],
-                      }),
-                    ],
-                  }),
-                ],
-              }),
-            ],
-          }),
+        properties: {
+          page: {
+            size: {
+              orientation: PageOrientation.LANDSCAPE,
+            },
+            margin: { top: 540, bottom: 720, left: 540, right: 540 },
+          },
         },
         footers: {
           default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({
-                    text: `${courseCode} - ${assessmentTask} • ${isInstructorCopy ? "INSTRUCTOR COPY" : "STUDENT COPY"} — Page `,
-                    size: 18,
-                    font: "Calibri",
-                  }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 18, font: "Calibri" }),
-                  new TextRun({ text: " of ", size: 18, font: "Calibri" }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 18, font: "Calibri" }),
-                ],
-              }),
-            ],
+            children: [makeSignatureTable()],
           }),
         },
-        children: bodyParagraphs,
+        children,
       },
     ],
   });
 
-  const weekLabel = labMeta.week || topic?.weekLabel || topic?.week || "";
   const filename = getExportFilename({
-    courseCode,
-    assessmentTask,
+    courseCode: meta.courseCode || "LAB",
+    assessmentTask: meta.assessmentTask,
     section,
     isInstructorCopy,
     extension: "docx",
-    weekLabel,
+    weekLabel: meta.weekLabel,
   });
 
-  // Browser download
+  const blob = await Packer.toBlob(doc);
   if (typeof window !== "undefined" && window.document) {
-    const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -1391,52 +1079,29 @@ export async function exportLabToDocx({
 // CONVENIENCE DEDICATED EXPORT METHODS FOR INSTRUCTOR & STUDENT VERSIONS
 // ============================================================================
 
-/**
- * Exports the complete editable Word (.docx) Instructor Version (With Answer Key)
- */
 export async function exportInstructorManualDocx(params) {
   return await exportLabToDocx({ ...params, isInstructorCopy: true });
 }
 
-/**
- * Exports the complete editable Word (.docx) Student Version (Without Answer Key)
- */
 export async function exportStudentManualDocx(params) {
   return await exportLabToDocx({ ...params, isInstructorCopy: false });
 }
 
-/**
- * Automatically exports BOTH versions in Word (.docx) format:
- * 1. Instructor Version (With Answer Key)
- * 2. Student Version (Without Answer Key)
- */
 export async function exportBothManualVersionsDocx(params) {
   const instructorDoc = await exportInstructorManualDocx(params);
-  // Brief pause so browser permits successive file downloads
   await new Promise((resolve) => setTimeout(resolve, 800));
   const studentDoc = await exportStudentManualDocx(params);
   return { instructorDoc, studentDoc };
 }
 
-/**
- * Exports the PDF Instructor Version (With Answer Key)
- */
 export async function exportInstructorManualPdf(params) {
   return await exportLabToPdf({ ...params, isInstructorCopy: true });
 }
 
-/**
- * Exports the PDF Student Version (Without Answer Key)
- */
 export async function exportStudentManualPdf(params) {
   return await exportLabToPdf({ ...params, isInstructorCopy: false });
 }
 
-/**
- * Automatically exports BOTH versions in PDF format:
- * 1. Instructor Version (With Answer Key)
- * 2. Student Version (Without Answer Key)
- */
 export async function exportBothManualVersionsPdf(params) {
   const instructorPdf = await exportInstructorManualPdf(params);
   await new Promise((resolve) => setTimeout(resolve, 800));

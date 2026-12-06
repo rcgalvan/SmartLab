@@ -21,26 +21,9 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
   const [filterSubject, setFilterSubject] = useState("");
   const [filterSection, setFilterSection] = useState("");
 
-  const schoolYears = getSchoolYears();
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
-  );
-  const currentSY =
-    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
-    selectedSchoolYear ||
-    getSelectedSchoolYear();
-
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
-  };
+  const currentSY = getActiveSchoolYear();
+  const selectedSyId = currentSY.id;
+  const handleSchoolYearChange = () => {};
 
   const mySubjects = getFacultySubjects(user.id, currentSY.id);
   const mySubjectIds = new Set(mySubjects.map((s) => String(s.id)));

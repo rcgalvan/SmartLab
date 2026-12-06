@@ -11,6 +11,7 @@ import {
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS, INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
@@ -402,92 +403,88 @@ export default function ClassListHistory({ user, setPage, sidebar, selectedSchoo
           onBack={() => handleNav("dashboard")}
         />
 
-        <div className="ph" style={{ marginBottom: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
-            <div>
-              <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                Class List Import History <AppIcon name="history" size={24} style={{ color: "#2D5F9F" }} />
-              </h1>
-              <p>
-                {isStaffAdmin
-                  ? "Administrative monitoring and reporting of all faculty-submitted class list imports, enrollments, and import statuses."
-                  : "Audit trail of your student roster imports, account generation batches, and subject enrollments."}
-              </p>
-            </div>
+        <div className="fac jb mb20" style={{ flexWrap: "wrap", gap: 16 }}>
+          <div className="ph" style={{ margin: 0 }}>
+            <h1>Class List Import History</h1>
+            <p>
+              {isStaffAdmin
+                ? "Administrative monitoring and reporting of all faculty-submitted class list imports, enrollments, and import statuses."
+                : "Audit trail of your student roster imports, account generation batches, and subject enrollments."}
+            </p>
+          </div>
 
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
-                <AppIcon name="download" size={15} /> Export CSV
+          <div className="fac gap7" style={{ flexWrap: "wrap" }}>
+            <SchoolYearFilter />
+            <button type="button" className="btn btn-outline btn-sm" onClick={handleExportCsv}>
+              <AppIcon name="download" size={15} /> Export CSV
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleExportPdf}>
+              <AppIcon name="fileText" size={15} /> Export PDF
+            </button>
+            {!isStaffAdmin && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => handleNav("import-classlist")}
+              >
+                <AppIcon name="plus" size={15} /> Import New Class List
               </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleExportPdf}>
-                <AppIcon name="fileText" size={15} /> Export PDF
-              </button>
-              {!isStaffAdmin && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => handleNav("import-classlist")}
-                  style={{ background: "#0066cc", borderColor: "#0066cc" }}
-                >
-                  <AppIcon name="plus" size={15} /> Import New Class List
-                </button>
-              )}
-            </div>
+            )}
           </div>
         </div>
 
         {/* Summary Statistics */}
-        <div className="stats-grid" style={{ marginBottom: 20 }}>
+        <div className="stat-grid mb20">
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#eff6ff", color: "#1d4ed8" }}>
-              <AppIcon name="history" size={20} />
+            <div className="stat-icon si-blue">
+              <AppIcon name="history" size={22} />
             </div>
             <div>
-              <div className="stat-v">{stats.totalImports}</div>
-              <div className="stat-l">Total Imports</div>
+              <div className="sv">{stats.totalImports}</div>
+              <div className="sl">Total Imports</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#ecfdf5", color: "#047857" }}>
-              <AppIcon name="checkCircle" size={20} />
+            <div className="stat-icon si-green">
+              <AppIcon name="checkCircle" size={22} />
             </div>
             <div>
-              <div className="stat-v">{stats.successfulImports}</div>
-              <div className="stat-l">Successful Imports</div>
+              <div className="sv">{stats.successfulImports}</div>
+              <div className="sl">Successful Imports</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#fef2f2", color: "#dc2626" }}>
-              <AppIcon name="alert" size={20} />
+            <div className="stat-icon si-red">
+              <AppIcon name="alert" size={22} />
             </div>
             <div>
-              <div className="stat-v">{stats.failedImports}</div>
-              <div className="stat-l">Failed Imports</div>
+              <div className="sv">{stats.failedImports}</div>
+              <div className="sl">Failed Imports</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#f5f3ff", color: "#6d28d9" }}>
-              <AppIcon name="users" size={20} />
+            <div className="stat-icon si-sky">
+              <AppIcon name="users" size={22} />
             </div>
             <div>
-              <div className="stat-v">{stats.totalStudentsImported}</div>
-              <div className="stat-l">Total Students Imported</div>
+              <div className="sv">{stats.totalStudentsImported}</div>
+              <div className="sl">Total Students Imported</div>
             </div>
           </div>
         </div>
 
         {/* Multi-Filter & Alphabetical Organization Bar */}
         <div className="card mb20">
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-              <AppIcon name="filter" size={15} /> Filter &amp; Sort Import Records
-            </span>
+          <div className="card-h">
+            <h3>
+              <AppIcon name="filter" size={16} /> Filter &amp; Sort Import Records
+            </h3>
             <button type="button" className="btn btn-ghost btn-xs" onClick={resetFilters}>
               <AppIcon name="refresh" size={13} /> Reset Filters
             </button>
           </div>
-          <div className="card-b" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+          <div className="card-b">
+            <div className="g3">
               <div className="fg" style={{ margin: 0 }}>
                 <label className="fl">School Year</label>
                 <select className="fc" value={filterSyId} onChange={(e) => handleSchoolYearSelect(e.target.value)}>

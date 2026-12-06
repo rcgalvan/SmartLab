@@ -144,9 +144,6 @@ const OFFICIAL_CURRICULUM = [
   { code: "INTE1013", name: "IT Service Management", yearLevel: "4th Year", yearLevelNum: 4, semester: "1st Semester", semesterNum: 1, lecUnits: 3, labUnits: 0, totalUnits: 3, prerequisites: [] },
   { code: "INSY1005", name: "Information Assurance and Security (Data Privacy)", yearLevel: "4th Year", yearLevelNum: 4, semester: "1st Semester", semesterNum: 1, lecUnits: 2, labUnits: 1, totalUnits: 3, prerequisites: ["INSY1010"] },
   { code: "INTE1030", name: "Network Technology 2", yearLevel: "4th Year", yearLevelNum: 4, semester: "1st Semester", semesterNum: 1, lecUnits: 2, labUnits: 1, totalUnits: 3, prerequisites: ["INTE1005"] },
-
-  // FOURTH YEAR - SECOND SEMESTER (1 subject: 0 LEC, 9 LAB, 9 TOTAL)
-  { code: "INTE1043", name: "IT Practicum (486 hours)", yearLevel: "4th Year", yearLevelNum: 4, semester: "2nd Semester", semesterNum: 2, lecUnits: 0, labUnits: 9, totalUnits: 9, prerequisites: ["Candidate for Graduation"] },
 ];
 
 function verifyTotals() {
@@ -172,10 +169,10 @@ function verifyTotals() {
     console.log(`${k}: ${v.count} subjects | LEC=${v.lec}, LAB=${v.lab}, TOTAL=${v.total}`);
   }
   console.log(`GRAND TOTAL: ${OFFICIAL_CURRICULUM.length} subjects | LEC=${grandLec}, LAB=${grandLab}, TOTAL=${grandTotal}`);
-  if (grandLec !== 130 || grandLab !== 36 || grandTotal !== 166) {
-    throw new Error(`Grand total mismatch! Expected 130/36/166, got ${grandLec}/${grandLab}/${grandTotal}`);
+  if (grandLec !== 130 || grandLab !== 27 || grandTotal !== 157) {
+    throw new Error(`Grand total mismatch! Expected 130/27/157, got ${grandLec}/${grandLab}/${grandTotal}`);
   }
-  console.log("✓ Math verified: 130 LEC, 36 LAB, 166 TOTAL across 56 subjects!\n");
+  console.log("✓ Math verified: 130 LEC, 27 LAB, 157 TOTAL across 55 subjects!\n");
 }
 
 function formatCredit(lec, lab) {

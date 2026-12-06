@@ -71,18 +71,13 @@ export const ADMIN_SIDEBAR_ITEMS = [
   },
 ];
 
-export const getSuperAdminSidebarItems = (pendingCount = 0) => [
+export const getSuperAdminSidebarItems = () => [
   {
     label: null,
     items: [
       { key: "dashboard", icon: "dashboard", label: "Dashboard" },
-      {
-        key: "pending",
-        icon: "pending",
-        label: "Pending Approvals",
-        ...(pendingCount > 0 ? { count: pendingCount } : {}),
-      },
       { key: "accounts", icon: "accounts", label: "Account Management" },
+      { key: "academic-term", icon: "calendar", label: "Academic Year & Semester" },
     ],
   },
   {

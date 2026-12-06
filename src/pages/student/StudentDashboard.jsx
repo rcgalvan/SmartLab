@@ -47,7 +47,6 @@ export const STUDENT_SIDEBAR_ITEMS = [
 export default function StudentDashboard({ user, page = "dashboard", setPage }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [selectedSyId, setSelectedSyId] = useState(() => getActiveSchoolYear().id);
   const [quickCode, setQuickCode] = useState("");
   const [quickMsg, setQuickMsg] = useState(null);
   const [mustChangePw, setMustChangePw] = useState(() => Boolean(user?.mustChangePassword));
@@ -59,8 +58,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   }, []);
 
   const activeSY = getActiveSchoolYear();
-  const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || activeSY;
+  const currentSY = activeSY;
 
   // Robust ID comparison matching string or number, with fallback to authoritative curriculum subjects
   const allSubjects = (DB.subjects || []).filter(
@@ -181,14 +179,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
             </p>
           </div>
 
-          <SchoolYearFilter
-            selectedYearId={selectedSyId}
-            onChange={(sy) => {
-              setSelectedSyId(sy.id);
-              forceUpdate((n) => n + 1);
-            }}
-            showManageButton={false}
-          />
+          <SchoolYearFilter />
         </div>
 
         {quickMsg && (

@@ -4,13 +4,14 @@ import autoTable from "jspdf-autotable";
 import {
   DB,
   subscribeDB,
-  getSchoolYears,
   getActiveSchoolYear,
+  getActiveSemester,
   getAssignedFaculty,
   getFacultySubjects,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
+import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import AppIcon from "../../components/common/AppIcon";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES, ROLE_HOME } from "../../routes/routeConfig";
@@ -80,12 +81,11 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
   const isInstructor = user?.role === "instructor";
   const isAdminOrSuper = isAdmin || isSuperAdmin;
 
-  const schoolYears = getSchoolYears();
   const activeSY = getActiveSchoolYear();
+  const activeSemester = getActiveSemester();
+  const filterSY = activeSY?.id || "";
 
   const [activeTab, setActiveTab] = useState("completion");
-  const [filterSY, setFilterSY] = useState(activeSY?.id || "");
-  const [filterSemester, setFilterSemester] = useState("");
   const [filterSubjectId, setFilterSubjectId] = useState("");
   const [filterInstructorId, setFilterInstructorId] = useState("");
   const [filterSection, setFilterSection] = useState("");
@@ -116,8 +116,8 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     if (isSuperAdmin) {
       const map = {
         dashboard: ROUTES.SUPER_ADMIN.DASHBOARD,
-        pending: ROUTES.SUPER_ADMIN.PENDING,
         accounts: ROUTES.SUPER_ADMIN.ACCOUNTS,
+        "academic-term": ROUTES.SUPER_ADMIN.ACADEMIC_TERM,
         history: ROUTES.SUPER_ADMIN.AUDIT,
       };
       if (map[target]) router.navigate(map[target]);
@@ -138,41 +138,36 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         manuals: ROUTES.INSTRUCTOR.MANUALS,
         topics: ROUTES.INSTRUCTOR.TOPICS,
         submissions: ROUTES.INSTRUCTOR.SUBMISSIONS,
-        codes: ROUTES.INSTRUCTOR.CODES,
+        "import-classlist": ROUTES.INSTRUCTOR.IMPORT_CLASS_LIST,
+        "import-history": ROUTES.INSTRUCTOR.IMPORT_HISTORY,
         students: ROUTES.INSTRUCTOR.STUDENTS,
-        curriculum: ROUTES.INSTRUCTOR.CURRICULUM,
       };
       if (map[target]) router.navigate(map[target]);
     }
   };
 
-  const pendingCount = (DB.pendingAccounts || []).filter(
-    (p) => p.status === "pending" || p.accountStatus === "pending"
-  ).length;
-
   const defaultSidebar =
     sidebar ||
     (isSuperAdmin
-      ? getSuperAdminSidebarItems(pendingCount)
+      ? getSuperAdminSidebarItems()
       : isAdmin
       ? ADMIN_SIDEBAR_ITEMS
       : INSTRUCTOR_SIDEBAR_ITEMS);
 
-  // Scope subjects based on role (instructors only see their assigned subjects)
   const accessibleSubjects = useMemo(() => {
     const base = isInstructor
       ? getFacultySubjects(user?.id, filterSY || undefined)
-      : DB.subjects || [];
+      : (DB.subjects || []).filter(
+          (s) => !s.schoolYearId || !filterSY || String(s.schoolYearId) === String(filterSY)
+        );
     return sortCurriculumSubjects(base);
   }, [isInstructor, user?.id, filterSY, DB.subjects, DB.subjectAssignments]);
 
-  // Faculty options for filter dropdown
   const instructorOptions = useMemo(() => {
     const users = (DB.users || []).filter((u) => u.role === "instructor");
     return users.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   }, [DB.users]);
 
-  // Section options from enrollments and students
   const sectionOptions = useMemo(() => {
     const set = new Set();
     (DB.enrollments || []).forEach((e) => {
@@ -184,34 +179,24 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     return Array.from(set).sort();
   }, [DB.enrollments, DB.users]);
 
-  // Filtered subjects based on semester, subject, and instructor filters
   const filteredSubjects = useMemo(() => {
     return accessibleSubjects.filter((s) => {
       if (filterSubjectId && String(s.id) !== String(filterSubjectId)) return false;
-      if (filterSemester) {
-        const { semester } = extractYearAndSemester(s);
-        if (semester !== filterSemester) return false;
-      }
       if (filterInstructorId && isAdminOrSuper) {
-        const assigned = getAssignedFaculty(s.id, filterSY || undefined) || [];
-        const matchAssigned = assigned.some(
+        const assignedList = (DB.subjectAssignments || []).filter(
           (a) =>
-            String(a.facultyId) === String(filterInstructorId) ||
-            String(a.id) === String(filterInstructorId)
+            String(a.subjectId) === String(s.id) &&
+            (!a.schoolYearId || String(a.schoolYearId) === String(filterSY))
+        );
+        const matchAssigned = assignedList.some(
+          (a) => String(a.facultyId) === String(filterInstructorId)
         );
         const matchLegacy = String(s.instructorId) === String(filterInstructorId);
         if (!matchAssigned && !matchLegacy) return false;
       }
       return true;
     });
-  }, [
-    accessibleSubjects,
-    filterSubjectId,
-    filterSemester,
-    filterInstructorId,
-    filterSY,
-    isAdminOrSuper,
-  ]);
+  }, [accessibleSubjects, filterSubjectId, filterInstructorId, filterSY, isAdminOrSuper, DB.subjectAssignments]);
 
   const filteredSubjectIds = useMemo(
     () => new Set(filteredSubjects.map((s) => String(s.id))),
@@ -226,13 +211,6 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     return m;
   }, [DB.users]);
 
-  const subjectMap = useMemo(() => {
-    const m = new Map();
-    (DB.subjects || []).forEach((s) => m.set(String(s.id), s));
-    return m;
-  }, [DB.subjects]);
-
-  // Filter enrollments by subject, school year, and section
   const filteredEnrollments = useMemo(() => {
     return (DB.enrollments || []).filter((e) => {
       if (!filteredSubjectIds.has(String(e.subjectId))) return false;
@@ -244,7 +222,6 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     });
   }, [DB.enrollments, filteredSubjectIds, filterSY, filterSection, studentMap]);
 
-  // Filter submissions by subject, section, date range
   const filteredSubmissions = useMemo(() => {
     return (DB.submissions || []).filter((sub) => {
       const topic = (DB.topics || []).find((t) => String(t.id) === String(sub.topicId));
@@ -258,18 +235,8 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
       if ((dateFrom || dateTo) && !inDateRange(ts, dateFrom, dateTo)) return false;
       return true;
     });
-  }, [
-    DB.submissions,
-    DB.topics,
-    filteredSubjectIds,
-    isInstructor,
-    studentMap,
-    filterSection,
-    dateFrom,
-    dateTo,
-  ]);
+  }, [DB.submissions, DB.topics, filteredSubjectIds, isInstructor, studentMap, filterSection, dateFrom, dateTo]);
 
-  // 1. Pre-Lab & Post-Lab Completion Rows (per subject)
   const completionRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return filteredSubjects
@@ -302,7 +269,7 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         return {
           id: subj.id,
           code: subj.code,
-          title: subj.title,
+          title: subj.title || subj.name,
           enrolledCount,
           publishedManuals: publishedManuals.length,
           prelabDone,
@@ -316,12 +283,11 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
       .filter(
         (r) =>
           !q ||
-          r.code?.toLowerCase().includes(q) ||
-          r.title?.toLowerCase().includes(q)
+          (r.code || "").toLowerCase().includes(q) ||
+          (r.title || "").toLowerCase().includes(q)
       );
   }, [filteredSubjects, filteredEnrollments, filteredSubmissions, DB.manuals, DB.topics, search]);
 
-  // 2. Student Performance Analytics Rows
   const performanceRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     const byStudent = new Map();
@@ -388,14 +354,13 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [filteredEnrollments, filteredSubmissions, studentMap, search]);
 
-  // 3. Faculty Activity Logs
   const facultyLogRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     const instructorNameFilter = filterInstructorId
       ? instructorOptions.find((u) => String(u.id) === String(filterInstructorId))?.name?.toLowerCase()
       : null;
 
-    const logs = (DB.auditLog || [])
+    return (DB.auditLog || [])
       .filter((a) => {
         if (isInstructor && user?.name && a.actorName !== user.name) return false;
         if (instructorNameFilter && (a.actorName || "").toLowerCase() !== instructorNameFilter) {
@@ -419,22 +384,21 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         target: a.target || "—",
         at: a.at,
       }));
-
-    return logs;
   }, [DB.auditLog, isInstructor, user?.name, filterInstructorId, instructorOptions, dateFrom, dateTo, search]);
 
-  // 4. Administrative Summary Rows
   const adminSummaryRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return filteredSubjects
       .map((subj) => {
         const sid = String(subj.id);
         const { yearLevel, semester } = extractYearAndSemester(subj);
-        const assigned = getAssignedFaculty(subj.id, filterSY || undefined) || [];
+        const assignedList = (DB.subjectAssignments || []).filter(
+          (a) => String(a.subjectId) === sid && String(a.schoolYearId) === String(filterSY)
+        );
         const facultyNames =
-          assigned.length > 0
-            ? assigned.map((f) => f.name).join(", ")
-            : subj.instructorName || "Unassigned";
+          assignedList.length > 0
+            ? Array.from(new Set(assignedList.map((f) => f.facultyName))).join(", ")
+            : getAssignedFaculty(subj.id, filterSY)?.name || "Unassigned";
 
         const manuals = (DB.manuals || []).filter((m) => String(m.subjectId) === sid);
         const publishedCount = manuals.filter((m) => m.published).length;
@@ -448,10 +412,10 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         return {
           id: subj.id,
           code: subj.code,
-          title: subj.title,
+          title: subj.title || subj.name,
           yearSem: [yearLevel, semester].filter(Boolean).join(" • ") || "—",
           facultyNames,
-          hasFaculty: assigned.length > 0 || Boolean(subj.instructorName),
+          hasFaculty: assignedList.length > 0 || Boolean(subj.instructorId),
           publishedCount,
           draftCount,
           enrolledCount,
@@ -461,13 +425,12 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
       .filter(
         (r) =>
           !q ||
-          r.code?.toLowerCase().includes(q) ||
-          r.title?.toLowerCase().includes(q) ||
-          r.facultyNames?.toLowerCase().includes(q)
+          (r.code || "").toLowerCase().includes(q) ||
+          (r.title || "").toLowerCase().includes(q) ||
+          (r.facultyNames || "").toLowerCase().includes(q)
       );
-  }, [filteredSubjects, filteredEnrollments, filteredSubmissions, DB.manuals, DB.topics, filterSY, search]);
+  }, [filteredSubjects, filteredEnrollments, filteredSubmissions, DB.manuals, DB.topics, DB.subjectAssignments, filterSY, search]);
 
-  // KPI cards
   const totalSubmissions = filteredSubmissions.length;
   const gradedSubmissions = filteredSubmissions.filter((s) => s.status === "graded").length;
   const publishedManualsTotal = useMemo(
@@ -478,7 +441,6 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     [DB.manuals, filteredSubjectIds]
   );
 
-  // Export handlers
   const getExportData = () => {
     if (activeTab === "completion") {
       return {
@@ -583,9 +545,8 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     doc.text(`SMARTLAB — ${title}`, 40, 40);
     doc.setFontSize(9);
     doc.setTextColor(90);
-    const syLabel = schoolYears.find((sy) => sy.id === filterSY)?.label || "All Academic Years";
     doc.text(
-      `Generated by: ${user?.name || "User"} (${user?.role || ""}) | Academic Year: ${syLabel} | Generated: ${new Date().toLocaleString()}`,
+      `Generated by: ${user?.name || "User"} (${user?.role || ""}) | Term: SY ${activeSY?.schoolYearName || "2026–2027"}, ${activeSemester} | Generated: ${new Date().toLocaleString()}`,
       40,
       58
     );
@@ -602,8 +563,6 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
   };
 
   const resetFilters = () => {
-    setFilterSY(activeSY?.id || "");
-    setFilterSemester("");
     setFilterSubjectId("");
     setFilterInstructorId("");
     setFilterSection("");
@@ -624,114 +583,93 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
           onBack={() => handleNav("dashboard")}
         />
 
-        <div className="ph" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
-          <div>
+        <div className="fac jb mb20" style={{ flexWrap: "wrap", gap: 16 }}>
+          <div className="ph" style={{ margin: 0 }}>
             <h1>Academic &amp; Administrative Reports</h1>
             <p>
               Real-time analytics for Pre-Lab/Post-Lab completion, student performance, faculty activity logs, and curriculum readiness.
             </p>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
-              <AppIcon name="download" size={16} /> Export CSV
+          <div className="fac gap7" style={{ flexWrap: "wrap" }}>
+            <SchoolYearFilter />
+            <button type="button" className="btn btn-outline btn-sm" onClick={handleExportCsv}>
+              <AppIcon name="download" size={15} /> Export CSV
             </button>
             <button type="button" className="btn btn-primary btn-sm" onClick={handleExportPdf}>
-              <AppIcon name="fileText" size={16} /> Export PDF
+              <AppIcon name="fileText" size={15} /> Export PDF
             </button>
           </div>
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="stats-grid" style={{ marginBottom: "1.25rem" }}>
+        <div className="stat-grid mb20">
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#eff6ff", color: "#1d4ed8" }}>
-              <AppIcon name="book" size={20} />
+            <div className="stat-icon si-blue">
+              <AppIcon name="book" size={22} />
             </div>
             <div>
-              <div className="stat-v">{filteredSubjects.length}</div>
-              <div className="stat-l">Scoped Subjects</div>
+              <div className="sv">{filteredSubjects.length}</div>
+              <div className="sl">Scoped Subjects</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#ecfdf5", color: "#047857" }}>
-              <AppIcon name="checkCircle" size={20} />
+            <div className="stat-icon si-green">
+              <AppIcon name="checkCircle" size={22} />
             </div>
             <div>
-              <div className="stat-v">{publishedManualsTotal}</div>
-              <div className="stat-l">Published Manuals</div>
+              <div className="sv">{publishedManualsTotal}</div>
+              <div className="sl">Published Manuals</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#fffbeb", color: "#b45309" }}>
-              <AppIcon name="clipboard" size={20} />
+            <div className="stat-icon si-amber">
+              <AppIcon name="clipboard" size={22} />
             </div>
             <div>
-              <div className="stat-v">{totalSubmissions}</div>
-              <div className="stat-l">Filtered Submissions</div>
+              <div className="sv">{totalSubmissions}</div>
+              <div className="sl">Filtered Submissions</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-ic" style={{ background: "#f5f3ff", color: "#6d28d9" }}>
-              <AppIcon name="award" size={20} />
+            <div className="stat-icon si-sky">
+              <AppIcon name="award" size={22} />
             </div>
             <div>
-              <div className="stat-v">{gradedSubmissions}</div>
-              <div className="stat-l">Graded Activities</div>
+              <div className="sv">{gradedSubmissions}</div>
+              <div className="sl">Graded Activities</div>
             </div>
           </div>
         </div>
 
         {/* Filters Card */}
-        <div className="card" style={{ marginBottom: "1.25rem" }}>
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+        <div className="card mb20">
+          <div className="card-h">
+            <h3>
               <AppIcon name="filter" size={16} /> Report Filters
-            </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
-              <AppIcon name="refresh" size={14} /> Reset
+            </h3>
+            <button type="button" className="btn btn-ghost btn-xs" onClick={resetFilters}>
+              <AppIcon name="refresh" size={13} /> Reset
             </button>
           </div>
           <div className="card-b">
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: "0.75rem" }}>
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Academic Year</label>
-                <select className="sel" value={filterSY} onChange={(e) => setFilterSY(e.target.value)}>
-                  <option value="">All Academic Years</option>
-                  {schoolYears.map((sy) => (
-                    <option key={sy.id} value={sy.id}>
-                      {sy.label} {sy.status === "active" ? "(Active)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Semester</label>
-                <select className="sel" value={filterSemester} onChange={(e) => setFilterSemester(e.target.value)}>
-                  <option value="">All Semesters</option>
-                  <option value="1st Semester">1st Semester</option>
-                  <option value="2nd Semester">2nd Semester</option>
-                  <option value="Summer">Summer</option>
-                </select>
-              </div>
-
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Subject</label>
-                <select className="sel" value={filterSubjectId} onChange={(e) => setFilterSubjectId(e.target.value)}>
+            <div className="g3">
+              <div className="fg">
+                <label className="fl">Subject</label>
+                <select className="fc" value={filterSubjectId} onChange={(e) => setFilterSubjectId(e.target.value)}>
                   <option value="">All Subjects</option>
                   {accessibleSubjects.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.code} — {s.title}
+                      {s.code} — {s.title || s.name}
                     </option>
                   ))}
                 </select>
               </div>
 
               {isAdminOrSuper && (
-                <div className="fg" style={{ margin: 0 }}>
-                  <label>Instructor</label>
+                <div className="fg">
+                  <label className="fl">Instructor</label>
                   <select
-                    className="sel"
+                    className="fc"
                     value={filterInstructorId}
                     onChange={(e) => setFilterInstructorId(e.target.value)}
                   >
@@ -745,9 +683,9 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
                 </div>
               )}
 
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Section</label>
-                <select className="sel" value={filterSection} onChange={(e) => setFilterSection(e.target.value)}>
+              <div className="fg">
+                <label className="fl">Section</label>
+                <select className="fc" value={filterSection} onChange={(e) => setFilterSection(e.target.value)}>
                   <option value="">All Sections</option>
                   {sectionOptions.map((sec) => (
                     <option key={sec} value={sec}>
@@ -757,21 +695,21 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
                 </select>
               </div>
 
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Date From</label>
-                <input type="date" className="inp" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              <div className="fg">
+                <label className="fl">Date From</label>
+                <input type="date" className="fc" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
               </div>
 
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Date To</label>
-                <input type="date" className="inp" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              <div className="fg">
+                <label className="fl">Date To</label>
+                <input type="date" className="fc" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </div>
 
-              <div className="fg" style={{ margin: 0 }}>
-                <label>Search</label>
+              <div className="fg">
+                <label className="fl">Search</label>
                 <input
                   type="text"
-                  className="inp"
+                  className="fc"
                   placeholder="Search code, student, actor..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -782,24 +720,24 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         </div>
 
         {/* Report Tabs */}
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+        <div className="fac gap7 mb16" style={{ flexWrap: "wrap" }}>
           <button
             type="button"
-            className={`btn btn-sm ${activeTab === "completion" ? "btn-primary" : "btn-secondary"}`}
+            className={`btn btn-sm ${activeTab === "completion" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("completion")}
           >
             <AppIcon name="listChecks" size={15} /> Pre-Lab &amp; Post-Lab Completion
           </button>
           <button
             type="button"
-            className={`btn btn-sm ${activeTab === "performance" ? "btn-primary" : "btn-secondary"}`}
+            className={`btn btn-sm ${activeTab === "performance" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("performance")}
           >
             <AppIcon name="barChart" size={15} /> Student Performance Analytics
           </button>
           <button
             type="button"
-            className={`btn btn-sm ${activeTab === "faculty_logs" ? "btn-primary" : "btn-secondary"}`}
+            className={`btn btn-sm ${activeTab === "faculty_logs" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("faculty_logs")}
           >
             <AppIcon name="history" size={15} /> Faculty Activity Logs
@@ -807,7 +745,7 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
           {isAdminOrSuper && (
             <button
               type="button"
-              className={`btn btn-sm ${activeTab === "administrative" ? "btn-primary" : "btn-secondary"}`}
+              className={`btn btn-sm ${activeTab === "administrative" ? "btn-primary" : "btn-outline"}`}
               onClick={() => setActiveTab("administrative")}
             >
               <AppIcon name="shield" size={15} /> Administrative Summary

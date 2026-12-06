@@ -125,9 +125,9 @@ const SUBJECTS_CARD_STYLE = `
 
 export default function InstructorSubjects({ user, setPage, sidebar, selectedSchoolYear, onSchoolYearChange }) {
   const router = useRouter();
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
-  );
+  const activeSY = getActiveSchoolYear();
+  const currentSY = activeSY;
+  const selectedSyId = activeSY.id;
   const [msg, setMsg] = useState("");
   const [copiedId, setCopiedId] = useState(null);
   const [regenConfirm, setRegenConfirm] = useState(null);
@@ -145,22 +145,7 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
   const [parsedSyllabusData, setParsedSyllabusData] = useState(null);
   const [auditMap, setAuditMap] = useState({});
 
-  const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || selectedSchoolYear || getSelectedSchoolYear();
-  const activeSY = getActiveSchoolYear();
-
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
-    forceUpdate((n) => n + 1);
-  };
+  const handleSchoolYearChange = () => {};
 
   useEffect(() => {
     return subscribeDB(() => {

@@ -353,3 +353,82 @@ export function validateSyllabusLabJson(raw, fallbackSubject = null, fallbackTop
     rubric,
   };
 }
+
+// Fixed Attachment A: BSCS Program Outcomes (CSO1–CSO10)
+export const BSCS_PROGRAM_OUTCOMES = [
+  {
+    code: "CSO1",
+    description:
+      "Apply knowledge of computing fundamentals, knowledge of a computing specialization, and mathematics, science, and domain knowledge appropriate for the computing specialization to the abstraction and conceptualization of computing models from defined problems and requirements.",
+  },
+  {
+    code: "CSO2",
+    description:
+      "Identify, analyze, formulate, research literature, and solve complex computing problems and requirements reaching substantiated conclusions using fundamental principles of mathematics, computing sciences, and relevant domain disciplines.",
+  },
+  {
+    code: "CSO3",
+    description:
+      "An ability to apply mathematical foundations, algorithmic principles and computer science theory in the modeling and design of computer-based systems in a way that demonstrates comprehension of the tradeoffs involved in design choices.",
+  },
+  {
+    code: "CSO4",
+    description:
+      "Knowledge and understanding of information security issues in relation to the design, development and use of information systems.",
+  },
+  {
+    code: "CSO5",
+    description:
+      "Design and evaluate solutions for complex computing problems, and design and evaluate systems, components, or processes that meet specified needs with appropriate consideration for public health and safety, cultural, societal, and environmental considerations.",
+  },
+  {
+    code: "CSO6",
+    description:
+      "Create, select, adapt and apply appropriate techniques, resources and modern computing tools to complex computing activities, with an understanding of the limitations to accomplish a common goal.",
+  },
+  {
+    code: "CSO7",
+    description:
+      "Function effectively as an individual and as a member or leader in diverse teams and in multidisciplinary settings.",
+  },
+  {
+    code: "CSO8",
+    description:
+      "Communicate effectively with the computing community and with society at large about complex computing activities by being able to comprehend and write effective reports, design documentation, make effective presentations, and give and understand clear instructions.",
+  },
+  {
+    code: "CSO9",
+    description:
+      "The ability to recognize the legal, social, ethical and professional issues involved in the utilization of computer technology and be guided by the adoption of appropriate professional, ethical and legal practices.",
+  },
+  {
+    code: "CSO10",
+    description:
+      "Recognize the need, and have the ability, to engage in independent learning for continual development as a computing professional.",
+  },
+];
+
+// Fixed Grading Distribution Table (stays the same in every manual)
+export const SYLLABUS_GRADING_DISTRIBUTION = {
+  terms: [
+    { label: "Prelims", weight: "20%" },
+    { label: "Midterms", weight: "20%" },
+    { label: "Pre-finals", weight: "20%" },
+    { label: "Finals", weight: "40%" },
+  ],
+  lectureComponents: [
+    { label: "Other Requirements", weight: "10%" },
+    { label: "Task Performance", weight: "40%" },
+    { label: "Major Examinations", weight: "50%" },
+  ],
+  laboratoryComponents: [
+    { label: "Laboratory Exercises, Machine Problems", weight: "100%" },
+  ],
+};
+
+// Fixed 3-cell signature row labels (names come dynamically from syllabus/manual, blank if missing)
+export const SYLLABUS_SIGNATURE_ROLES = [
+  { key: "preparedBy", label: "Prepared by:", role: "Faculty" },
+  { key: "reviewedBy", label: "Reviewed by:", role: "Program Head" },
+  { key: "verifiedBy", label: "Verified by:", role: "Dean" },
+];

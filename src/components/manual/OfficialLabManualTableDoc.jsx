@@ -2,17 +2,46 @@ import React from "react";
 import STILabManualHeader from "../common/STILabManualHeader";
 import {
   STI_VISION_MISSION,
-  OFFICIAL_SIGNATORIES,
   OFFICIAL_RUBRICS,
   LAB_POINTS,
+  BSCS_PROGRAM_OUTCOMES,
+  SYLLABUS_GRADING_DISTRIBUTION,
+  SYLLABUS_SIGNATURE_ROLES,
 } from "../../constants/syllabusConfig";
+
+function SignatureRow({ signatories = {}, tableStyle, tdCell }) {
+  return (
+    <table style={{ ...tableStyle, marginBottom: "18px" }}>
+      <tbody>
+        <tr>
+          {SYLLABUS_SIGNATURE_ROLES.map((sig) => {
+            const nameVal = signatories?.[sig.key]?.name || "";
+            const titleVal = signatories?.[sig.key]?.title || sig.role;
+            return (
+              <td key={sig.key} style={{ ...tdCell, width: "33.33%", padding: "6px 10px" }}>
+                <div style={{ fontSize: "11px", marginBottom: "18px" }}>{sig.label}</div>
+                <div style={{ fontWeight: "bold", fontSize: "11.5px", minHeight: "15px" }}>
+                  {nameVal}
+                </div>
+                <div style={{ fontSize: "11px", color: "#334155" }}>{titleVal}</div>
+              </td>
+            );
+          })}
+        </tr>
+      </tbody>
+    </table>
+  );
+}
 
 /**
  * OfficialLabManualTableDoc
- * 
- * Formal academic table document format matching the official STI West Negros University
- * CICT laboratory manual format (formal black borders, #FFFF00 yellow headers, 
- * pre-lab, in-lab procedures, post-lab reflections, rubric, and 4-column signature block).
+ *
+ * Landscape syllabus-aligned laboratory manual format matching the STI WNU CICT
+ * reference syllabus PDFs: thin black borders, #FFFF00 yellow headers, Page 1 VMO/IO & Course Outcomes
+ * with PO 1-10 matrix, Page 2 References & Grading System, Course Content table with shaded period rows,
+ * interactive Pre-Lab/In-Lab/Post-Lab & Rubric, 3-cell Signature row, and Attachment A.
+ *
+ * All course-specific content is populated strictly from the uploaded syllabus & AI-generated manual.
  */
 export default function OfficialLabManualTableDoc({
   manual,
@@ -26,41 +55,115 @@ export default function OfficialLabManualTableDoc({
   onAnswerChange = null,
   completedSteps = {},
   onToggleStep = null,
-  studentUser = null,
 }) {
-  const courseCode = activeCourse?.code || manual?.courseCode || "INTE1019";
-  const courseTitle = activeCourse?.title || manual?.courseTitle || activeCourse?.name || "Laboratory Course";
-  const credit = activeCourse?.credit || activeCourse?.units || "2 units lec, 1 unit lab";
-  const prerequisite = activeCourse?.prerequisite || "None";
-
+  const syllabus = manual?.syllabus || activeCourse?.parsedSyllabus || activeCourse?.syllabus || {};
   const blk = block || manual?.block || {};
-  const assessmentTask = manual?.assessmentTask || blk?.assessmentTasks?.[0] || "01 Laboratory Exercise 1";
-  const weekLabel = blk?.weekLabel || manual?.weekLabel || "Weeks 1-2";
-  const labHours = blk?.labHours || manual?.labHours || 10;
-  const topicTitle = blk?.topic || manual?.topic || manual?.title || "Laboratory Activity";
+
+  const courseCode = activeCourse?.code || manual?.courseCode || syllabus?.courseCode || "";
+  const courseTitle = activeCourse?.title || activeCourse?.name || manual?.courseTitle || syllabus?.courseTitle || "";
+  const credit = activeCourse?.credit || activeCourse?.units || syllabus?.credit || syllabus?.units || "";
+  const courseDescription = activeCourse?.description || manual?.courseDescription || syllabus?.courseDescription || "";
+  const prerequisite = activeCourse?.prerequisite || syllabus?.prerequisite || syllabus?.prerequisites || "";
+
+  const courseOutcomes = Array.isArray(syllabus?.courseOutcomes)
+    ? syllabus.courseOutcomes
+    : Array.isArray(manual?.courseOutcomes)
+    ? manual.courseOutcomes
+    : [];
+  const poMatrix = syllabus?.poMatrix || manual?.poMatrix || {};
+
+  const mandatedBook = syllabus?.mandatedBook ?? manual?.mandatedBook ?? "";
+  const coursewareRefs = Array.isArray(syllabus?.coursewareReferences)
+    ? syllabus.coursewareReferences
+    : syllabus?.coursewareReferences
+    ? [syllabus.coursewareReferences]
+    : [];
+  const bookRefs = Array.isArray(syllabus?.bookReferences)
+    ? syllabus.bookReferences
+    : syllabus?.bookReferences
+    ? [syllabus.bookReferences]
+    : [];
+  const courseReqs = Array.isArray(syllabus?.courseRequirements)
+    ? syllabus.courseRequirements
+    : syllabus?.courseRequirements
+    ? [syllabus.courseRequirements]
+    : [];
+
+  const assessmentTask = manual?.assessmentTask || blk?.assessmentTasks?.[0] || "";
+  const weekLabel = blk?.weekLabel || manual?.weekLabel || "";
+  const lecHours = blk?.lecHours ?? manual?.lecHours ?? "";
+  const labHours = blk?.labHours ?? manual?.labHours ?? "";
+  const topicTitle = blk?.topic || manual?.topic || manual?.title || "";
   const subtopics = blk?.subtopics || manual?.subtopics || [];
+  const teachingActivities = blk?.teachingActivities || manual?.teachingActivities || [];
+  const learningObjectives = blk?.learningObjectives || manual?.learningObjectives || [];
 
-  const inLabList = (steps && steps.length > 0) ? steps : (manual?.inLab || []);
-  const preLabList = (preLab && preLab.length > 0) ? preLab : (manual?.preLab || []);
-  const postLabList = (postLab && postLab.length > 0) ? postLab : (manual?.postLab || []);
+  // Build Course Content rows from syllabus contentRows or current week block
+  const rawContentRows = Array.isArray(syllabus?.contentRows) && syllabus.contentRows.length > 0
+    ? syllabus.contentRows
+    : [
+        ...(blk?.period ? [{ isPeriodHeader: true, period: blk.period }] : []),
+        {
+          learningObjectives: learningObjectives.length > 0
+            ? learningObjectives
+            : manual?.objectives
+            ? (Array.isArray(manual.objectives) ? manual.objectives : [manual.objectives])
+            : [],
+          week: weekLabel,
+          lecHrs: lecHours,
+          labHrs: labHours,
+          topic: topicTitle,
+          subtopics,
+          teachingActivity: teachingActivities.length > 0 ? teachingActivities : ["Lecture", "Demonstration", "Hands-on Activity"],
+          assessmentTask: assessmentTask,
+          courseOutcomes: blk?.courseOutcomes || syllabus?.rowCourseOutcomes || "",
+          slide: blk?.slide ?? "",
+          iGuide: blk?.iGuide ?? "",
+          studentHandouts: blk?.studentHandouts ?? "",
+        },
+      ];
 
+  // Optional columns appear ONLY if the uploaded syllabus includes them
+  const hasCOCol = rawContentRows.some((r) => !r.isPeriodHeader && Boolean(r.courseOutcomes));
+  const hasSlideCol = rawContentRows.some((r) => !r.isPeriodHeader && r.slide !== undefined && r.slide !== "");
+  const hasIGuideCol = rawContentRows.some((r) => !r.isPeriodHeader && r.iGuide !== undefined && r.iGuide !== "");
+  const hasHandoutsCol = rawContentRows.some((r) => !r.isPeriodHeader && r.studentHandouts !== undefined && r.studentHandouts !== "");
+
+  const inLabList = steps && steps.length > 0 ? steps : manual?.inLab || [];
+  const preLabList = preLab && preLab.length > 0 ? preLab : manual?.preLab || [];
+  const postLabList = postLab && postLab.length > 0 ? postLab : manual?.postLab || [];
   const rubricData = manual?.rubric || OFFICIAL_RUBRICS.PROGRAMMING;
+
+  const signatories = {
+    preparedBy: {
+      name: manual?.signatories?.preparedBy?.name || manual?.instructorName || "",
+      title: manual?.signatories?.preparedBy?.title || "Faculty",
+    },
+    reviewedBy: {
+      name: manual?.signatories?.reviewedBy?.name || "",
+      title: manual?.signatories?.reviewedBy?.title || "Program Head",
+    },
+    verifiedBy: {
+      name: manual?.signatories?.verifiedBy?.name || "",
+      title: manual?.signatories?.verifiedBy?.title || "Dean",
+    },
+  };
 
   const tableStyle = {
     width: "100%",
     borderCollapse: "collapse",
-    border: "1.5px solid #000000",
-    marginBottom: "16px",
+    border: "1px solid #000000",
+    marginBottom: "12px",
     background: "#ffffff",
-    fontSize: "12.5px",
-    lineHeight: "1.45",
+    fontSize: "12px",
+    lineHeight: "1.4",
     color: "#000000",
   };
 
   const thYellow = {
     background: "#FFFF00",
     color: "#000000",
-    border: "1.5px solid #000000",
+    border: "1px solid #000000",
     padding: "6px 8px",
     fontWeight: "bold",
     textAlign: "left",
@@ -82,152 +185,319 @@ export default function OfficialLabManualTableDoc({
     textAlign: "center",
   };
 
+  const formatHrs = (v) => (v === 0 || v === "0" || v === "" || v === null || v === undefined ? "-" : v);
+
+  let objectiveCounter = 0;
+
   return (
-    <div className="official-sti-lab-manual-doc" style={{ background: "#ffffff", color: "#000000", padding: "16px", maxWidth: "960px", margin: "0 auto", fontFamily: "Calibri, Arial, sans-serif" }}>
-      {/* 1. Official STI Letterhead Header (Top of Page) */}
+    <div
+      className="official-sti-lab-manual-doc"
+      style={{
+        background: "#ffffff",
+        color: "#000000",
+        padding: "18px",
+        maxWidth: "1180px",
+        margin: "0 auto",
+        fontFamily: "Calibri, Arial, sans-serif",
+      }}
+    >
+      {/* ==================== PAGE 1 LAYOUT ==================== */}
       <STILabManualHeader
         courseCode={courseCode}
+        title="LABORATORY MANUAL & COURSE SYLLABUS"
         isInstructorCopy={isInstructorCopy}
       />
 
-      {/* 2. Institutional Statements Table */}
+      {/* Vision, Mission, Core Values (Left) + Institutional Outcomes (Right) */}
       <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={thYellow}>STI WEST NEGROS UNIVERSITY — INSTITUTIONAL STATEMENTS</th>
-          </tr>
-        </thead>
         <tbody>
           <tr>
-            <td style={{ ...tdCell, padding: "8px 10px", fontSize: "11.5px" }}>
-              <p style={{ margin: "0 0 6px" }}><strong>VISION:</strong> {STI_VISION_MISSION.vision}</p>
-              <p style={{ margin: "0 0 6px" }}><strong>MISSION:</strong> {STI_VISION_MISSION.mission}</p>
-              <p style={{ margin: 0 }}><strong>CORE VALUES:</strong> {STI_VISION_MISSION.coreValues}</p>
+            <td style={{ ...tdCell, width: "36%", fontSize: "11.5px" }}>
+              <div style={{ fontWeight: "bold", marginBottom: 3 }}>STI WNU VISION:</div>
+              <div style={{ marginBottom: 10 }}>{STI_VISION_MISSION.vision}</div>
+              <div style={{ fontWeight: "bold", marginBottom: 3 }}>STI WNU MISSION:</div>
+              <div style={{ marginBottom: 10 }}>{STI_VISION_MISSION.mission}</div>
+              <div style={{ fontWeight: "bold", marginBottom: 3 }}>STI WNU CORE VALUES:</div>
+              <div>{STI_VISION_MISSION.coreValues}</div>
+            </td>
+            <td style={{ ...tdCell, width: "64%", fontSize: "11.5px" }}>
+              <div style={{ fontWeight: "bold", marginBottom: 6 }}>STI WNU INSTITUTIONAL OUTCOMES:</div>
+              {STI_VISION_MISSION.institutionalOutcomes.map((io) => (
+                <div key={io.code} style={{ marginBottom: 6 }}>
+                  <strong>{io.title} ({io.code}):</strong> {io.text}
+                </div>
+              ))}
             </td>
           </tr>
         </tbody>
       </table>
 
-      {/* 3. Document Version Banner Table */}
+      {/* Full-width Course Header Rows in Exact Order */}
       <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={{ ...thYellowCenter, background: isInstructorCopy ? "#FFFF00" : "#E0F2FE", color: isInstructorCopy ? "#000000" : "#0369A1", fontSize: "13.5px" }}>
-              {isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY"}
-            </th>
-          </tr>
-        </thead>
         <tbody>
           <tr>
-            <td style={{ ...tdCellCenter, padding: "8px 10px", fontSize: "11px", color: "#334155" }}>
-              {isInstructorCopy ? (
-                <>
-                  <strong>CONFIDENTIAL FACULTY EVALUATION COPY</strong><br />
-                  Includes complete answer keys, expected outputs, verification benchmarks, teaching guidance, and rubrics.
-                </>
-              ) : (
-                <>
-                  <strong>OFFICIAL STUDENT LABORATORY MANUAL</strong><br />
-                  Complete all assigned Pre-Lab questions, In-Lab hands-on procedures, and Post-Lab reflection analysis.
-                </>
-              )}
+            <td style={{ ...tdCell, width: "22%" }}>
+              <strong>COURSE CODE:</strong> {courseCode}
+            </td>
+            <td style={{ ...tdCell, width: "50%" }}>
+              <strong>COURSE TITLE:</strong> {courseTitle}
+            </td>
+            <td style={{ ...tdCell, width: "28%", fontWeight: "bold" }}>
+              {credit}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontWeight: "bold" }}>COURSE DESCRIPTION:</td>
+            <td colSpan={2} style={tdCell}>
+              {courseDescription}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontWeight: "bold" }}>PRE-REQUISITE:</td>
+            <td colSpan={2} style={tdCell}>
+              {prerequisite}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontSize: "11px" }}>
+              <div style={{ fontWeight: "bold", marginBottom: 8 }}>COURSE OUTCOMES:</div>
+              <div style={{ fontWeight: "bold" }}>Legend:</div>
+              <div>I - Introduce (Concepts &amp; Theories)</div>
+              <div>E - Evaluation (Applications)</div>
+              <div>D - Demonstrate (I+E)</div>
+              <div>* - Refer to Attachment A</div>
+            </td>
+            <td colSpan={2} style={{ ...tdCell, padding: 0 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11.5px" }}>
+                <thead>
+                  <tr>
+                    <th rowSpan={2} style={{ ...tdCell, textAlign: "left", width: "60%", borderTop: "none", borderLeft: "none" }}>
+                      At the end of the course, students should be able to:
+                    </th>
+                    <th colSpan={10} style={{ ...tdCellCenter, fontWeight: "bold", borderTop: "none", borderRight: "none" }}>
+                      BSCS Program Outcomes*
+                    </th>
+                  </tr>
+                  <tr>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                      <th key={n} style={{ ...tdCellCenter, width: "4%", borderRight: n === 10 ? "none" : "1px solid #000" }}>
+                        {n}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ ...tdCell, borderBottom: "none", borderLeft: "none" }}>
+                      {courseOutcomes.length > 0 ? (
+                        courseOutcomes.map((co, idx) => (
+                          <div key={idx} style={{ marginBottom: 3 }}>
+                            {typeof co === "string" ? co : `${co.code || `CO${idx + 1}`}. ${co.text || co.description || ""}`}
+                          </div>
+                        ))
+                      ) : null}
+                    </td>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                      <td key={n} style={{ ...tdCellCenter, fontWeight: "bold", borderBottom: "none", borderRight: n === 10 ? "none" : "1px solid #000" }}>
+                        {poMatrix?.[n] || poMatrix?.[String(n)] || ""}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
             </td>
           </tr>
         </tbody>
       </table>
 
-      {/* 4. Course Information Table */}
-      <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={{ ...thYellow, width: "22%" }}>Course Code</th>
-            <th style={{ ...thYellow, width: "43%" }}>Course Title</th>
-            <th style={{ ...thYellow, width: "20%" }}>Credit</th>
-            <th style={{ ...thYellow, width: "15%" }}>Prerequisite</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style={tdCell}><strong>{courseCode}</strong></td>
-            <td style={tdCell}>{courseTitle}</td>
-            <td style={tdCell}>{credit}</td>
-            <td style={tdCell}>{prerequisite}</td>
-          </tr>
-        </tbody>
-      </table>
+      <SignatureRow signatories={signatories} tableStyle={tableStyle} tdCell={tdCell} />
 
-      {/* 5. Laboratory Assessment Details Table */}
+      {/* ==================== PAGE 2 LAYOUT ==================== */}
       <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={{ ...thYellow, width: "22%" }}>Assessment Task</th>
-            <th style={{ ...thYellow, width: "15%" }}>Week</th>
-            <th style={{ ...thYellow, width: "13%" }}>Lab Hours</th>
-            <th style={{ ...thYellow, width: "25%" }}>Topic</th>
-            <th style={{ ...thYellow, width: "25%" }}>Teaching Activity</th>
-          </tr>
-        </thead>
         <tbody>
           <tr>
-            <td style={tdCell}>{assessmentTask}</td>
-            <td style={tdCell}>{weekLabel}</td>
-            <td style={tdCell}>{labHours} hrs</td>
-            <td style={tdCell}><strong>{topicTitle}</strong></td>
-            <td style={tdCell}>Lecture-Demonstration / Hands-on Lab</td>
+            <td style={{ ...tdCell, width: "24%", fontWeight: "bold" }}>MANDATED BOOK:</td>
+            <td style={{ ...tdCell, width: "76%" }}>{mandatedBook}</td>
           </tr>
           <tr>
-            <td colSpan={5} style={{ ...tdCell, background: "#fafafa", fontSize: "12px" }}>
-              <strong>Subtopics Covered:</strong><br />
-              {subtopics && subtopics.length > 0 ? (
-                subtopics.map((s, idx) => (
-                  <span key={idx} style={{ display: "block", marginLeft: "10px" }}>• {s}</span>
-                ))
-              ) : (
-                <span style={{ marginLeft: "10px" }}>• {topicTitle}</span>
-              )}
+            <td style={{ ...tdCell, fontWeight: "bold" }}>COURSEWARE REFERENCES:</td>
+            <td style={tdCell}>
+              {coursewareRefs.map((ref, idx) => (
+                <div key={idx}>{ref}</div>
+              ))}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontWeight: "bold" }}>BOOK REFERENCES:</td>
+            <td style={tdCell}>
+              {bookRefs.map((ref, idx) => (
+                <div key={idx}>{ref}</div>
+              ))}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontWeight: "bold" }}>COURSE REQUIREMENTS:</td>
+            <td style={tdCell}>
+              {courseReqs.map((req, idx) => (
+                <div key={idx}>{req}</div>
+              ))}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...tdCell, fontWeight: "bold" }}>GRADING SYSTEM:</td>
+            <td style={tdCell}>
+              <div style={{ marginBottom: 4 }}>The following percentage distribution shall be followed:</div>
+              <table style={{ width: "260px", borderCollapse: "collapse", fontSize: "11.5px", marginBottom: 10 }}>
+                <tbody>
+                  {SYLLABUS_GRADING_DISTRIBUTION.terms.map((t) => (
+                    <tr key={t.label}>
+                      <td style={{ padding: "1px 4px" }}>{t.label}</td>
+                      <td style={{ padding: "1px 4px", textAlign: "right" }}>{t.weight}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ borderTop: "1px solid #000", fontWeight: "bold" }}>
+                    <td style={{ padding: "2px 4px" }}>Total</td>
+                    <td style={{ padding: "2px 4px", textAlign: "right" }}>100%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style={{ marginBottom: 4 }}>The following are the recommended periodical grade components for this course:</div>
+              <div style={{ fontWeight: "bold" }}>Lecture:</div>
+              <table style={{ width: "340px", borderCollapse: "collapse", fontSize: "11.5px", marginBottom: 8 }}>
+                <tbody>
+                  {SYLLABUS_GRADING_DISTRIBUTION.lectureComponents.map((c) => (
+                    <tr key={c.label}>
+                      <td style={{ padding: "1px 4px 1px 14px" }}>{c.label}</td>
+                      <td style={{ padding: "1px 4px", textAlign: "right" }}>{c.weight}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ borderTop: "1px solid #000", fontWeight: "bold" }}>
+                    <td style={{ padding: "2px 4px 2px 14px" }}>Total</td>
+                    <td style={{ padding: "2px 4px", textAlign: "right" }}>100%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style={{ fontWeight: "bold" }}>Laboratory:</div>
+              <table style={{ width: "340px", borderCollapse: "collapse", fontSize: "11.5px" }}>
+                <tbody>
+                  {SYLLABUS_GRADING_DISTRIBUTION.laboratoryComponents.map((c) => (
+                    <tr key={c.label}>
+                      <td style={{ padding: "1px 4px 1px 14px" }}>{c.label}</td>
+                      <td style={{ padding: "1px 4px", textAlign: "right" }}>{c.weight}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </td>
           </tr>
         </tbody>
       </table>
 
-      {/* 6. Learning Objectives Table */}
+      <SignatureRow signatories={signatories} tableStyle={tableStyle} tdCell={tdCell} />
+
+      {/* ==================== COURSE CONTENT TABLE ==================== */}
+      <div style={{ textAlign: "center", fontWeight: "bold", fontSize: "13px", marginBottom: 6 }}>
+        Course Content
+      </div>
       <table style={tableStyle}>
         <thead>
           <tr>
-            <th style={{ ...thYellowCenter, width: "10%" }}>LO #</th>
-            <th style={{ ...thYellow, width: "55%" }}>Learning Objective</th>
-            <th style={{ ...thYellowCenter, width: "20%" }}>Bloom's Level</th>
-            <th style={{ ...thYellowCenter, width: "15%" }}>Course Outcome (CO)</th>
+            {hasCOCol && <th style={{ ...thYellowCenter, width: "7%" }}>COURSE OUTCOMES</th>}
+            <th style={{ ...thYellowCenter, width: "26%" }}>LEARNING OBJECTIVES</th>
+            <th style={{ ...thYellowCenter, width: "6%" }}>Week</th>
+            <th style={{ ...thYellowCenter, width: "5%" }}>LEC Hrs</th>
+            <th style={{ ...thYellowCenter, width: "5%" }}>LAB Hrs</th>
+            <th style={{ ...thYellowCenter, width: "24%" }}>TOPICS</th>
+            {hasSlideCol && <th style={{ ...thYellowCenter, width: "5%" }}>SLIDE</th>}
+            {hasIGuideCol && <th style={{ ...thYellowCenter, width: "5%" }}>I-GUIDE</th>}
+            {hasHandoutsCol && <th style={{ ...thYellowCenter, width: "6%" }}>Student Handouts</th>}
+            <th style={{ ...thYellowCenter, width: "16%" }}>TEACHING AND LEARNING ACTIVITY</th>
+            <th style={{ ...thYellowCenter, width: "15%" }}>ASSESSMENT TASK</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td style={tdCellCenter}><strong>LO1</strong></td>
-            <td style={tdCell}>Explain and demonstrate theoretical concepts</td>
-            <td style={tdCellCenter}>Understanding</td>
-            <td style={tdCellCenter}><strong>CO1</strong></td>
-          </tr>
-          <tr>
-            <td style={tdCellCenter}><strong>LO2</strong></td>
-            <td style={tdCell}>Execute hands-on laboratory procedures and verify output</td>
-            <td style={tdCellCenter}>Applying</td>
-            <td style={tdCellCenter}><strong>CO2</strong></td>
-          </tr>
-          <tr>
-            <td style={tdCellCenter}><strong>LO3</strong></td>
-            <td style={tdCell}>Analyze findings and synthesize evaluation results</td>
-            <td style={tdCellCenter}>Evaluating</td>
-            <td style={tdCellCenter}><strong>CO3</strong></td>
-          </tr>
+          {rawContentRows.map((row, rIdx) => {
+            const colCount =
+              7 +
+              (hasCOCol ? 1 : 0) +
+              (hasSlideCol ? 1 : 0) +
+              (hasIGuideCol ? 1 : 0) +
+              (hasHandoutsCol ? 1 : 0);
+
+            if (row.isPeriodHeader) {
+              return (
+                <tr key={`period-${rIdx}`}>
+                  <td colSpan={colCount} style={{ ...tdCell, background: "#B4C6E7", fontWeight: "bold", textTransform: "uppercase" }}>
+                    {row.period}
+                  </td>
+                </tr>
+              );
+            }
+
+            const objs = Array.isArray(row.learningObjectives) ? row.learningObjectives : [];
+            const subs = Array.isArray(row.subtopics) ? row.subtopics : [];
+            const tlas = Array.isArray(row.teachingActivity)
+              ? row.teachingActivity
+              : row.teachingActivity
+              ? [row.teachingActivity]
+              : [];
+            const tasks = Array.isArray(row.assessmentTask)
+              ? row.assessmentTask
+              : row.assessmentTask
+              ? [row.assessmentTask]
+              : [];
+
+            return (
+              <tr key={`row-${rIdx}`}>
+                {hasCOCol && <td style={tdCellCenter}>{row.courseOutcomes || ""}</td>}
+                <td style={tdCell}>
+                  {objs.map((obj, oIdx) => {
+                    objectiveCounter += 1;
+                    const text = typeof obj === "string" ? obj : obj.text || obj.objective || "";
+                    return (
+                      <div key={oIdx} style={{ display: "flex", gap: 6, marginBottom: 3 }}>
+                        <span style={{ minWidth: 18, fontWeight: "bold" }}>{row.isExam ? "" : objectiveCounter}</span>
+                        <span>{text}</span>
+                      </div>
+                    );
+                  })}
+                </td>
+                <td style={tdCellCenter}>{row.week || ""}</td>
+                <td style={tdCellCenter}>{formatHrs(row.lecHrs)}</td>
+                <td style={tdCellCenter}>{formatHrs(row.labHrs)}</td>
+                <td style={tdCell}>
+                  {row.topic && <div style={{ fontWeight: "bold", marginBottom: 3 }}>{row.topic}</div>}
+                  {subs.map((st, sIdx) => (
+                    <div key={sIdx} style={{ marginLeft: 12 }}>
+                      {st}
+                    </div>
+                  ))}
+                </td>
+                {hasSlideCol && <td style={tdCellCenter}>{row.slide ?? ""}</td>}
+                {hasIGuideCol && <td style={tdCellCenter}>{row.iGuide ?? ""}</td>}
+                {hasHandoutsCol && <td style={tdCellCenter}>{row.studentHandouts ?? ""}</td>}
+                <td style={tdCell}>
+                  {tlas.map((t, tIdx) => (
+                    <div key={tIdx} style={{ marginBottom: 3 }}>{t}</div>
+                  ))}
+                </td>
+                <td style={tdCell}>
+                  {tasks.map((a, aIdx) => (
+                    <div key={aIdx} style={{ marginBottom: 3 }}>{a}</div>
+                  ))}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
-      {/* 7. PART I: PRE-LABORATORY ACTIVITIES Table */}
+      {/* ==================== INTERACTIVE LAB ACTIVITIES (PRE-LAB / IN-LAB / POST-LAB / RUBRIC) ==================== */}
       <table style={tableStyle}>
         <thead>
           <tr>
             <th colSpan={5} style={{ ...thYellow, fontSize: "13px" }}>
-              PART I: PRE-LABORATORY ACTIVITIES (Prior Knowledge & Concepts — {LAB_POINTS.PRE_LAB} pts)
+              PART I: PRE-LABORATORY ACTIVITIES ({LAB_POINTS.PRE_LAB} pts)
             </th>
           </tr>
           <tr>
@@ -246,7 +516,6 @@ export default function OfficialLabManualTableDoc({
               const qId = q.id || `prelab-${idx}`;
               const answerKey = q.answer || "";
               const options = q.options || q.choices || {};
-
               return (
                 <tr key={qId}>
                   <td style={tdCellCenter}><strong>Q{idx + 1}</strong></td>
@@ -254,7 +523,6 @@ export default function OfficialLabManualTableDoc({
                     <div>{q.question || q.task}</div>
                     {options && Object.keys(options).length > 0 && (
                       <div style={{ marginTop: "6px", fontSize: "11.5px", color: "#334155" }}>
-                        <strong>Options:</strong>
                         {Object.entries(options).map(([k, v]) => (
                           <div key={k} style={{ marginLeft: "10px" }}>
                             <strong>{k.toUpperCase()}.</strong> {v}
@@ -267,37 +535,26 @@ export default function OfficialLabManualTableDoc({
                   <td style={tdCellCenter}>{q.points || 5} pts</td>
                   <td style={{ ...tdCell, background: isInstructorCopy ? "#fffbeb" : "#ffffff" }}>
                     {isInstructorCopy ? (
-                      <div>
-                        {q.type === "multiple_choice" || Object.keys(options).length > 0 ? (
-                          <div style={{ color: "#0056b3", fontWeight: "bold" }}>
-                            ✓ KEY: [ {answerKey.toUpperCase()} ]
-                            {options[answerKey.toLowerCase()] && (
-                              <span style={{ fontWeight: "normal", color: "#334155" }}> — {options[answerKey.toLowerCase()]}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <div style={{ fontSize: "11.5px" }}>
-                            <strong style={{ color: "#b45309" }}>Model Answer / Rubric:</strong>
-                            <div style={{ marginTop: "3px", whiteSpace: "pre-wrap" }}>{answerKey || "Verified conceptual explanation."}</div>
-                          </div>
-                        )}
-                      </div>
+                      q.type === "multiple_choice" || Object.keys(options).length > 0 ? (
+                        <div style={{ color: "#0056b3", fontWeight: "bold" }}>
+                          KEY: [ {answerKey.toUpperCase()} ]
+                          {options[answerKey.toLowerCase()] && (
+                            <span style={{ fontWeight: "normal", color: "#334155" }}> — {options[answerKey.toLowerCase()]}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: "11.5px", whiteSpace: "pre-wrap" }}>{answerKey}</div>
+                      )
+                    ) : onAnswerChange ? (
+                      <textarea
+                        value={studentAnswers[qId] || ""}
+                        onChange={(e) => onAnswerChange(qId, e.target.value)}
+                        placeholder="Type your answer here..."
+                        rows={3}
+                        style={{ width: "100%", padding: "4px", fontSize: "12px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                      />
                     ) : (
-                      <div>
-                        {onAnswerChange ? (
-                          <textarea
-                            value={studentAnswers[qId] || ""}
-                            onChange={(e) => onAnswerChange(qId, e.target.value)}
-                            placeholder="Type your answer here..."
-                            rows={3}
-                            style={{ width: "100%", padding: "4px", fontSize: "12px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                          />
-                        ) : (
-                          <div style={{ minHeight: "45px", fontStyle: "italic", color: "#94a3b8" }}>
-                            [ Student Response Space ]
-                          </div>
-                        )}
-                      </div>
+                      <div style={{ minHeight: "40px", fontStyle: "italic", color: "#94a3b8" }}>[ Student Response Space ]</div>
                     )}
                   </td>
                 </tr>
@@ -313,7 +570,6 @@ export default function OfficialLabManualTableDoc({
         </tbody>
       </table>
 
-      {/* 8. PART II: IN-LABORATORY HANDS-ON PROCEDURES Table */}
       <table style={tableStyle}>
         <thead>
           <tr>
@@ -336,55 +592,40 @@ export default function OfficialLabManualTableDoc({
           {inLabList && inLabList.length > 0 ? (
             inLabList.map((step, idx) => {
               const stepNum = step.step || idx + 1;
-              const title = step.t || step.task || `Step ${stepNum} Procedure`;
+              const title = step.t || step.task || `Step ${stepNum}`;
               const instruction = step.i || step.instruction || "";
-              const expectedOutput = step.g || step.expectedOutput || "Verified output under test conditions with zero errors.";
-              const criteria = step.v || step.verificationCriteria || "Output meets specified benchmark.";
-              const part = step.part || `Part 1 (Week ${Math.min(idx + 1, 2)})`;
+              const expectedOutput = step.g || step.expectedOutput || "";
+              const criteria = step.v || step.verificationCriteria || "";
+              const part = step.part || "";
               const points = step.pts || step.points || 10;
               const co = step.co || "CO1";
-
               return (
                 <tr key={idx}>
                   <td style={tdCellCenter}><strong>Step {stepNum}</strong></td>
                   <td style={tdCell}>
-                    <div style={{ color: "#0056b3", fontSize: "11px", fontWeight: "bold" }}>[{part}]</div>
+                    {part && <div style={{ color: "#0056b3", fontSize: "11px", fontWeight: "bold" }}>[{part}]</div>}
                     <div style={{ fontWeight: "bold", margin: "2px 0 4px" }}>{title}</div>
-                    {instruction && (
-                      <div style={{ fontSize: "11.5px", whiteSpace: "pre-wrap", color: "#334155" }}>
-                        <strong>Instructions:</strong><br />
-                        {instruction}
-                      </div>
-                    )}
+                    {instruction && <div style={{ fontSize: "11.5px", whiteSpace: "pre-wrap" }}>{instruction}</div>}
                   </td>
-                  <td style={{ ...tdCell, fontSize: "11.5px" }}>
-                    {expectedOutput}
-                  </td>
+                  <td style={{ ...tdCell, fontSize: "11.5px" }}>{expectedOutput}</td>
                   <td style={tdCellCenter}><strong>{co}</strong></td>
                   <td style={tdCellCenter}>{points} pts</td>
                   <td style={{ ...tdCell, background: isInstructorCopy ? "#f8fafc" : "#ffffff", fontSize: "11.5px" }}>
                     {isInstructorCopy ? (
                       <div>
-                        <strong style={{ color: "#4338ca" }}>Model Verification / Expectation:</strong>
-                        <div style={{ margin: "2px 0 6px", color: "#334155" }}>{expectedOutput}</div>
-                        <strong style={{ color: "#059669" }}>Validation Criteria:</strong>
-                        <div style={{ marginTop: "2px", whiteSpace: "pre-wrap", color: "#334155" }}>{criteria}</div>
+                        <div style={{ marginBottom: 4 }}>{expectedOutput}</div>
+                        <div style={{ whiteSpace: "pre-wrap" }}>{criteria}</div>
                       </div>
                     ) : (
-                      <div>
-                        <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: onToggleStep ? "pointer" : "default" }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(completedSteps[idx])}
-                            onChange={() => onToggleStep && onToggleStep(idx)}
-                            disabled={!onToggleStep}
-                          />
-                          <span style={{ fontWeight: "bold", fontSize: "11px" }}>Step Completed & Verified</span>
-                        </label>
-                        <div style={{ marginTop: "6px", fontStyle: "italic", color: "#94a3b8" }}>
-                          Observation telemetry recorded in lab deliverable.
-                        </div>
-                      </div>
+                      <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: onToggleStep ? "pointer" : "default" }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(completedSteps[idx])}
+                          onChange={() => onToggleStep && onToggleStep(idx)}
+                          disabled={!onToggleStep}
+                        />
+                        <span style={{ fontWeight: "bold", fontSize: "11px" }}>Step Completed &amp; Verified</span>
+                      </label>
                     )}
                   </td>
                 </tr>
@@ -400,12 +641,11 @@ export default function OfficialLabManualTableDoc({
         </tbody>
       </table>
 
-      {/* 9. PART III: POST-LABORATORY EVALUATION & REFLECTION Table */}
       <table style={tableStyle}>
         <thead>
           <tr>
             <th colSpan={5} style={{ ...thYellow, fontSize: "13px" }}>
-              PART III: POST-LABORATORY EVALUATION & REFLECTION ({LAB_POINTS.POST_LAB} pts)
+              PART III: POST-LABORATORY EVALUATION &amp; REFLECTION ({LAB_POINTS.POST_LAB} pts)
             </th>
           </tr>
           <tr>
@@ -423,39 +663,25 @@ export default function OfficialLabManualTableDoc({
             postLabList.map((q, idx) => {
               const qId = q.id || `postlab-${idx}`;
               const answerKey = q.answer || "";
-
               return (
                 <tr key={qId}>
                   <td style={tdCellCenter}><strong>Item {idx + 1}</strong></td>
-                  <td style={tdCell}>
-                    <div>{q.question || q.task}</div>
-                  </td>
+                  <td style={tdCell}>{q.question || q.task}</td>
                   <td style={tdCellCenter}><strong>{q.co || "CO1"}</strong></td>
                   <td style={tdCellCenter}>{q.points || 10} pts</td>
                   <td style={{ ...tdCell, background: isInstructorCopy ? "#fffbeb" : "#ffffff" }}>
                     {isInstructorCopy ? (
-                      <div style={{ fontSize: "11.5px" }}>
-                        <strong style={{ color: "#b45309" }}>Model Answer / Rubric:</strong>
-                        <div style={{ marginTop: "3px", whiteSpace: "pre-wrap", color: "#334155" }}>
-                          {answerKey || "Student should provide data-backed evaluation comparing measured outputs against theoretical baseline."}
-                        </div>
-                      </div>
+                      <div style={{ fontSize: "11.5px", whiteSpace: "pre-wrap" }}>{answerKey}</div>
+                    ) : onAnswerChange ? (
+                      <textarea
+                        value={studentAnswers[qId] || ""}
+                        onChange={(e) => onAnswerChange(qId, e.target.value)}
+                        placeholder="Provide your analytical response..."
+                        rows={3}
+                        style={{ width: "100%", padding: "4px", fontSize: "12px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                      />
                     ) : (
-                      <div>
-                        {onAnswerChange ? (
-                          <textarea
-                            value={studentAnswers[qId] || ""}
-                            onChange={(e) => onAnswerChange(qId, e.target.value)}
-                            placeholder="Provide your analytical response..."
-                            rows={3}
-                            style={{ width: "100%", padding: "4px", fontSize: "12px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                          />
-                        ) : (
-                          <div style={{ minHeight: "45px", fontStyle: "italic", color: "#94a3b8" }}>
-                            [ Student Reflection Space ]
-                          </div>
-                        )}
-                      </div>
+                      <div style={{ minHeight: "40px", fontStyle: "italic", color: "#94a3b8" }}>[ Student Reflection Space ]</div>
                     )}
                   </td>
                 </tr>
@@ -471,7 +697,7 @@ export default function OfficialLabManualTableDoc({
         </tbody>
       </table>
 
-      {/* 10. OFFICIAL STI WNU CICT LABORATORY GRADING RUBRIC Table */}
+      {/* Grading Rubric */}
       <table style={tableStyle}>
         <thead>
           <tr>
@@ -492,73 +718,58 @@ export default function OfficialLabManualTableDoc({
           {rubricData.map((r, idx) => (
             <tr key={idx}>
               <td style={{ ...tdCell, fontWeight: "bold" }}>{r.criteria}</td>
-              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["4"] || "100% complete"}</td>
-              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["3"] || "75% complete"}</td>
-              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["2"] || "50% complete"}</td>
-              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["1"] || "< 50% complete"}</td>
-              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["0"] || "No progress"}</td>
+              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["4"] || ""}</td>
+              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["3"] || ""}</td>
+              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["2"] || ""}</td>
+              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["1"] || ""}</td>
+              <td style={{ ...tdCell, fontSize: "11px" }}>{r.scale?.["0"] || ""}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {/* 11. Total Points Banner */}
       <div
         style={{
-          border: "1.5px solid #000000",
+          border: "1px solid #000000",
           background: "#ffffff",
           textAlign: "center",
           fontWeight: "bold",
-          padding: "8px",
-          marginBottom: "16px",
-          fontSize: "13px",
+          padding: "7px",
+          marginBottom: "12px",
+          fontSize: "12.5px",
         }}
       >
         TOTAL POINTS: Pre-Lab ({LAB_POINTS.PRE_LAB} pts) + In-Lab ({LAB_POINTS.IN_LAB} pts) + Post-Lab ({LAB_POINTS.POST_LAB} pts) = 100 pts.
       </div>
 
-      {/* 12. 4-Column Official Signature Block */}
-      <table style={{ ...tableStyle, marginBottom: "24px" }}>
+      <SignatureRow signatories={signatories} tableStyle={tableStyle} tdCell={tdCell} />
+
+      {/* ==================== LAST PAGE: ATTACHMENT A ==================== */}
+      <table style={tableStyle}>
         <thead>
           <tr>
-            <th style={{ ...thYellow, width: "25%" }}>Prepared by:</th>
-            <th style={{ ...thYellow, width: "25%" }}>Reviewed by:</th>
-            <th style={{ ...thYellow, width: "25%" }}>Verified by:</th>
-            <th style={{ ...thYellow, width: "25%" }}>Approved by:</th>
+            <th colSpan={2} style={{ ...thYellowCenter, fontSize: "13px" }}>
+              ATTACHMENT A<br />BSCS Program Outcomes
+            </th>
+          </tr>
+          <tr>
+            <th style={{ ...tdCellCenter, background: "#E2E8F0", fontWeight: "bold", width: "12%" }}>Code</th>
+            <th style={{ ...tdCellCenter, background: "#E2E8F0", fontWeight: "bold", width: "88%" }}>
+              Program Outcomes/Competencies
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td style={{ ...tdCell, height: "45px" }} />
-            <td style={{ ...tdCell, height: "45px" }} />
-            <td style={{ ...tdCell, height: "45px" }} />
-            <td style={{ ...tdCell, height: "45px" }} />
-          </tr>
-          <tr>
-            <td style={{ ...tdCell, fontSize: "11.5px" }}>
-              <strong>{OFFICIAL_SIGNATORIES.preparedBy.name}</strong><br />
-              <span style={{ color: "#475569" }}>{OFFICIAL_SIGNATORIES.preparedBy.title}</span>
-            </td>
-            <td style={{ ...tdCell, fontSize: "11.5px" }}>
-              <strong>{OFFICIAL_SIGNATORIES.reviewedBy.name}</strong><br />
-              <span style={{ color: "#475569" }}>{OFFICIAL_SIGNATORIES.reviewedBy.title}</span>
-            </td>
-            <td style={{ ...tdCell, fontSize: "11.5px" }}>
-              <strong>{OFFICIAL_SIGNATORIES.verifiedBy.name}</strong><br />
-              <span style={{ color: "#475569" }}>{OFFICIAL_SIGNATORIES.verifiedBy.title}</span>
-            </td>
-            <td style={{ ...tdCell, fontSize: "11.5px" }}>
-              <strong>{OFFICIAL_SIGNATORIES.approvedBy.name}</strong><br />
-              <span style={{ color: "#475569" }}>{OFFICIAL_SIGNATORIES.approvedBy.title}</span>
-            </td>
-          </tr>
+          {BSCS_PROGRAM_OUTCOMES.map((po) => (
+            <tr key={po.code}>
+              <td style={{ ...tdCellCenter, fontWeight: "bold" }}>{po.code}</td>
+              <td style={{ ...tdCell, fontSize: "11.5px" }}>{po.description}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
 
-      {/* 13. Running Footer */}
-      <div style={{ textAlign: "center", fontSize: "11.5px", color: "#64748b", borderTop: "1px solid #cbd5e1", paddingTop: "8px" }}>
-        {courseCode} - {assessmentTask} — Page 1 of 4
-      </div>
+      <SignatureRow signatories={signatories} tableStyle={tableStyle} tdCell={tdCell} />
     </div>
   );
 }

@@ -67,7 +67,62 @@ export const COLLECTIONS = [
   "schoolYears",
   "subjectAssignments",
   "classListImports",
+  "programs",
 ];
+
+export const MAX_SECTIONS_PER_SUBJECT = 5;
+export const FACULTY_POSITIONS = ["Dean", "Program Head", "Faculty"];
+export const DEFAULT_PROGRAMS = [
+  { id: "BSCS", code: "BSCS", name: "Computer Science", fullName: "Bachelor of Science in Computer Science", isActive: true },
+  { id: "BSIT", code: "BSIT", name: "Information Technology", fullName: "Bachelor of Science in Information Technology", isActive: true },
+];
+
+export function inferProgramCode(record) {
+  if (!record) return "UNASSIGNED";
+  const explicit = String(record.programCode || record.program || "").trim().toUpperCase();
+  if (explicit === "BSCS" || explicit === "BSIT") return explicit;
+  if (explicit === "UNASSIGNED") return "UNASSIGNED";
+
+  const dept = String(record.department || "").toUpperCase();
+  if (dept.includes("CICS") || dept.includes("COMPUTER SCIENCE")) return "BSCS";
+  if (dept.includes("CICT") && !dept.includes("CICS")) return "BSIT";
+  if (dept.includes("INFORMATION TECHNOLOGY")) return "BSIT";
+
+  const code = String(record.code || record.courseCode || record.subjectCode || "").trim().toUpperCase();
+  if (code.startsWith("COSC") || code.startsWith("CS")) return "BSCS";
+  if (code.startsWith("INTE") || code.startsWith("INSY") || code.startsWith("CITE") || code.startsWith("STIC") || code.startsWith("IT")) {
+    return "BSIT";
+  }
+
+  const sec = String(record.section || "").trim().toUpperCase();
+  if (sec.startsWith("CS")) return "BSCS";
+  if (sec.startsWith("IT")) return "BSIT";
+
+  return "UNASSIGNED";
+}
+
+export function getDefaultSectionNames(subject) {
+  const rawYl = subject?.yearLevel || subject?.yearSemester || "";
+  const yearNum = parseYearLevelNum(rawYl);
+  const prefix = yearNum >= 1 && yearNum <= 4 ? `BSIT ${yearNum}` : "BSIT ELEC";
+  const letters = ["A", "B", "C", "D", "E"].slice(0, MAX_SECTIONS_PER_SUBJECT);
+  return letters.map((l) => `${prefix}-${l}`);
+}
+
+export function buildDefaultSectionObjects(subject) {
+  const names = getDefaultSectionNames(subject);
+  const letters = ["A", "B", "C", "D", "E"].slice(0, MAX_SECTIONS_PER_SUBJECT);
+  const subjectCode = String(subject?.code || subject?.courseCode || subject?.id || "").trim();
+  return letters.map((letter, idx) => ({
+    id: `${subjectCode}_${letter}`,
+    letter,
+    name: names[idx],
+    subjectId: String(subject?.id || subjectCode),
+    subjectCode,
+    facultyId: null,
+    facultyName: null,
+  }));
+}
 
 const STAFF_ROLES = ["instructor", "admin", "super_admin"];
 
@@ -109,7 +164,7 @@ export function sha256(ascii) {
   }
   words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
   words[words[lengthProperty]] = asciiBitLength;
-  for (j = 0; j < words[lengthProperty]; ) {
+  for (j = 0; j < words[lengthProperty];) {
     const w = words.slice(j, (j += 16));
     const oldHash = hash;
     hash = hash.slice(0, 8);
@@ -127,10 +182,10 @@ export function sha256(ascii) {
           i < 16
             ? w[i]
             : (w[i - 16] +
-                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-                w[i - 7] +
-                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
-              0);
+              (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+              w[i - 7] +
+              (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+            0);
       const temp2 =
         (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
         ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
@@ -211,6 +266,12 @@ export function formatUniformUserDoc(data, docId) {
   if (data.createdByName) doc.createdByName = String(data.createdByName);
   if (data.mustChangePassword !== undefined) doc.mustChangePassword = Boolean(data.mustChangePassword);
   if (data.temporaryPasswordIssued !== undefined) doc.temporaryPasswordIssued = Boolean(data.temporaryPasswordIssued);
+  if (data.firstName !== undefined) doc.firstName = String(data.firstName);
+  if (data.lastName !== undefined) doc.lastName = String(data.lastName);
+  if (data.middleName !== undefined) doc.middleName = String(data.middleName);
+  if (data.position !== undefined) doc.position = String(data.position);
+  if (data.programCode !== undefined) doc.programCode = String(data.programCode);
+  if (data.archivedAt !== undefined) doc.archivedAt = String(data.archivedAt);
   if (data.course) doc.course = String(data.course);
   if (data.yearLevel) doc.yearLevel = String(data.yearLevel);
   if (data.section) doc.section = String(data.section);
@@ -521,7 +582,7 @@ function resetLocal() {
   activeListeners.forEach((unsub) => {
     try {
       unsub();
-    } catch (e) {}
+    } catch (e) { }
   });
   activeListeners.length = 0;
 
@@ -804,8 +865,8 @@ async function loadForUser(profile) {
         };
         data.enrollments.push(newEnrollment);
         try {
-          setDoc(doc(db, "enrollments", `${uid}_${sub.id}`), newEnrollment).catch(() => {});
-        } catch (e) {}
+          setDoc(doc(db, "enrollments", `${uid}_${sub.id}`), newEnrollment).catch(() => { });
+        } catch (e) { }
       }
     });
   }
@@ -863,6 +924,36 @@ async function loadForUser(profile) {
         semester: sem,
         section: sec,
       };
+    });
+  }
+
+  // Initialize default programs (BSCS, BSIT) and map existing data without losing any records
+  if (!Array.isArray(data.programs) || data.programs.length === 0) {
+    data.programs = DEFAULT_PROGRAMS.map((p) => ({ ...p, createdAt: nowISO() }));
+  }
+
+  if (Array.isArray(data.subjects)) {
+    data.subjects = data.subjects.map((s) => {
+      const existingSecs = Array.isArray(s.sections) ? s.sections.filter(Boolean) : [];
+      const sections = existingSecs.length > 0 ? existingSecs : getDefaultSectionNames(s);
+      return {
+        ...s,
+        sections,
+      };
+    });
+  }
+
+  if (Array.isArray(data.users)) {
+    data.users = data.users.map((u) => {
+      if (u.role === "instructor") {
+        const pos = u.position || "Faculty";
+        const prog = pos === "Dean" ? "" : (u.programCode || inferProgramCode(u));
+        return { ...u, position: pos, programCode: prog };
+      }
+      if (u.role === "student") {
+        return { ...u, programCode: u.programCode || inferProgramCode(u) };
+      }
+      return u;
     });
   }
 
@@ -1040,7 +1131,7 @@ export async function signInEmail(identifier, password) {
           await setDoc(uRef, uniformDoc);
           try {
             await updateDoc(uRef, { passwordHash: deleteField() });
-          } catch (e) {}
+          } catch (e) { }
         }
       } catch (err) {
         console.warn("[SmartLab] User profile field consistency update:", err);
@@ -1062,7 +1153,7 @@ export async function startSession(fbUser) {
       const profile = normalizeUser(fbUser, fbUser.uid);
       try {
         await loadForUser(profile);
-      } catch (err) {}
+      } catch (err) { }
       enabled = true;
       return { user: profile };
     }
@@ -1071,7 +1162,7 @@ export async function startSession(fbUser) {
       const profile = normalizeUser(local, fbUser.uid);
       try {
         await loadForUser(profile);
-      } catch (err) {}
+      } catch (err) { }
       enabled = true;
       return { user: profile };
     }
@@ -1083,7 +1174,7 @@ export async function startSession(fbUser) {
       const profile = normalizeUser(fbUser, fbUser.uid);
       try {
         await loadForUser(profile);
-      } catch (err) {}
+      } catch (err) { }
       enabled = true;
       return { user: profile };
     }
@@ -1092,7 +1183,7 @@ export async function startSession(fbUser) {
       const profile = normalizeUser(local, fbUser.uid);
       try {
         await loadForUser(profile);
-      } catch (err) {}
+      } catch (err) { }
       enabled = true;
       return { user: profile };
     }
@@ -1104,7 +1195,7 @@ export async function startSession(fbUser) {
         if (status === "pending") return { error: "Your account request is awaiting Super Admin approval." };
         if (status === "rejected") return { error: "Your account request was rejected. Contact your administrator." };
       }
-    } catch (e) {}
+    } catch (e) { }
     return { error: "No SmartLab profile is linked to this account. Contact your administrator." };
   }
 
@@ -1135,7 +1226,7 @@ export async function startSession(fbUser) {
       await setDoc(doc(db, "users", fbUser.uid), uniformDoc);
       try {
         await updateDoc(doc(db, "users", fbUser.uid), { passwordHash: deleteField() });
-      } catch (e) {}
+      } catch (e) { }
     } catch (e) {
       console.warn("[SmartLab] Profile backfill notice:", e);
     }
@@ -1144,8 +1235,17 @@ export async function startSession(fbUser) {
   if (profile.status === "pending" || profile.accountStatus === "pending") {
     return { error: "Your account is awaiting Super Admin approval." };
   }
-  if (profile.status === "deactivated" || profile.accountStatus === "deactivated" || profile.isActive === false) {
-    return { error: "This account has been deactivated. Contact your administrator." };
+  if (profile.status === "archived" || profile.accountStatus === "archived") {
+    return { error: "This account has been archived and cannot log in. Contact your administrator." };
+  }
+  if (
+    profile.status === "inactive" ||
+    profile.status === "deactivated" ||
+    profile.accountStatus === "inactive" ||
+    profile.accountStatus === "deactivated" ||
+    profile.isActive === false
+  ) {
+    return { error: "This account is inactive. Contact your administrator to reactivate it." };
   }
 
   try {
@@ -1200,7 +1300,7 @@ export async function syncAllUserProfilesToUniformSchema(usersList) {
         await setDoc(doc(db, "users", docId), uniformDoc);
         try {
           await updateDoc(doc(db, "users", docId), { passwordHash: deleteField() });
-        } catch (e) {}
+        } catch (e) { }
         console.log(`[SmartLab] Synced user ${docId} (${u.email}) with hashed password, removed passwordHash.`);
       } catch (err) {
         console.warn(`[SmartLab] Could not sync user ${docId}:`, err);
@@ -1245,7 +1345,7 @@ export async function signUpPending(form) {
 
     const email = form.email.trim().toLowerCase();
     const rawUsername = form.username ? form.username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") : email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
-    
+
     if (rawUsername.length < 3) {
       return { error: "Username must be at least 3 characters long." };
     }
@@ -1307,9 +1407,9 @@ export async function signUpPending(form) {
               status: "active",
               enrolledAt: nowISO(),
             });
-          } catch (e) {}
+          } catch (e) { }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     return { isPending: !isStudent };
@@ -1317,13 +1417,13 @@ export async function signUpPending(form) {
     if (cred) {
       try {
         await deleteUser(cred.user);
-      } catch (e2) {}
+      } catch (e2) { }
     }
     return { error: authMessage(e) };
   } finally {
     try {
       await signOut(auth);
-    } catch (e) {}
+    } catch (e) { }
     authGuard.suppress = false;
   }
 }
@@ -1402,6 +1502,8 @@ export async function createAdminAccount({
         status: "active",
         accountStatus: "active",
         isActive: true,
+        mustChangePassword: true,
+        temporaryPasswordIssued: true,
         createdBy: createdBy || "super_admin",
         createdByName: createdByName || "Super Admin",
         createdAt: nowISO(),
@@ -1446,10 +1548,13 @@ export async function createAdminAccount({
 export async function createInstructorAccount({
   firstName,
   lastName,
+  middleName = "",
   fullName,
   employeeId = "",
   email,
   department = "",
+  position = "Faculty",
+  programCode = "",
   username = "",
   password,
   createdBy = "",
@@ -1460,7 +1565,13 @@ export async function createInstructorAccount({
     if (!em) return { error: "Email address is required." };
     if (!password || password.length < 8) return { error: "Password must be at least 8 characters." };
 
-    const name = fullName || `${firstName || ""} ${lastName || ""}`.trim() || "Instructor";
+    const cleanPos = FACULTY_POSITIONS.includes(position) ? position : "Faculty";
+    const cleanProg = cleanPos === "Dean" ? "" : String(programCode || "").trim().toUpperCase();
+    if (cleanPos !== "Dean" && !cleanProg) {
+      return { error: `Program is required when position is ${cleanPos}.` };
+    }
+
+    const name = fullName || `${firstName || ""} ${middleName ? middleName + " " : ""}${lastName || ""}`.trim() || "Instructor";
     const uname = (username || em.split("@")[0]).toLowerCase().replace(/[^a-z0-9._-]/g, "");
 
     // 1. Create in Firebase Auth
@@ -1476,16 +1587,21 @@ export async function createInstructorAccount({
         name: name,
         fullName: name,
         firstName: firstName || name,
+        middleName: middleName || "",
         lastName: lastName || "",
         employeeId: employeeId || "",
         email: em,
         username: uname,
         role: "instructor",
-        department: department || "",
+        position: cleanPos,
+        programCode: cleanProg,
+        department: department || cleanProg || "",
         password: hashPassword(password),
         status: "active",
         accountStatus: "active",
         isActive: true,
+        mustChangePassword: true,
+        temporaryPasswordIssued: true,
         createdBy: createdBy || "admin",
         createdByName: createdByName || "Admin",
         createdAt: nowISO(),
@@ -1878,8 +1994,8 @@ export async function createStudentBatch(records, meta = {}) {
       importStatus === "failed"
         ? `${skippedCount} record(s) failed validation or could not be imported.`
         : skippedCount > 0
-        ? `${skippedCount} record(s) were skipped during import.`
-        : "",
+          ? `${skippedCount} record(s) were skipped during import.`
+          : "",
     fileName: meta.fileName || "class_list.xlsx",
     importedAt: nowISO(),
   };
@@ -2112,9 +2228,23 @@ export async function resetUserPassword(userId, newTempPassword, actorName = "Ad
  */
 export async function updateUserProfile(userId, updates = {}, actorName = "Admin") {
   try {
+    const existing = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    const nextPos = updates.position !== undefined ? updates.position : existing?.position;
+    const nextProg =
+      nextPos === "Dean"
+        ? ""
+        : updates.programCode !== undefined
+          ? String(updates.programCode || "").trim().toUpperCase()
+          : existing?.programCode || "";
+
+    if (existing?.role === "instructor" && nextPos && nextPos !== "Dean" && !nextProg) {
+      return { error: `Program is required when position is ${nextPos}.` };
+    }
+
     const uRef = doc(db, "users", userId);
     const safeUpdates = {
       ...updates,
+      ...(existing?.role === "instructor" && nextPos ? { position: nextPos, programCode: nextProg } : {}),
       updatedAt: nowISO(),
     };
     delete safeUpdates.id;
@@ -2123,9 +2253,8 @@ export async function updateUserProfile(userId, updates = {}, actorName = "Admin
 
     await updateDoc(uRef, safeUpdates);
 
-    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
-    if (u) {
-      Object.assign(u, safeUpdates);
+    if (existing) {
+      Object.assign(existing, safeUpdates);
     }
     flush();
 
@@ -2134,13 +2263,83 @@ export async function updateUserProfile(userId, updates = {}, actorName = "Admin
         id: Date.now() + Math.random(),
         actorName,
         action: "Updated User Profile",
-        target: `${u?.name || userId}`,
+        target: `${existing?.name || userId}`,
         at: nowISO(),
       });
     }
     return { success: true };
   } catch (err) {
     return { error: err.message || "Failed to update profile." };
+  }
+}
+
+export async function archiveUserAccount(userId, actorName = "Admin") {
+  try {
+    const now = nowISO();
+    const uRef = doc(db, "users", userId);
+    await updateDoc(uRef, {
+      status: "archived",
+      accountStatus: "archived",
+      isActive: false,
+      archivedAt: now,
+      updatedAt: now,
+    });
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      u.status = "archived";
+      u.accountStatus = "archived";
+      u.isActive = false;
+      u.archivedAt = now;
+      u.updatedAt = now;
+    }
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName,
+        action: "Archived Account",
+        target: `${u?.name || userId}`,
+        at: now,
+      });
+    }
+    flush();
+    return { success: true };
+  } catch (err) {
+    return { error: err.message || "Failed to archive account." };
+  }
+}
+
+export async function restoreUserAccount(userId, actorName = "Admin") {
+  try {
+    const now = nowISO();
+    const uRef = doc(db, "users", userId);
+    await updateDoc(uRef, {
+      status: "active",
+      accountStatus: "active",
+      isActive: true,
+      archivedAt: "",
+      updatedAt: now,
+    });
+    const u = (DB.users || []).find((x) => x.id === userId || x.uid === userId);
+    if (u) {
+      u.status = "active";
+      u.accountStatus = "active";
+      u.isActive = true;
+      u.archivedAt = "";
+      u.updatedAt = now;
+    }
+    if (DB.auditLog) {
+      DB.auditLog.unshift({
+        id: Date.now() + Math.random(),
+        actorName,
+        action: "Restored Account",
+        target: `${u?.name || userId}`,
+        at: now,
+      });
+    }
+    flush();
+    return { success: true };
+  } catch (err) {
+    return { error: err.message || "Failed to restore account." };
   }
 }
 
@@ -2302,7 +2501,7 @@ export function getSelectedSchoolYear() {
         const found = list.find((sy) => String(sy.id) === String(stored) || sy.schoolYearName === stored);
         if (found) return found;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   if (_inMemorySelectedSyId) {
     const found = list.find((sy) => String(sy.id) === String(_inMemorySelectedSyId) || sy.schoolYearName === _inMemorySelectedSyId);
@@ -2317,7 +2516,7 @@ export function setSelectedSchoolYear(schoolYearId) {
   if (typeof window !== "undefined") {
     try {
       window.sessionStorage.setItem("smartlab_selected_sy_id", String(schoolYearId));
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -2634,11 +2833,14 @@ export function getSubjectSections(subject, schoolYearId = null, semester = null
   const syId = schoolYearId || getActiveSchoolYear().id;
   const sem = semester || getActiveSemester();
   const set = new Set();
-  if (Array.isArray(subject.sections)) {
+  if (Array.isArray(subject.sections) && subject.sections.length > 0) {
     subject.sections.forEach((sec) => {
-      const clean = String(sec || "").trim();
+      const name = typeof sec === "object" ? sec.name || sec.section || "" : sec;
+      const clean = String(name || "").trim();
       if (clean) set.add(clean);
     });
+  } else {
+    getDefaultSectionNames(subject).forEach((clean) => set.add(clean));
   }
   (DB.subjectAssignments || []).forEach((a) => {
     if (
@@ -2653,12 +2855,65 @@ export function getSubjectSections(subject, schoolYearId = null, semester = null
   return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
+export function getPrograms() {
+  const list = DB.programs || [];
+  if (list.length === 0) {
+    return DEFAULT_PROGRAMS.map((p) => ({ ...p }));
+  }
+  return [...list];
+}
+
+export function saveProgram({ code, name, fullName = "", isActive = true }) {
+  const cleanCode = String(code || "").trim().toUpperCase();
+  const cleanName = String(name || "").trim();
+  if (!cleanCode || !cleanName) throw new Error("Program code and name are required.");
+  const list = getPrograms();
+  const idx = list.findIndex((p) => String(p.code).toUpperCase() === cleanCode);
+  const rec = {
+    id: cleanCode,
+    code: cleanCode,
+    name: cleanName,
+    fullName: fullName || cleanName,
+    isActive: Boolean(isActive),
+    updatedAt: nowISO(),
+  };
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...rec };
+  } else {
+    list.push({ ...rec, createdAt: nowISO() });
+  }
+  DB.programs = list;
+  flush();
+  return rec;
+}
+
+export function findDuplicateSubjectAssignments() {
+  const seenKey = new Map();
+  const duplicates = [];
+  (DB.subjectAssignments || []).forEach((a) => {
+    const key = `${a.subjectId}__${a.schoolYearId}__${String(a.semester || "1st Semester").toLowerCase()}__${String(a.section || "Default").trim().toLowerCase()}`;
+    if (seenKey.has(key)) {
+      duplicates.push({
+        key,
+        existing: seenKey.get(key),
+        duplicate: a,
+      });
+    } else {
+      seenKey.set(key, a);
+    }
+  });
+  return duplicates;
+}
+
 export function addSubjectSection(subjectId, sectionName) {
   const clean = String(sectionName || "").trim();
   if (!clean) throw new Error("Section name is required.");
   const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
   if (!sub) throw new Error("Subject not found.");
   const existing = Array.isArray(sub.sections) ? sub.sections : [];
+  if (existing.length >= MAX_SECTIONS_PER_SUBJECT) {
+    throw new Error(`Maximum of ${MAX_SECTIONS_PER_SUBJECT} sections per subject reached.`);
+  }
   if (existing.some((x) => String(x).trim().toLowerCase() === clean.toLowerCase())) {
     throw new Error(`Section "${clean}" already exists for ${sub.code}.`);
   }
@@ -2754,7 +3009,15 @@ export function getFacultyAssignments(facultyId, schoolYearId = null, semester =
   );
 }
 
-export function assignSubject({ subjectId, facultyId, schoolYearId, semester = null, section = "Default", adminId = "" }) {
+export function assignSubject({
+  subjectId,
+  facultyId,
+  schoolYearId,
+  semester = null,
+  section = "Default",
+  adminId = "",
+  allowReassign = false,
+}) {
   if (!subjectId || !facultyId || !schoolYearId) {
     throw new Error("Subject, faculty member, and school year are required.");
   }
@@ -2784,6 +3047,20 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, semester = n
         String(a.section || "Default").trim().toLowerCase() === cleanSection.toLowerCase())
   );
 
+  if (existingIndex >= 0) {
+    const existingAsgn = currentAssignments[existingIndex];
+    if (String(existingAsgn.facultyId) === String(faculty.id)) {
+      throw new Error(
+        `${faculty.name || faculty.fullName} is already assigned to ${subject.code} (${cleanSection}).`
+      );
+    }
+    if (!allowReassign) {
+      throw new Error(
+        `Section ${cleanSection} of ${subject.code} is already assigned to ${existingAsgn.facultyName}. Use Reassign to change it.`
+      );
+    }
+  }
+
   const record = {
     id: asgnId,
     assignmentId: asgnId,
@@ -2810,13 +3087,43 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, semester = n
     DB.subjectAssignments = [...currentAssignments, record];
   }
 
-  // Ensure section is tracked on subject.sections (if not Default) and maintain instructorId backward compatibility
-  const currentSections = Array.isArray(subject.sections) ? subject.sections : [];
-  const nextSections =
-    cleanSection !== "Default" &&
-    !currentSections.some((x) => String(x).trim().toLowerCase() === cleanSection.toLowerCase())
-      ? [...currentSections, cleanSection]
-      : currentSections;
+  // Ensure section is tracked on subject.sections with facultyId/facultyName and maintain instructorId backward compatibility
+  const rawSections =
+    Array.isArray(subject.sections) && subject.sections.length > 0
+      ? subject.sections
+      : buildDefaultSectionObjects(subject);
+
+  const hasMatch = rawSections.some((x) => {
+    const nm = typeof x === "object" ? x.name || x.section || "" : x;
+    return String(nm).trim().toLowerCase() === cleanSection.toLowerCase();
+  });
+
+  const nextSections = rawSections.map((x) => {
+    const nm = typeof x === "object" ? x.name || x.section || "" : x;
+    if (String(nm).trim().toLowerCase() !== cleanSection.toLowerCase()) return x;
+    if (typeof x === "object") {
+      return { ...x, facultyId: faculty.id, facultyName: faculty.name || faculty.fullName };
+    }
+    return {
+      id: `${subject.code || subject.id}_${cleanSection}`,
+      name: cleanSection,
+      subjectId: String(subject.id),
+      subjectCode: subject.code || "",
+      facultyId: faculty.id,
+      facultyName: faculty.name || faculty.fullName,
+    };
+  });
+
+  if (!hasMatch && cleanSection !== "Default") {
+    nextSections.push({
+      id: `${subject.code || subject.id}_${cleanSection.replace(/\s+/g, "_")}`,
+      name: cleanSection,
+      subjectId: String(subject.id),
+      subjectCode: subject.code || "",
+      facultyId: faculty.id,
+      facultyName: faculty.name || faculty.fullName,
+    });
+  }
 
   if (sy.isActive) {
     DB.subjects = (DB.subjects || []).map((s) =>
@@ -2824,7 +3131,7 @@ export function assignSubject({ subjectId, facultyId, schoolYearId, semester = n
         ? { ...s, sections: nextSections, instructorId: s.instructorId || faculty.id }
         : s
     );
-  } else if (nextSections !== currentSections) {
+  } else {
     DB.subjects = (DB.subjects || []).map((s) =>
       String(s.id) === String(subjectId) ? { ...s, sections: nextSections } : s
     );
@@ -2840,18 +3147,29 @@ export function removeSubjectAssignment(assignmentId) {
   if (target) {
     const remaining = current.filter((a) => String(a.id) !== String(target.id));
     DB.subjectAssignments = remaining;
-    // If it was for the active school year, update subject.instructorId to next remaining faculty or null
+    // Clear facultyId/facultyName on the matching section object & update instructorId if active SY
+    const secNameLower = String(target.section || "").trim().toLowerCase();
     const activeSY = getActiveSchoolYear();
-    if (String(target.schoolYearId) === String(activeSY.id)) {
-      const nextAsgn = remaining.find(
-        (a) => String(a.subjectId) === String(target.subjectId) && String(a.schoolYearId) === String(activeSY.id)
-      );
-      DB.subjects = (DB.subjects || []).map((s) =>
-        String(s.id) === String(target.subjectId)
-          ? { ...s, instructorId: nextAsgn ? nextAsgn.facultyId : null }
-          : s
-      );
-    }
+    const nextAsgn = remaining.find(
+      (a) => String(a.subjectId) === String(target.subjectId) && String(a.schoolYearId) === String(activeSY.id)
+    );
+    DB.subjects = (DB.subjects || []).map((s) => {
+      if (String(s.id) !== String(target.subjectId)) return s;
+      const updatedSecs = Array.isArray(s.sections)
+        ? s.sections.map((x) => {
+            if (typeof x !== "object") return x;
+            const nm = String(x.name || x.section || "").trim().toLowerCase();
+            return nm === secNameLower ? { ...x, facultyId: null, facultyName: null } : x;
+          })
+        : s.sections;
+      return {
+        ...s,
+        sections: updatedSecs,
+        ...(String(target.schoolYearId) === String(activeSY.id)
+          ? { instructorId: nextAsgn ? nextAsgn.facultyId : null }
+          : {}),
+      };
+    });
     flush();
   }
 }
@@ -2905,6 +3223,14 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
   const facultyUser = (DB.users || []).find(
     (u) => String(u.id) === String(facultyId) || String(u.uid) === String(facultyId)
   );
+  const isDean = String(facultyUser?.position || "").toLowerCase() === "dean";
+
+  if (isDean) {
+    // Dean sees all subjects across all programs for the active school year
+    return (DB.subjects || []).filter(
+      (s) => !s.schoolYearId || String(s.schoolYearId) === String(syId)
+    );
+  }
 
   const assignments = (DB.subjectAssignments || []).filter(
     (a) =>
@@ -3104,9 +3430,9 @@ export function addSubject({
   const prereqList = Array.isArray(prerequisites)
     ? prerequisites.filter((p) => p && p.toLowerCase() !== "none")
     : String(prerequisite || "")
-        .split(/[;,]/)
-        .map((p) => p.trim())
-        .filter((p) => p && p.toLowerCase() !== "none");
+      .split(/[;,]/)
+      .map((p) => p.trim())
+      .filter((p) => p && p.toLowerCase() !== "none");
 
   const prereqErr = validatePrerequisites(cleanCode, resolvedYear, resolvedSem, prereqList, allSubjects);
   if (prereqErr) {
@@ -3200,11 +3526,11 @@ export function updateSubjectCurriculum(subjectId, updates = {}) {
   const prereqList = Array.isArray(updates.prerequisites)
     ? updates.prerequisites.filter((p) => p && p.toLowerCase() !== "none")
     : updates.prerequisite !== undefined
-    ? String(updates.prerequisite)
+      ? String(updates.prerequisite)
         .split(/[;,]/)
         .map((p) => p.trim())
         .filter((p) => p && p.toLowerCase() !== "none")
-    : existing.prerequisites || [];
+      : existing.prerequisites || [];
 
   const prereqErr = validatePrerequisites(nextCode, resolvedYear, resolvedSem, prereqList, allSubjects);
   if (prereqErr) {

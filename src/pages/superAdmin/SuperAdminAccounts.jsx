@@ -14,7 +14,7 @@ import {
   deduplicateUsers,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
-import ConfirmModal from "../../components/common/ConfirmModal";
+import AccountsManagerTable from "../../components/common/AccountsManagerTable";
 import BackButton from "../../components/common/BackButton";
 import Spinner from "../../components/common/Spinner";
 import { genTempPassword, roleBadge, roleLabel } from "../../utils/constants";
@@ -243,164 +243,24 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
           </div>
         )}
 
-        {/* ROLE TABS */}
-        <div style={{ display: "flex", gap: 10, borderBottom: "1px solid #e2e8f0", marginBottom: 20, paddingBottom: 10 }}>
-          {[
-            { key: "admin", label: `System Admins (${admins.length})`, icon: "shield" },
-            { key: "instructor", label: `Faculty / Instructors (${instructors.length})`, icon: "instructors" },
-            { key: "student", label: `Students (${students.length})`, icon: "instructors" },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              className={`btn btn-sm ${activeTab === tab.key ? "btn-primary" : "btn-ghost"}`}
-              onClick={() => {
-                setActiveTab(tab.key);
-                setSearch("");
-              }}
-              style={{
-                borderRadius: 999,
-                fontWeight: activeTab === tab.key ? 800 : 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <AppIcon name={tab.icon} size={14} /> {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* SEARCH BAR */}
-        <div className="card mb20">
-          <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 12, alignItems: "center" }}>
-            <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
-            <input
-              className="fc"
-              style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
-              placeholder={`Search in ${roleLabel[activeTab]} accounts...`}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button className="btn btn-ghost btn-xs" onClick={() => setSearch("")} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <AppIcon name="close" size={13} /> Clear
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ACCOUNTS TABLE */}
-        <div className="card">
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0 }}>
-              {activeTab === "admin"
-                ? `Admin Accounts (${filtered.length})`
-                : activeTab === "instructor"
-                ? `Faculty Accounts (Managed by Admin) (${filtered.length})`
-                : `Student Accounts (Generated via Class Imports) (${filtered.length})`}
-            </h3>
-          </div>
-          <div className="card-b" style={{ padding: 0 }}>
-            {loading ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 48, gap: 12 }}>
-                <Spinner dark />
-                <span style={{ fontSize: "0.88rem", color: "#64748b", fontWeight: 600 }}>Loading verified accounts from database...</span>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="empty" style={{ padding: 36 }}>
-                <div className="ei"><AppIcon name="accounts" size={40} strokeWidth={1.6} /></div>
-                <h3>No Accounts Found</h3>
-                <p style={{ color: "#64748b" }}>
-                  {activeTab === "admin"
-                    ? "Click '+ Create Admin Account' to add a new administrator."
-                    : "No accounts match the current filter."}
-                </p>
-              </div>
-            ) : (
-              <div className="tbl-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Account Name</th>
-                      <th>Email & Username</th>
-                      {activeTab === "student" && <th>Student ID</th>}
-                      <th>Department / Role</th>
-                      <th>Status</th>
-                      <th>Created</th>
-                      {activeTab === "admin" && <th style={{ textAlign: "right" }}>Actions</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((u) => {
-                      const isActive = u.isActive !== false && u.status !== "deactivated" && u.status !== "inactive";
-                      return (
-                        <tr key={u.id || u.uid}>
-                          <td className="fw7">
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <AppIcon name={u.role === "super_admin" ? "crown" : activeTab === "admin" ? "shield" : "instructors"} size={14} style={{ color: "#2D5F9F" }} />
-                              {u.name || u.fullName}
-                            </span>
-                          </td>
-                          <td>
-                            <div style={{ fontSize: "0.84rem", color: "#1e293b" }}>{u.email}</div>
-                            <div style={{ fontSize: "0.74rem", color: "#64748b" }}>@{u.username || "—"}</div>
-                          </td>
-                          {activeTab === "student" && (
-                            <td>
-                              <span className="code-pill" style={{ fontSize: "0.78rem" }}>
-                                {u.studentId || "—"}
-                              </span>
-                            </td>
-                          )}
-                          <td>
-                            <span style={{ fontSize: "0.82rem", color: "#334155" }}>
-                              {u.department || (u.role === "super_admin" ? "Super Admin" : roleLabel[u.role] || "CICT")}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem" }}>
-                              {isActive ? "Active" : "Deactivated"}
-                            </span>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
-                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
-                            </span>
-                          </td>
-                          {activeTab === "admin" && (
-                            <td style={{ textAlign: "right" }}>
-                              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                                <button className="btn btn-outline btn-xs" onClick={() => setEditAdmin({ ...u })} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                  <AppIcon name="edit" size={13} /> Edit
-                                </button>
-                                <button className="btn btn-outline btn-xs" onClick={() => setResetConfirm(u)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                  <AppIcon name="key" size={13} /> Reset PW
-                                </button>
-                                {u.role === "super_admin" ? (
-                                  <span className="badge b-blue" style={{ fontSize: "0.72rem" }}>
-                                    Primary
-                                  </span>
-                                ) : (
-                                  <button
-                                    className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
-                                    onClick={() => setStatusConfirm(u)}
-                                    style={{ fontSize: "0.74rem" }}
-                                  >
-                                    {isActive ? "Deactivate" : "Activate"}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
+        <AccountsManagerTable
+          title="Account Management"
+          breadcrumb="Super Admin / Account Management"
+          users={allUsers}
+          actorName={user?.name || "Super Admin"}
+          addLabel="+ Create Admin Account"
+          onAdd={handleOpenCreateAdmin}
+          roleOptions={[
+            { value: "super_admin", label: "Super Admin" },
+            { value: "admin", label: "Admin" },
+            { value: "instructor", label: "Faculty" },
+            { value: "student", label: "Student" },
+          ]}
+          showProgramFilter={true}
+          allowPositionProgramEdit={true}
+          emptyMessage="No accounts matched your filters."
+          onUpdated={() => forceUpdate((n) => n + 1)}
+        />
 
         {/* CREATE ADMIN MODAL */}
         {showCreateAdmin && (
@@ -587,27 +447,6 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
           </div>
         )}
 
-        {/* ACTIVATE / DEACTIVATE CONFIRM MODAL */}
-        <ConfirmModal
-          open={!!statusConfirm}
-          onClose={() => setStatusConfirm(null)}
-          onConfirm={handleToggleStatus}
-          title={statusConfirm?.isActive !== false ? "Deactivate Admin Account" : "Activate Admin Account"}
-          message={`Are you sure you want to ${statusConfirm?.isActive !== false ? "deactivate" : "activate"} administrator ${statusConfirm?.name}?`}
-          confirmLabel={statusConfirm?.isActive !== false ? "Deactivate Account" : "Activate Account"}
-          danger={statusConfirm?.isActive !== false}
-        />
-
-        {/* RESET PASSWORD CONFIRM MODAL */}
-        <ConfirmModal
-          open={!!resetConfirm}
-          onClose={() => setResetConfirm(null)}
-          onConfirm={handleResetPassword}
-          title="Reset Admin Password"
-          message={`Generate a new temporary password for administrator ${resetConfirm?.name}?`}
-          confirmLabel="Reset Password"
-          danger={false}
-        />
       </main>
     </div>
   );

@@ -90,6 +90,11 @@ service cloud.firestore {
     }
 
     // ---------- academic year and subject assignments ----------
+    match /programs/{id} {
+      allow read: if active();
+      allow write: if isStaff() && me().role in ['admin', 'super_admin'];
+    }
+
     match /schoolYears/{id} {
       allow read: if active();
       allow write: if isSuper();

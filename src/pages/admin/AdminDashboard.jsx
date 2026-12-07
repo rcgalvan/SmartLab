@@ -12,7 +12,7 @@ import AdminSubjects from "./AdminSubjects";
 import AdminTopics from "./AdminTopics";
 import AdminInstructors from "./AdminInstructors";
 import AdminStudents from "./AdminStudents";
-import ClassListHistory from "../instructor/ClassListHistory";
+import AdminSectionChecklist from "./AdminSectionChecklist";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import AddSubjectModal from "../../components/admin/AddSubjectModal";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
@@ -48,7 +48,6 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
   const publishedTopics = (DB.topics || []).filter((t) => t.status === "published").length;
 
   const totalStudents = (DB.users || []).filter((u) => u.role === "student").length;
-  const totalImports = (DB.classListImports || []).length;
 
   const handleNav = (target) => {
     if (setPage) {
@@ -57,9 +56,10 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
       if (target === "dashboard") router.navigate(ROUTES.ADMIN.DASHBOARD);
       else if (target === "instructors") router.navigate(ROUTES.ADMIN.INSTRUCTORS);
       else if (target === "subjects") router.navigate(ROUTES.ADMIN.SUBJECTS);
+      else if (target === "section-checklist") router.navigate(ROUTES.ADMIN.SECTION_CHECKLIST);
       else if (target === "students") router.navigate(ROUTES.ADMIN.STUDENTS);
-      else if (target === "imports") router.navigate(ROUTES.ADMIN.IMPORTS);
       else if (target === "topics") router.navigate(ROUTES.ADMIN.TOPICS);
+      else if (target === "reports") router.navigate(ROUTES.ADMIN.REPORTS);
       else if (target === "logout") router.navigate(ROUTES.LOGIN);
     }
   };
@@ -68,8 +68,8 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
 
   if (page === "instructors") return <AdminInstructors user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "students") return <AdminStudents user={user} setPage={handleNav} sidebar={sidebarItems} />;
-  if (page === "imports") return <ClassListHistory user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "subjects") return <AdminSubjects user={user} setPage={handleNav} sidebar={sidebarItems} />;
+  if (page === "section-checklist") return <AdminSectionChecklist user={user} setPage={handleNav} sidebar={sidebarItems} />;
   if (page === "topics") return <AdminTopics user={user} setPage={handleNav} sidebar={sidebarItems} />;
 
   return (
@@ -143,11 +143,11 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
               Assign Faculty <AppIcon name="arrowRight" size={15} />
             </button>
             <button
-              onClick={() => setShowSyModal(true)}
+              onClick={() => handleNav("section-checklist")}
               className="btn btn-outline"
               style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.4)", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}
             >
-              <AppIcon name="settings" size={15} /> School Years
+              <AppIcon name="listChecks" size={15} /> Section Checklist
             </button>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
             ["instructors", "si-green", instructors, "Registered Faculty", "instructors"],
             ["students", "si-sky", totalStudents, "Total Students", "students"],
             ["subjects", "si-blue", totalSubjects, "Total Subjects", "subjects"],
-            ["imports", "si-purple", totalImports, "Class List Imports", "imports"],
+            ["listChecks", "si-purple", assignedCount, "Assigned Subjects", "section-checklist"],
             ["topics", "si-amber", publishedTopics, "Published Topics", "topics"],
           ].map(([iconName, cls, v, l, navKey]) => (
             <div

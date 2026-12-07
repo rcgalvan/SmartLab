@@ -3,14 +3,13 @@ import AppIcon from "../../components/common/AppIcon";
 import {
   DB,
   createInstructorAccount,
-  updateUserStatus,
-  resetUserPassword,
-  updateUserProfile,
+  FACULTY_POSITIONS,
+  getPrograms,
   flush,
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
-import ConfirmModal from "../../components/common/ConfirmModal";
+import AccountsManagerTable from "../../components/common/AccountsManagerTable";
 import Spinner from "../../components/common/Spinner";
 import { genTempPassword, genId, logAudit } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
@@ -39,8 +38,11 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [createForm, setCreateForm] = useState({
     firstName: "",
     lastName: "",
+    middleName: "",
     employeeId: "",
     email: "",
+    position: "Faculty",
+    programCode: "BSIT",
     department: "College of Information and Communications Technology (CICT)",
     username: "",
     password: "",
@@ -179,8 +181,11 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     setCreateForm({
       firstName: "",
       lastName: "",
+      middleName: "",
       employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
       email: "",
+      position: "Faculty",
+      programCode: "BSIT",
       department: "College of Information and Communications Technology (CICT)",
       username: "",
       password: pw,
@@ -190,40 +195,54 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (!createForm.firstName || !createForm.email) return;
+    if (!createForm.firstName.trim() || !createForm.lastName.trim() || !createForm.email.trim()) {
+      setMsg({ type: "err", text: "First name, Last name, and Email are required." });
+      return;
+    }
+    if (createForm.position !== "Dean" && !createForm.programCode) {
+      setMsg({ type: "err", text: `Program is required when position is ${createForm.position}.` });
+      return;
+    }
 
     setCreateLoading(true);
-    const fullName = `${createForm.firstName} ${createForm.lastName}`.trim();
-    const uname = createForm.username.trim() || createForm.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    try {
+      const fullName = `${createForm.firstName.trim()} ${createForm.middleName ? createForm.middleName.trim() + " " : ""}${createForm.lastName.trim()}`.trim();
+      const uname = createForm.username.trim() || createForm.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
 
-    const res = await createInstructorAccount({
-      firstName: createForm.firstName,
-      lastName: createForm.lastName,
-      fullName,
-      employeeId: createForm.employeeId,
-      email: createForm.email,
-      department: createForm.department,
-      username: uname,
-      password: createForm.password || genTempPassword(),
-      createdBy: user.id || user.uid,
-      createdByName: user.name || user.fullName,
-    });
-
-    setCreateLoading(false);
-
-    if (res.error) {
-      setMsg({ type: "err", text: res.error });
-    } else {
-      setShowCreate(false);
-      setTempPwModal({
-        name: fullName,
-        email: createForm.email,
-        username: uname,
-        password: res.tempPassword,
+      const res = await createInstructorAccount({
+        firstName: createForm.firstName.trim(),
+        lastName: createForm.lastName.trim(),
+        middleName: createForm.middleName.trim(),
+        fullName,
+        employeeId: createForm.employeeId.trim(),
+        email: createForm.email.trim(),
+        position: createForm.position,
+        programCode: createForm.position === "Dean" ? "" : createForm.programCode,
         department: createForm.department,
+        username: uname,
+        password: createForm.password || genTempPassword(),
+        createdBy: user.id || user.uid,
+        createdByName: user.name || user.fullName,
       });
-      setMsg({ type: "ok", text: `Successfully created faculty account for ${fullName}!` });
-      forceUpdate((n) => n + 1);
+
+      if (res.error) {
+        setMsg({ type: "err", text: res.error });
+      } else {
+        setShowCreate(false);
+        setTempPwModal({
+          name: fullName,
+          email: createForm.email,
+          username: uname,
+          password: res.tempPassword,
+          department: createForm.department,
+        });
+        setMsg({ type: "ok", text: `Successfully created faculty account for ${fullName}!` });
+        forceUpdate((n) => n + 1);
+      }
+    } catch (err) {
+      setMsg({ type: "err", text: err.message || "Failed to create faculty account." });
+    } finally {
+      setCreateLoading(false);
     }
   };
 
@@ -329,53 +348,23 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           )}
         </div>
 
-        {/* Filter Bar */}
-        <div className="card mb20">
-          <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-            <div style={{ flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: 8 }}>
-              <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
-              <input
-                className="fc"
-                style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
-                placeholder="Search by instructor name, employee ID, or email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              <select
-                className="fc"
-                style={{ fontSize: "0.85rem", padding: "6px 10px" }}
-                value={filterDept}
-                onChange={(e) => setFilterDept(e.target.value)}
-              >
-                <option value="">All Departments</option>
-                {departments.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-
-              {(search || filterDept) && (
-                <button
-                  className="btn btn-ghost btn-xs"
-                  onClick={() => {
-                    setSearch("");
-                    setFilterDept("");
-                  }}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                >
-                  <AppIcon name="close" size={13} /> Reset
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
         {activeTab === "directory" ? (
-          <div className="card">
+          <>
+            <div className="card mb20">
+              <div className="card-b" style={{ padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: 8 }}>
+                  <AppIcon name="search" size={16} style={{ color: "#64748b" }} />
+                  <input
+                    className="fc"
+                    style={{ width: "100%", border: "none", outline: "none", background: "transparent", fontSize: ".92rem" }}
+                    placeholder="Search faculty directory..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="card">
             <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0 }}>Faculty Selection Directory ({directoryEntries.length})</h3>
               <span className="badge b-amber">Selection Master (No Login Credentials)</span>
@@ -428,94 +417,20 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
               )}
             </div>
           </div>
+          </>
         ) : (
-        <div className="card">
-          <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0 }}>Registered Instructors ({filtered.length})</h3>
-          </div>
-          <div className="card-b" style={{ padding: 0 }}>
-            {filtered.length === 0 ? (
-              <div className="empty" style={{ padding: 36 }}>
-                <div className="ei"><AppIcon name="instructors" size={40} strokeWidth={1.6} /></div>
-                <h3>No Instructors Found</h3>
-                <p style={{ color: "#64748b" }}>Click "+ Create Faculty Account" to add instructors to the platform.</p>
-              </div>
-            ) : (
-              <div className="tbl-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Employee ID</th>
-                      <th>Instructor Name</th>
-                      <th>Email & Username</th>
-                      <th>Department</th>
-                      <th>Status</th>
-                      <th style={{ textAlign: "right" }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((inst) => {
-                      const isActive = inst.isActive !== false && inst.status !== "inactive";
-                      return (
-                        <tr key={inst.id || inst.uid}>
-                          <td>
-                            <span className="code-pill" style={{ fontSize: "0.78rem" }}>
-                              {inst.employeeId || "EMP-NA"}
-                            </span>
-                          </td>
-                          <td className="fw7">
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <AppIcon name="instructors" size={15} style={{ color: "#2D5F9F" }} /> {inst.name || inst.fullName}
-                            </span>
-                          </td>
-                          <td>
-                            <div style={{ fontSize: "0.84rem", color: "#1e293b" }}>{inst.email}</div>
-                            <div style={{ fontSize: "0.74rem", color: "#64748b" }}>@{inst.username || "—"}</div>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: "0.82rem", color: "#334155" }}>
-                              {inst.department || "CICT"}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem" }}>
-                              {isActive ? "Active" : "Inactive"}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: "right" }}>
-                            <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                              <button
-                                className="btn btn-outline btn-xs"
-                                onClick={() => setEditUser({ ...inst })}
-                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                              >
-                                <AppIcon name="edit" size={13} /> Edit
-                              </button>
-                              <button
-                                className="btn btn-outline btn-xs"
-                                onClick={() => setResetConfirm(inst)}
-                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                              >
-                                <AppIcon name="key" size={13} /> Reset PW
-                              </button>
-                              <button
-                                className={"btn btn-xs " + (isActive ? "btn-ghost" : "btn-primary")}
-                                onClick={() => setStatusConfirm(inst)}
-                                style={{ fontSize: "0.74rem" }}
-                              >
-                                {isActive ? "Deactivate" : "Activate"}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
+          <AccountsManagerTable
+            title="Faculty & Instructor Accounts"
+            breadcrumb="Admin / Faculty Management"
+            users={instructors}
+            actorName={user?.name || "Admin"}
+            addLabel="+ Create Faculty Account"
+            onAdd={handleOpenCreate}
+            showProgramFilter={true}
+            allowPositionProgramEdit={true}
+            emptyMessage="No faculty accounts found."
+            onUpdated={() => forceUpdate((n) => n + 1)}
+          />
         )}
 
         {/* ADD / EDIT FACULTY DIRECTORY MODAL */}
@@ -644,8 +559,57 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                     />
                   </div>
 
+                  <div className="g2">
+                    <div className="fg">
+                      <label className="fl">Middle Name / Initial</label>
+                      <input
+                        className="fc"
+                        placeholder="e.g. D."
+                        value={createForm.middleName}
+                        onChange={(e) => setCreateForm((f) => ({ ...f, middleName: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">Position *</label>
+                      <select
+                        className="fc"
+                        value={createForm.position}
+                        onChange={(e) =>
+                          setCreateForm((f) => ({
+                            ...f,
+                            position: e.target.value,
+                            programCode: e.target.value === "Dean" ? "" : f.programCode || "BSIT",
+                          }))
+                        }
+                      >
+                        {FACULTY_POSITIONS.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {createForm.position !== "Dean" && (
+                    <div className="fg">
+                      <label className="fl">Program *</label>
+                      <select
+                        className="fc"
+                        value={createForm.programCode}
+                        onChange={(e) => setCreateForm((f) => ({ ...f, programCode: e.target.value }))}
+                        required
+                      >
+                        <option value="">-- Select Program --</option>
+                        {getPrograms().map((p) => (
+                          <option key={p.code} value={p.code}>
+                            {p.code} — {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   <div className="fg">
-                    <label className="fl">Department / Academic Program *</label>
+                    <label className="fl">Department</label>
                     <select
                       className="fc"
                       value={createForm.department}
@@ -660,15 +624,32 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                   </div>
 
                   <div className="fg">
-                    <label className="fl">Initial Password *</label>
-                    <input
-                      className="fc"
-                      type="text"
-                      value={createForm.password}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
-                      required
-                    />
-                    <div className="fhint">Generated strong temporary password for the instructor.</div>
+                    <label className="fl">Temporary Password *</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        className="fc"
+                        type="text"
+                        style={{ flex: 1 }}
+                        value={createForm.password}
+                        onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-xs"
+                        onClick={() => setCreateForm((f) => ({ ...f, password: genTempPassword() }))}
+                      >
+                        Regenerate
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        onClick={() => navigator.clipboard?.writeText(createForm.password)}
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <div className="fhint">User must change this temporary password on first login.</div>
                   </div>
                 </div>
 
@@ -791,27 +772,6 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
           </div>
         )}
 
-        {/* ACTIVATE / DEACTIVATE CONFIRM MODAL */}
-        <ConfirmModal
-          open={!!statusConfirm}
-          onClose={() => setStatusConfirm(null)}
-          onConfirm={handleToggleStatus}
-          title={statusConfirm?.isActive !== false ? "Deactivate Instructor Account" : "Activate Instructor Account"}
-          message={`Are you sure you want to ${statusConfirm?.isActive !== false ? "deactivate" : "activate"} ${statusConfirm?.name}?`}
-          confirmLabel={statusConfirm?.isActive !== false ? "Deactivate Account" : "Activate Account"}
-          danger={statusConfirm?.isActive !== false}
-        />
-
-        {/* RESET PASSWORD CONFIRM MODAL */}
-        <ConfirmModal
-          open={!!resetConfirm}
-          onClose={() => setResetConfirm(null)}
-          onConfirm={handleResetPassword}
-          title="Reset Instructor Password"
-          message={`Generate a new temporary password for ${resetConfirm?.name}? The instructor will be required to use this new password to sign in.`}
-          confirmLabel="Generate New Password"
-          danger={false}
-        />
       </main>
     </div>
   );

@@ -291,15 +291,13 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
 
-              {(selectedSyId !== (activeSY?.id || "") ||
-                selectedYearLevel !== "ALL" ||
+              {(selectedYearLevel !== "ALL" ||
                 selectedSemester !== "ALL" ||
                 searchQuery.trim() !== "") && (
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
-                    setSelectedSyId(activeSY?.id || "ALL");
                     setSelectedYearLevel("ALL");
                     setSelectedSemester("ALL");
                     setSearchQuery("");

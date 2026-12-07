@@ -5,6 +5,7 @@ import { matchPath, Navigate } from "../contexts/RouterContext";
 import { ROUTES, getHomeRouteForRole } from "./routeConfig";
 import RoleBasedRoute from "./RoleBasedRoute";
 import ProtectedRoute from "./ProtectedRoute";
+import PortalErrorBoundary from "../components/common/PortalErrorBoundary";
 import Spinner from "../components/common/Spinner";
 import { logoutSession, subscribeDB, getSelectedSchoolYear, DB } from "../dataLayer";
 import {
@@ -33,6 +34,7 @@ const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
 const AdminInstructors = lazy(() => import("../pages/admin/AdminInstructors"));
 const AdminStudents = lazy(() => import("../pages/admin/AdminStudents"));
 const AdminSubjects = lazy(() => import("../pages/admin/AdminSubjects"));
+const AdminSectionChecklist = lazy(() => import("../pages/admin/AdminSectionChecklist"));
 const AdminTopics = lazy(() => import("../pages/admin/AdminTopics"));
 
 // Super Admin pages (lazy)
@@ -109,16 +111,16 @@ export default function AppRoutes() {
         navigate(ROUTES.SUPER_ADMIN.AUDIT);
         return;
       }
+      if (target === "section-checklist") {
+        navigate(ROUTES.ADMIN.SECTION_CHECKLIST);
+        return;
+      }
       if (target === "instructors") {
         navigate(ROUTES.ADMIN.INSTRUCTORS);
         return;
       }
       if (target === "students") {
         navigate(role === "admin" ? ROUTES.ADMIN.STUDENTS : ROUTES.INSTRUCTOR.STUDENTS);
-        return;
-      }
-      if (target === "imports") {
-        navigate(ROUTES.ADMIN.IMPORTS);
         return;
       }
       if (target === "import-classlist") {
@@ -258,35 +260,45 @@ export default function AppRoutes() {
   if (pathname === ROUTES.ADMIN.DASHBOARD) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminDashboard user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        <PortalErrorBoundary>
+          <AdminDashboard user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        </PortalErrorBoundary>
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.INSTRUCTORS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminInstructors user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        <PortalErrorBoundary>
+          <AdminInstructors user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        </PortalErrorBoundary>
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.STUDENTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminStudents user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
-      </RoleBasedRoute>
-    );
-  }
-  if (pathname === ROUTES.ADMIN.IMPORTS) {
-    return (
-      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <ClassListHistory user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        <PortalErrorBoundary>
+          <AdminStudents user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        </PortalErrorBoundary>
       </RoleBasedRoute>
     );
   }
   if (pathname === ROUTES.ADMIN.SUBJECTS) {
     return (
       <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
-        <AdminSubjects user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        <PortalErrorBoundary>
+          <AdminSubjects user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        </PortalErrorBoundary>
+      </RoleBasedRoute>
+    );
+  }
+  if (pathname === ROUTES.ADMIN.SECTION_CHECKLIST) {
+    return (
+      <RoleBasedRoute allowedRoles={["admin", "super_admin"]}>
+        <PortalErrorBoundary>
+          <AdminSectionChecklist user={user} setPage={handleSetPage} sidebar={ADMIN_SIDEBAR_ITEMS} />
+        </PortalErrorBoundary>
       </RoleBasedRoute>
     );
   }

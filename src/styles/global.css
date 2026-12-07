@@ -377,3 +377,36 @@ h1,h2,h3,h4,h5,h6{color:#10213F;letter-spacing:normal;font-family:inherit;margin
   }
 }
 
+
+/* Horizontal scrollable section chips container in All Subjects & tables */
+.section-chips-scroll {
+  max-width: 360px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.section-chips-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.section-chips-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.section-chips-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.section-chips-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (max-width: 1024px) {
+  .section-chips-scroll {
+    max-width: 260px;
+  }
+}

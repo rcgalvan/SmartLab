@@ -33,6 +33,7 @@ import {
   detectSuggestedPrerequisites,
   validatePrerequisites,
 } from "../../utils/curriculumUtils";
+import { parseNameParts } from "../../utils/nameFormat";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
@@ -401,77 +402,86 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
 
                       return (
                         <tr key={s.id}>
-                          <td>
+                          <td style={{ verticalAlign: "middle" }}>
                             <span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span>
                           </td>
-                          <td className="fw7" style={{ color: "#0f172a" }}>{s.name}</td>
-                          <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap" }}>
+                          <td className="fw7" style={{ color: "#0f172a", verticalAlign: "middle" }}>{s.name}</td>
+                          <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap", verticalAlign: "middle" }}>
                             {yearLevel} — {semester}
                           </td>
-                          <td style={{ textAlign: "center", fontWeight: 600 }}>{lecUnits || "—"}</td>
-                          <td style={{ textAlign: "center", fontWeight: 600 }}>{labUnits || "—"}</td>
-                          <td style={{ textAlign: "center", fontWeight: 800, color: "#10213F" }}>{totalUnits}</td>
-                          <td style={{ fontSize: "0.8rem", color: "#334155" }}>
+                          <td style={{ textAlign: "center", fontWeight: 600, verticalAlign: "middle" }}>{lecUnits || "—"}</td>
+                          <td style={{ textAlign: "center", fontWeight: 600, verticalAlign: "middle" }}>{labUnits || "—"}</td>
+                          <td style={{ textAlign: "center", fontWeight: 800, color: "#10213F", verticalAlign: "middle" }}>{totalUnits}</td>
+                          <td style={{ fontSize: "0.8rem", color: "#334155", verticalAlign: "middle" }}>
                             {prereqs.length > 0 ? prereqs.join("; ") : <span style={{ color: "#94a3b8" }}>None</span>}
                           </td>
-                          <td>
-                            {sections.length === 0 ? (
-                              secAssignments.length > 0 ? (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                  {secAssignments.map((a) => (
-                                    <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                      <span className="badge b-purple">{a.section || "Default"}</span>
-                                      <span className="badge b-green">{a.facultyName}</span>
-                                      <button
-                                        type="button"
-                                        className="btn btn-ghost btn-xs"
-                                        style={{ color: "#b91c1c", padding: "2px 6px" }}
-                                        onClick={() => handleQuickUnassignSection(s, a)}
+                          <td style={{ verticalAlign: "middle" }}>
+                            <div className="section-chips-scroll">
+                              <div style={{ display: "flex", flexWrap: "nowrap", gap: 8, whiteSpace: "nowrap", alignItems: "center" }}>
+                                {sections.length === 0 ? (
+                                  secAssignments.length > 0 ? (
+                                    secAssignments.map((a) => {
+                                      const lastNm = parseNameParts(a.facultyName).lastName || a.facultyName || "Faculty";
+                                      return (
+                                        <span
+                                          key={a.id}
+                                          className="badge b-green"
+                                          style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5 }}
+                                          title={`${a.section || "Default"} — ${a.facultyName}`}
+                                        >
+                                          {a.section || "Default"} · {lastNm}
+                                        </span>
+                                      );
+                                    })
+                                  ) : (
+                                    <span className="badge b-amber" style={{ flexShrink: 0 }}>
+                                      No Sections · Unassigned
+                                    </span>
+                                  )
+                                ) : (
+                                  sections.map((sec) => {
+                                    const asgn = secAssignments.find(
+                                      (a) => String(a.section || "Default").trim().toLowerCase() === sec.toLowerCase()
+                                    );
+                                    const lastNm = asgn ? (parseNameParts(asgn.facultyName).lastName || asgn.facultyName) : "";
+                                    return asgn ? (
+                                      <span
+                                        key={sec}
+                                        className="badge b-green"
+                                        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5 }}
+                                        title={`${sec} — ${asgn.facultyName}`}
                                       >
-                                        Unassign
-                                      </button>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="badge b-amber" style={{ fontWeight: 700 }}>
-                                  No Sections / Unassigned
-                                </span>
-                              )
-                            ) : (
-                              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                                {sections.map((sec) => {
-                                  const asgn = secAssignments.find(
-                                    (a) => String(a.section || "Default").trim().toLowerCase() === sec.toLowerCase()
-                                  );
-                                  return (
-                                    <div key={sec} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                      <span className="badge b-purple">{sec}</span>
-                                      {asgn ? (
-                                        <>
-                                          <span className="badge b-green">{asgn.facultyName}</span>
-                                          <button
-                                            type="button"
-                                            className="btn btn-ghost btn-xs"
-                                            style={{ color: "#b91c1c", padding: "2px 6px" }}
-                                            onClick={() => handleQuickUnassignSection(s, asgn)}
-                                          >
-                                            Unassign
-                                          </button>
-                                        </>
-                                      ) : (
-                                        <span className="badge b-amber">Unassigned</span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
+                                        {sec} · {lastNm}
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickUnassignSection(s, asgn)}
+                                          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "inherit", fontWeight: 800, lineHeight: 1 }}
+                                          title={`Unassign ${asgn.facultyName} from ${sec}`}
+                                          aria-label={`Unassign ${sec}`}
+                                        >
+                                          ×
+                                        </button>
+                                      </span>
+                                    ) : (
+                                      <span
+                                        key={sec}
+                                        className="badge b-amber"
+                                        style={{ flexShrink: 0 }}
+                                        title={`${sec} — Unassigned`}
+                                      >
+                                        {sec} · Unassigned
+                                      </span>
+                                    );
+                                  })
+                                )}
                               </div>
-                            )}
+                            </div>
                           </td>
-                          <td style={{ textAlign: "right" }}>
-                            <div className="fac gap7" style={{ justifyContent: "flex-end" }}>
+                          <td style={{ textAlign: "right", verticalAlign: "middle" }}>
+                            <div className="fac gap7" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
                               <button
                                 className="btn btn-primary btn-sm"
+                                style={{ whiteSpace: "nowrap" }}
                                 onClick={() => setAssignSub(s)}
                                 title="Manage sections and assign faculty per section"
                               >

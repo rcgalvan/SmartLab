@@ -13,9 +13,6 @@ import { ROUTES } from "../routes/routeConfig";
 import StudentManualDocument from "./manual/StudentManualDocument";
 import SchoolYearFilter from "./common/SchoolYearFilter";
 import {
-  getSchoolYears,
-  getSelectedSchoolYear,
-  setSelectedSchoolYear,
   getActiveSchoolYear,
   DB,
 } from "../dataLayer";
@@ -63,27 +60,8 @@ export default function StudentManualsView({
 }) {
   const router = useRouter();
 
-  /* ── School Year Synchronization ── */
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id || getActiveSchoolYear().id
-  );
-  const schoolYears = getSchoolYears();
-  const currentSY =
-    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
-    selectedSchoolYear ||
-    getSelectedSchoolYear();
-
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
-  };
+  /* ── School Year Synchronization (Locked to Super Admin active term) ── */
+  const currentSY = getActiveSchoolYear();
 
   /* ── Course and Manual States ── */
   const [courses, setCourses] = useState([]);
@@ -328,11 +306,7 @@ export default function StudentManualsView({
 
           {!detailCourseCode && !selectedBlockId && !interactiveMode && (
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <SchoolYearFilter
-                selectedYearId={selectedSyId}
-                onChange={handleSchoolYearChange}
-                showManageButton={false}
-              />
+              <SchoolYearFilter />
             </div>
           )}
         </div>

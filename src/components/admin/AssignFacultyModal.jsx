@@ -25,6 +25,8 @@ export default function AssignFacultyModal({
   const [editingSection, setEditingSection] = useState(null); // { oldName, newName }
   const [assigningSection, setAssigningSection] = useState(null); // section name currently being assigned
   const [selectedFacultyId, setSelectedFacultyId] = useState("");
+  const [bulkFacultyId, setBulkFacultyId] = useState("");
+  const [checkedSections, setCheckedSections] = useState([]);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,6 +43,8 @@ export default function AssignFacultyModal({
       setEditingSection(null);
       setAssigningSection(null);
       setSelectedFacultyId("");
+      setBulkFacultyId("");
+      setCheckedSections([]);
     }
   }, [open, subject]);
 
@@ -136,6 +140,73 @@ export default function AssignFacultyModal({
     }
   };
 
+  const targetSections = checkedSections.length > 0 ? checkedSections : sections;
+  const allChecked = sections.length > 0 && checkedSections.length === sections.length;
+
+  const toggleSectionCheck = (secName) => {
+    setCheckedSections((prev) =>
+      prev.includes(secName) ? prev.filter((s) => s !== secName) : [...prev, secName]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    setCheckedSections(allChecked ? [] : [...sections]);
+  };
+
+  const handleAssignAllToFaculty = async (e) => {
+    e.preventDefault();
+    setError("");
+    setMsg("");
+    if (!bulkFacultyId) {
+      setError("Please select a faculty member to assign.");
+      return;
+    }
+    if (targetSections.length === 0) {
+      setError("Select or add at least one section before assigning.");
+      return;
+    }
+    const alreadyAssigned = targetSections.filter((sec) => {
+      const existing = getAssignmentForSection(sec);
+      return existing && String(existing.facultyId) !== String(bulkFacultyId);
+    });
+    if (alreadyAssigned.length > 0) {
+      if (
+        !window.confirm(
+          `${alreadyAssigned.length} section(s) already have a different faculty assigned. Reassign ${targetSections.length} section(s) of ${subject.code} to the selected faculty?`
+        )
+      ) {
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      let lastRec = null;
+      for (const sec of targetSections) {
+        lastRec = assignSubject({
+          subjectId: subject.id,
+          facultyId: bulkFacultyId,
+          schoolYearId: activeSY.id,
+          semester: activeSemester,
+          section: sec,
+          adminId: user?.id || "admin",
+        });
+      }
+      setMsg(
+        `Assigned ${lastRec?.facultyName || "selected faculty"} to ${targetSections.length} section(s) of ${subject.code}.`
+      );
+      setAssigningSection(null);
+      setBulkFacultyId("");
+      setCheckedSections([]);
+      if (onAssigned) onAssigned();
+      forceUpdate((n) => n + 1);
+    } catch (err) {
+      setError(err.message || "Failed to assign sections.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleUnassignSection = (secName) => {
     const existing = getAssignmentForSection(secName);
     if (!existing) return;
@@ -149,8 +220,8 @@ export default function AssignFacultyModal({
   };
 
   return (
-    <div className="modal-bg" onClick={onClose} style={{ zIndex: 1100 }}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640, width: "100%" }}>
+    <div className="modal-bg">
+      <div className="modal" style={{ maxWidth: 660, width: "100%" }}>
         <div className="modal-h">
           <div>
             <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
@@ -190,7 +261,7 @@ export default function AssignFacultyModal({
             <input
               className="fc"
               style={{ flex: 1 }}
-              placeholder="Add section (e.g. IT3A, IT3B, IT3C)..."
+              placeholder="Add section (e.g. BSIT 1-F, BSIT 1-G)..."
               value={newSectionName}
               onChange={(e) => setNewSectionName(e.target.value)}
             />
@@ -198,6 +269,45 @@ export default function AssignFacultyModal({
               <Plus size={14} /> Add Section
             </button>
           </form>
+
+          {/* Assign Selected / All Sections at Once */}
+          {sections.length > 0 && (
+            <form
+              onSubmit={handleAssignAllToFaculty}
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                alignItems: "center",
+                background: "#f8fafc",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: "8px 12px",
+              }}
+            >
+              <span className="txs fw7" style={{ color: "#10213F", whiteSpace: "nowrap" }}>
+                {checkedSections.length > 0
+                  ? `Assign Selected (${checkedSections.length}):`
+                  : `Assign All (${sections.length}):`}
+              </span>
+              <select
+                className="fc"
+                style={{ flex: 1, minWidth: 200 }}
+                value={bulkFacultyId}
+                onChange={(e) => setBulkFacultyId(e.target.value)}
+              >
+                <option value="">-- Select Faculty --</option>
+                {instructors.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.name} {inst.employmentType ? `(${inst.employmentType})` : ""}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !bulkFacultyId}>
+                <UserPlus size={14} /> {checkedSections.length > 0 ? "Assign Selected" : "Assign All"}
+              </button>
+            </form>
+          )}
 
           {/* Assign/Reassign inline panel for selected section */}
           {assigningSection && (
@@ -240,6 +350,15 @@ export default function AssignFacultyModal({
               <table>
                 <thead>
                   <tr>
+                    <th style={{ width: 34, textAlign: "center" }}>
+                      <input
+                        type="checkbox"
+                        checked={allChecked}
+                        onChange={toggleSelectAll}
+                        title="Select / Deselect all sections"
+                        aria-label="Select all sections"
+                      />
+                    </th>
                     <th>Section</th>
                     <th>Assigned Faculty</th>
                     <th style={{ textAlign: "right" }}>Actions</th>
@@ -249,8 +368,17 @@ export default function AssignFacultyModal({
                   {sections.map((sec) => {
                     const asgn = getAssignmentForSection(sec);
                     const isRenaming = editingSection?.oldName === sec;
+                    const isChecked = checkedSections.includes(sec);
                     return (
                       <tr key={sec}>
+                        <td style={{ textAlign: "center" }}>
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSectionCheck(sec)}
+                            aria-label={`Select ${sec}`}
+                          />
+                        </td>
                         <td className="fw7">
                           {isRenaming ? (
                             <form onSubmit={handleSaveRename} style={{ display: "flex", gap: 6, alignItems: "center" }}>

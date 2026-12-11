@@ -131,10 +131,14 @@ export async function fetchWeekBlocks(courseCode) {
       );
     });
 
-    const confirmed =
-      sub?.confirmedSyllabus ||
+    const preparsed =
       getConfirmedSyllabusByCode(cClean) ||
       getConfirmedSyllabusByCode(sub?.courseCode || sub?.code);
+    const subConfirmed = sub?.confirmedSyllabus;
+    const confirmed =
+      (subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)
+        ? (subConfirmed || preparsed)
+        : preparsed;
 
     if (confirmed?.weekBlocks && confirmed.weekBlocks.length > 0) {
       return confirmed.weekBlocks

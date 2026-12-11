@@ -3,6 +3,7 @@
  * Enforces strict topic locks, two-step generation (outline -> full manual),
  * and automatic academic validation with auto-repair retries.
  */
+import { createChatCompletionWithRetry, getOpenAIModel } from './openaiHelper.js';
 
 /**
  * Builds an immutable Topic Contract from subject and topic management data.
@@ -185,7 +186,7 @@ ${userNotes || 'Standard university laboratory session.'}
 ${referenceText ? `REFERENCE MATERIAL (Filtered to topic contract):\n${referenceText.slice(0, 10000)}` : ''}
 
 OUTLINE REQUIREMENTS:
-Generate a comprehensive, academic laboratory outline. It must define:
+Generate a comprehensive, week-specific laboratory outline focused EXCLUSIVELY on "${topicContract.topicTitle}"${topicContract.subtopics.length > 0 ? ` (${topicContract.subtopics.join(', ')})` : ''}. Do NOT generate general course overview content or activities about the syllabus document itself, vision/mission, course policies, grading system, or other weeks' topics. It must define:
 1. Title and specific experiment title matching the topic.
 2. 3 to 5 clear, actionable learning objectives aligned with Bloom's taxonomy.
 3. Complete list of hardware, software, tools, and libraries needed.
@@ -226,8 +227,8 @@ RETURN JSON WITH THIS EXACT SCHEMA:
   while (attempts < 2) {
     attempts++;
     try {
-      const completion = await openai.chat.completions.create({
-        model: model || 'gpt-4o-mini',
+      const completion = await createChatCompletionWithRetry(openai, {
+        model: model || getOpenAIModel(),
         messages: [
           { role: 'system', content: TOPIC_LOCK_SYSTEM_PROMPT },
           { role: 'user', content: prompt },
@@ -351,8 +352,8 @@ RETURN JSON WITH THIS EXACT STRUCTURE:
   while (attempts < 2) {
     attempts++;
     try {
-      const completion = await openai.chat.completions.create({
-        model: model || 'gpt-4o-mini',
+      const completion = await createChatCompletionWithRetry(openai, {
+        model: model || getOpenAIModel(),
         messages: [
           { role: 'system', content: TOPIC_LOCK_SYSTEM_PROMPT },
           { role: 'user', content: prompt },
@@ -430,8 +431,8 @@ RETURN JSON WITH THIS EXACT STRUCTURE ONLY:
 }`;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: model || 'gpt-4o-mini',
+    const completion = await createChatCompletionWithRetry(openai, {
+      model: model || getOpenAIModel(),
       messages: [
         { role: 'system', content: 'You are an uncompromising academic and safety validator for university laboratory manuals. Always output strict JSON.' },
         { role: 'user', content: validationPrompt },
@@ -539,8 +540,8 @@ RETURN JSON WITH THE REPAIRED SECTIONS:
 }`;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: model || 'gpt-4o-mini',
+    const completion = await createChatCompletionWithRetry(openai, {
+      model: model || getOpenAIModel(),
       messages: [
         { role: 'system', content: TOPIC_LOCK_SYSTEM_PROMPT },
         { role: 'user', content: repairPrompt },
@@ -818,6 +819,45 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
   "labHours": ${labHours},
   "assessmentTasks": ${JSON.stringify(assessmentTasks)},
   "assessmentTask": "${primaryTask}",
+  "description": "2-4 sentence overview of what students will build, configure, or analyze in this laboratory activity.",
+  "objectives": [
+    "Specific measurable learning objective 1",
+    "Specific measurable learning objective 2"
+  ],
+  "preLabQuestions": [
+    { "question": "1. What is the objective of this lab activity?", "answer": "Model answer for instructor copy" },
+    { "question": "2. Topic-specific conceptual readiness question?", "answer": "Model answer for instructor copy" },
+    { "question": "3. Topic-specific terminology/comparison question?", "answer": "Model answer for instructor copy" }
+  ],
+  "inLabDetails": {
+    "softwareRequirement": "Specific IDE, compiler, runtime, or tool required (e.g., Python 3.7+ / NetBeans IDE / JDK 8)",
+    "tasks": [
+      {
+        "title": "Topic-specific Task #1 title",
+        "procedure": [
+          { "text": "Study the sample syntax / setup instructions below.", "subSteps": [] },
+          { "text": "Implement the topic-specific program or configuration.", "subSteps": ["3.1 Sub-step 1", "3.2 Sub-step 2", "3.3 Sub-step 3"] },
+          { "text": "Create a folder named LastName_FirstName_MI_LE1 in your local drive and save your deliverable.", "subSteps": [] }
+        ],
+        "sampleSyntaxTable": [
+          { "task": "Operation / construct name", "sampleSyntax": "exact_code_snippet()", "remarks": "Usage note" }
+        ]
+      }
+    ]
+  },
+  "knowledgeCheck": [
+    { "question": "1. Topic-specific comprehension question?", "answer": "Model answer for instructor copy" },
+    { "question": "2. Topic-specific distinction or analysis question?", "answer": "Model answer for instructor copy" }
+  ],
+  "rubric": [
+    { "criterion": "Correctness", "description": "The output/program produces the expected result.", "maxPoints": 40 },
+    { "criterion": "Logic", "description": "The solution meets the specifications of the problem.", "maxPoints": 40 },
+    { "criterion": "Efficiency", "description": "The solution is concise without sacrificing correctness and logic.", "maxPoints": 10 },
+    { "criterion": "Syntax", "description": "The solution adheres to the rules and conventions of the tool/language.", "maxPoints": 10 }
+  ],
+  "references": [
+    "Author, A. (Year). Textbook or Official Documentation Title. Publisher."
+  ],
   "background": "Super deep background and foundational principles...",
   "theory": {
     "overview": "Comprehensive conceptual overview...",
@@ -881,21 +921,18 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
   ]
 }`;
 
-  // If no OpenAI client available, return our aligned template generator
+  // If no OpenAI client available, fail clearly unless offline fallback is explicitly requested
   if (!openai) {
-    const fallbackManual = generateAlignedManualForBlock(course, block, {
-      status: 'draft',
-      uniquenessFlag: false,
-    });
-    const uniqueness = checkManualUniqueness(fallbackManual, existingCourseManuals);
-    fallbackManual.uniquenessFlag = !uniqueness.isUnique;
-    return stripUndefined(fallbackManual);
+    const err = new Error('OpenAI API key is missing on the server. Please set OPENAI_API_KEY in .env.');
+    err.status = 401;
+    throw err;
   }
 
   // Attempt 1: Initial generation
   let candidateManual = null;
   let attempts = 0;
   let uniquenessResult = { isUnique: true };
+  let lastError = null;
 
   while (attempts < 2) {
     attempts++;
@@ -906,8 +943,8 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
             `The previous draft overlapped with other course manuals: ${uniquenessResult.reasons?.join(', ') || 'repetition'}. Please completely rewrite the labFocus and question stems to be completely unique.`
           );
 
-      const completion = await openai.chat.completions.create({
-        model: model || 'gpt-4o-mini',
+      const completion = await createChatCompletionWithRetry(openai, {
+        model: model || getOpenAIModel(),
         messages: [
           { role: 'system', content: TOPIC_LOCK_SYSTEM_PROMPT },
           { role: 'user', content: prompt },
@@ -915,7 +952,7 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         response_format: { type: 'json_object' },
         temperature: 0,
         seed: 42,
-        max_tokens: 8192,
+        max_tokens: 16384,
       });
 
       const raw = completion.choices[0]?.message?.content || '';
@@ -932,6 +969,7 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
       candidateManual.assessmentTasks = assessmentTasks;
       candidateManual.assessmentTask = primaryTask;
       candidateManual.status = candidateManual.status || 'draft';
+      candidateManual.offlineTemplate = false;
       candidateManual.updatedAt = new Date().toISOString();
       candidateManual.inLab = sanitizeAndEnrichInLabSteps(
         candidateManual.inLab,
@@ -941,6 +979,23 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         primaryTask,
         blockId
       );
+      if (!candidateManual.description) {
+        candidateManual.description = candidateManual.background || candidateManual.labFocus || '';
+      }
+      if (!Array.isArray(candidateManual.objectives) || candidateManual.objectives.length === 0) {
+        candidateManual.objectives = [`Demonstrate practical competency in ${topic}`];
+      }
+      if (!Array.isArray(candidateManual.rubric) || candidateManual.rubric.length === 0) {
+        candidateManual.rubric = [
+          { criterion: 'Correctness', description: 'The code/solution produces the expected result.', maxPoints: 40 },
+          { criterion: 'Logic', description: 'The solution meets the specifications of the problem.', maxPoints: 40 },
+          { criterion: 'Efficiency', description: 'The solution is concise without sacrificing correctness and logic.', maxPoints: 10 },
+          { criterion: 'Syntax', description: 'The solution adheres to the rules of the language/tool.', maxPoints: 10 },
+        ];
+      }
+      if (!Array.isArray(candidateManual.references) || candidateManual.references.length === 0) {
+        candidateManual.references = [`${courseCode} Course Syllabus & Official Documentation`];
+      }
 
       // Check uniqueness against existing manuals in course
       uniquenessResult = checkManualUniqueness(candidateManual, existingCourseManuals);
@@ -961,9 +1016,10 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         return stripUndefined(candidateManual);
       }
     } catch (err) {
+      lastError = err;
       console.error(`[SmartLab Backend] Generation attempt ${attempts} error:`, err.message);
 
-      // If auth, expired key, or rate limit error, don't spin: fall back immediately
+      // If auth, expired key, or rate limit error, fail clearly instead of silently returning a template
       const isAuthOrQuota =
         err.status === 401 ||
         err.status === 429 ||
@@ -972,27 +1028,10 @@ RETURN PURE JSON MATCHING THIS EXACT SCHEMA:
         err.message?.includes('quota');
 
       if (isAuthOrQuota || attempts >= 2) {
-        console.warn('[SmartLab Backend] Falling back to aligned syllabus template generator:', err.message);
-        const fallbackManual = generateAlignedManualForBlock(course, block, {
-          status: 'draft',
-          uniquenessFlag: false,
-        });
-        const u = checkManualUniqueness(fallbackManual, existingCourseManuals);
-        fallbackManual.uniquenessFlag = !u.isUnique;
-        return stripUndefined(fallbackManual);
+        throw err;
       }
     }
   }
 
-  if (!candidateManual) {
-    const fallbackManual = generateAlignedManualForBlock(course, block, {
-      status: 'draft',
-      uniquenessFlag: false,
-    });
-    const u = checkManualUniqueness(fallbackManual, existingCourseManuals);
-    fallbackManual.uniquenessFlag = !u.isUnique;
-    return stripUndefined(fallbackManual);
-  }
-
-  return stripUndefined(candidateManual);
+  throw lastError || new Error('AI Manual Generator failed to produce a manual.');
 }

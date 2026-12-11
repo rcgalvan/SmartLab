@@ -15,6 +15,7 @@ import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { genId } from "../../utils/constants";
 import { getConfirmedSyllabusByCode } from "../../constants/preparsedSyllabi";
+import { uploadAndParseSyllabus, confirmSubjectSyllabus } from "../../services/syllabusIngestionService";
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -30,12 +31,12 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
   const [msg, setMsg] = useState("");
   const [inputMode, setInputMode] = useState("manual"); // "manual" | "file"
   const [form, setForm] = useState({ subjectId: "", customSubjectCode: "", customSubjectName: "", title: "", description: "", learningOutcomes: "", objectives: "", materials: "", status: "draft", sourceContent: "" });
-  const [fileInfo, setFileInfo] = useState(null); // { name, size, chars }
+  const [fileInfo, setFileInfo] = useState(null); // { name, size, chars, weekCount }
   const [fileError, setFileError] = useState("");
   const [fileLoading, setFileLoading] = useState(false);
+  const [parsedSyllabus, setParsedSyllabus] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [selectedTopicForDetails, setSelectedTopicForDetails] = useState(null);
-  const [activeTab, setActiveTab] = useState("topics"); // "topics" | "standards"
   const [, forceUpdate] = useState(0);
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -85,7 +86,7 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
 
   const resetForm = () => {
     setForm({ subjectId: "", customSubjectCode: "", customSubjectName: "", title: "", description: "", learningOutcomes: "", objectives: "", materials: "", status: "draft", sourceContent: "" });
-    setFileInfo(null); setFileError(""); setInputMode("manual");
+    setFileInfo(null); setFileError(""); setParsedSyllabus(null); setInputMode("manual");
   };
 
   const handleSubjectChange = (e) => {
@@ -123,24 +124,6 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
       learningOutcomes: defaultOutcomes || f.learningOutcomes,
       objectives: defaultObjectives || f.objectives,
     }));
-  };
-
-  const startTopicWithSubject = (sub) => {
-    const outcomesStr = Array.isArray(sub.learningOutcomes) ? sub.learningOutcomes.join("\n") : (sub.learningOutcomes || "");
-    const objectivesStr = Array.isArray(sub.learningObjectives) ? sub.learningObjectives.join("\n") : (sub.learningObjectives || "");
-    setForm({
-      subjectId: String(sub.id),
-      title: "",
-      description: "",
-      learningOutcomes: outcomesStr,
-      objectives: objectivesStr,
-      materials: "",
-      status: "draft",
-      sourceContent: "",
-    });
-    setShowForm(true);
-    setActiveTab("topics");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleFile = async (e) => {
@@ -209,10 +192,48 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
         } catch (backendErr) {}
       }
 
+      // 5. Try parsing syllabus week blocks (for PDF / DOCX syllabi)
+      let detectedSyllabus = null;
+      if (nameLower.endsWith(".pdf") || nameLower.endsWith(".docx")) {
+        try {
+          const parsedRes = await uploadAndParseSyllabus(file);
+          if (parsedRes?.success && parsedRes?.syllabus?.weekBlocks?.length > 0) {
+            detectedSyllabus = parsedRes.syllabus;
+          }
+        } catch (sylErr) {
+          console.warn("Syllabus week-block parse skipped:", sylErr?.message || sylErr);
+        }
+      }
+      setParsedSyllabus(detectedSyllabus);
+
+      const extractedCOs = detectedSyllabus?.courseOutcomes?.length
+        ? detectedSyllabus.courseOutcomes
+            .map((co) => (typeof co === "string" ? co : `${co.id ? `${co.id}. ` : ""}${co.text || ""}`.trim()))
+            .filter(Boolean)
+            .join("\n")
+        : "";
+      const extractedLOs = detectedSyllabus?.weekBlocks?.length
+        ? detectedSyllabus.weekBlocks
+            .flatMap((b) => b.learningObjectives || [])
+            .map((lo) => (typeof lo === "string" ? lo : `${lo.id ? `${lo.id}: ` : ""}${lo.text || ""}${lo.co ? ` (${lo.co})` : ""}`.trim()))
+            .filter(Boolean)
+            .join("\n")
+        : "";
+
       const guessedTitle = form.title || file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
       const finalText = text.trim() || `Reference File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-      setForm(f => ({ ...f, title: guessedTitle, sourceContent: finalText, fileName: file.name }));
-      setFileInfo({ name: file.name, chars: finalText.length });
+      setForm(f => ({
+        ...f,
+        title: guessedTitle,
+        sourceContent: finalText,
+        fileName: file.name,
+        learningOutcomes: f.learningOutcomes || extractedCOs,
+        objectives: f.objectives || extractedLOs,
+      }));
+      const nonExamCount = detectedSyllabus
+        ? detectedSyllabus.weekBlocks.filter((b) => b.type !== "exam").length
+        : 0;
+      setFileInfo({ name: file.name, chars: finalText.length, weekCount: nonExamCount });
     } catch (err) {
       console.warn("File read error:", err);
       const guessedTitle = form.title || file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
@@ -273,17 +294,28 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
       id: genId(),
       subjectId: finalSubjectId,
       title: form.title,
-      description: inputMode === "manual" ? form.description : (form.sourceContent || form.title),
+      description:
+        inputMode === "manual"
+          ? form.description
+          : fileInfo
+          ? `Reference File: ${fileInfo.name}`
+          : "Reference material uploaded by instructor.",
       learningOutcomes: form.learningOutcomes || fallbackCOs,
       objectives: form.objectives || fallbackLOs,
       materials: inputMode === "manual" ? form.materials : "",
       sourceContent: inputMode === "file" ? form.sourceContent : "",
       fileName: inputMode === "file" && fileInfo ? fileInfo.name : (form.fileName || ""),
+      ...(inputMode === "file" && parsedSyllabus ? { parsedSyllabus } : {}),
       status: form.status,
       createdAt: new Date().toISOString().slice(0, 10),
     };
     DB.topics.push(t);
     flush();
+    if (inputMode === "file" && parsedSyllabus?.weekBlocks?.length > 0 && finalSubjectId) {
+      confirmSubjectSyllabus(finalSubjectId, parsedSyllabus).catch((err) =>
+        console.warn("Could not sync parsed syllabus to subject:", err?.message || err)
+      );
+    }
     setMsg("Lab topic created with Course Learning Outcomes (COs) and Learning Objectives (LOs)!");
     setShowForm(false);
     resetForm();
@@ -321,7 +353,7 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
               onChange={handleSchoolYearChange}
               showManageButton={false}
             />
-            <button className="btn btn-primary" onClick={() => { setShowForm(!showForm); if (!showForm) setActiveTab("topics"); }}>
+            <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
               {showForm ? "× Close Form" : "+ New Lab Topic"}
             </button>
           </div>
@@ -329,24 +361,6 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
 
         {msg && <div className="alert al-ok">{msg}</div>}
         {mySubjects.length === 0 && <div className="alert al-warn">Create a subject first. <a href="/instructor/subjects" onClick={(e) => { e.preventDefault(); setPage("subjects"); }}>Go to Subjects →</a></div>}
-
-        {/* Tab Controls: All Topics vs Curriculum Standards Reference */}
-        <div className="mode-tabs mb20">
-          <button
-            type="button"
-            className={"mode-tab" + (activeTab === "topics" ? " active" : "")}
-            onClick={() => setActiveTab("topics")}
-          >
-            All Lab Topics ({myTopics.length})
-          </button>
-          <button
-            type="button"
-            className={"mode-tab" + (activeTab === "standards" ? " active" : "")}
-            onClick={() => setActiveTab("standards")}
-          >
-            Curriculum Outcomes & Objectives by Subject ({(DB.subjects || []).length})
-          </button>
-        </div>
 
         {showForm && (
           <div className="card mb20">
@@ -418,69 +432,6 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
                   </div>
                 )}
 
-                {/* Subject Curriculum Preview Banner */}
-                {selectedSub && (
-                  <div
-                    style={{
-                      background: "linear-gradient(135deg, rgba(30, 58, 138, 0.04), rgba(14, 165, 233, 0.05))",
-                      border: "1.5px solid rgba(14, 165, 233, 0.3)",
-                      borderRadius: "var(--r1)",
-                      padding: "12px 16px",
-                      marginBottom: 16,
-                    }}
-                  >
-                    <div className="fb" style={{ alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-                      <div style={{ fontWeight: 700, fontSize: ".86rem", color: "var(--p)", display: "flex", alignItems: "center", gap: 6 }}>
-                        <span></span>
-                        <span>Official Syllabus Curriculum Standards: <strong>{selectedSub.code}</strong>{selectedSub.name && selectedSub.name !== selectedSub.code ? ` — ${selectedSub.name}` : ""}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ fontSize: ".74rem", padding: "3px 8px" }}
-                        onClick={() => {
-                          const cos = getSubjectCOs(selectedSub).join("\n");
-                          const los = getSubjectLOs(selectedSub).join("\n");
-                          setForm(f => ({ ...f, learningOutcomes: cos, objectives: los }));
-                        }}
-                        title="Reset outcomes and objectives to official subject syllabus defaults"
-                      >
-                        ↺ Reset to Subject Defaults
-                      </button>
-                    </div>
-
-                    <div className="grid2" style={{ gap: 12 }}>
-                      <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 6, border: "1px solid var(--b0)" }}>
-                        <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--p)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span></span>
-                          <span>Course Learning Outcomes ({getSubjectCOs(selectedSub).length} COs)</span>
-                        </div>
-                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
-                          {getSubjectCOs(selectedSub).map((co, idx) => (
-                            <li key={idx}>{co}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div style={{ background: "#fff", padding: "10px 12px", borderRadius: 6, border: "1px solid var(--b0)" }}>
-                        <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--s)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span></span>
-                          <span>Learning Objectives ({getSubjectLOs(selectedSub).length} LOs)</span>
-                        </div>
-                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".76rem", color: "var(--t2)", lineHeight: 1.45 }}>
-                          {getSubjectLOs(selectedSub).slice(0, 4).map((lo, idx) => (
-                            <li key={idx}>{lo}</li>
-                          ))}
-                          {getSubjectLOs(selectedSub).length > 4 && (
-                            <li style={{ listStyleType: "none", color: "var(--tm)", fontStyle: "italic", marginTop: 2 }}>
-                              +{getSubjectLOs(selectedSub).length - 4} more objectives in syllabus...
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 <div className="fg">
                   <label className="fl">How would you like to provide the lab topic content?</label>
                   <div className="mode-tabs">
@@ -546,15 +497,13 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
                     </label>
                     {fileError && <div className="alert al-err mt8" style={{ marginBottom: 0 }}>{fileError}</div>}
                     {fileInfo && !fileError && (
-                      <div className="fac gap8 mt8">
+                      <div className="fac gap8 mt8" style={{ flexWrap: "wrap" }}>
                         <span className="file-chip">{fileInfo.name}</span>
-                        <span className="txs tm">{fileInfo.chars.toLocaleString()} characters extracted</span>
-                      </div>
-                    )}
-                    {form.sourceContent && (
-                      <div className="fg mt12" style={{ marginBottom: 0 }}>
-                        <label className="fl">Extracted Content (used for AI generation — you can edit it)</label>
-                        <textarea className="fc" rows={6} value={form.sourceContent} onChange={set("sourceContent")} />
+                        <span className="txs tm">
+                          {fileInfo.weekCount > 0
+                            ? `Detected ${fileInfo.weekCount} week blocks from syllabus`
+                            : "File ready for AI generation"}
+                        </span>
                       </div>
                     )}
 
@@ -600,179 +549,94 @@ export default function InstructorTopics({ user, setPage, sidebar }) {
           </div>
         )}
 
-        {/* View 1: Topics Table */}
-        {activeTab === "topics" && (
-          <div className="card">
-            <div className="card-h">
-              <h3 style={{ margin: 0 }}>All Lab Topics</h3>
-              <span className="txs tm">{myTopics.length} topics</span>
-            </div>
-            <div className="card-b" style={{ padding: 0 }}>
-              {myTopics.length === 0 ? (
-                <div className="empty">
-                  <div className="ei"></div>
-                  <h3>No lab topics yet</h3>
-                  <p className="txs tm mt4">Click "+ New Lab Topic" or browse curriculum standards to create your first activity.</p>
-                </div>
-              ) : (
-                <div className="tbl-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Topic Title</th>
-                        <th>Subject</th>
-                        <th>Curriculum Standards</th>
-                        <th>Questions</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {myTopics.map(t => {
-                        const sub = mySubjects.find(s => String(s.id) === String(t.subjectId));
-                        const qCount = DB.questions.filter(q => String(q.topicId) === String(t.id)).length;
-                        const cos = getTopicCOs(t, sub);
-                        const los = getTopicLOs(t, sub);
+        {/* Topics Table */}
+        <div className="card">
+          <div className="card-h">
+            <h3 style={{ margin: 0 }}>All Lab Topics</h3>
+            <span className="txs tm">{myTopics.length} topics</span>
+          </div>
+          <div className="card-b" style={{ padding: 0 }}>
+            {myTopics.length === 0 ? (
+              <div className="empty">
+                <div className="ei"></div>
+                <h3>No lab topics yet</h3>
+                <p className="txs tm mt4">Click "+ New Lab Topic" to create your first activity.</p>
+              </div>
+            ) : (
+              <div className="tbl-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Topic Title</th>
+                      <th>Subject</th>
+                      <th>Curriculum Standards</th>
+                      <th>Questions</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {myTopics.map(t => {
+                      const sub = mySubjects.find(s => String(s.id) === String(t.subjectId));
+                      const qCount = DB.questions.filter(q => String(q.topicId) === String(t.id)).length;
+                      const cos = getTopicCOs(t, sub);
+                      const los = getTopicLOs(t, sub);
 
-                        return (
-                          <tr key={t.id}>
-                            <td>
-                              <div className="fw7">{t.title}</div>
-                              <div className="txs tm">{t.createdAt}</div>
-                            </td>
-                            <td>
-                              <span className="badge b-blue">{sub && sub.code}</span>
-                            </td>
-                            <td>
-                              <div className="fac gap6" style={{ flexWrap: "wrap" }}>
-                                <span className="badge b-purple" title="Course Learning Outcomes (CO)">
-                                  {cos.length} COs
-                                </span>
-                                <span className="badge b-blue" title="Learning Objectives (LO)">
-                                  {los.length} LOs
-                                </span>
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-sm"
-                                  style={{ padding: "1px 6px", fontSize: ".72rem" }}
-                                  onClick={() => setSelectedTopicForDetails({ ...t, sub, cos, los })}
-                                  title="View Outcomes & Objectives details"
-                                >
-                                  Show View
-                                </button>
-                              </div>
-                            </td>
-                            <td>
-                              <span className="fw7">{qCount}</span> <span className="txs tm">q's</span>
-                            </td>
-                            <td>
-                              <span className={"badge " + (t.status === "published" ? "b-green" : "b-gray")}>
-                                {t.status === "published" ? "● Published" : "○ Draft"}
+                      return (
+                        <tr key={t.id}>
+                          <td>
+                            <div className="fw7">{t.title}</div>
+                            <div className="txs tm">{t.createdAt}</div>
+                          </td>
+                          <td>
+                            <span className="badge b-blue">{sub && sub.code}</span>
+                          </td>
+                          <td>
+                            <div className="fac gap6" style={{ flexWrap: "wrap" }}>
+                              <span className="badge b-purple" title="Course Learning Outcomes (CO)">
+                                {cos.length} COs
                               </span>
-                            </td>
-                            <td>
-                              <div className="fac gap7">
-                                <button className="btn btn-primary btn-sm" onClick={() => setPage("generate:" + t.id)}>
-                                  Generate
-                                </button>
-                                <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(t)}>
-                                  Delete
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* View 2: Curriculum Outcomes & Objectives Reference by Subject */}
-        {activeTab === "standards" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="alert al-info" style={{ marginBottom: 0 }}>
-              <strong>Curriculum Standards Directory:</strong> STI West Negros University official syllabus Course Learning Outcomes (CO) and Learning Objectives (LO) for every IT Elective. Click "+ Create Lab Topic" on any subject to auto-load its outcomes and objectives.
-            </div>
-
-            {(DB.subjects || []).map(cs => {
-              const subMatch = mySubjects.find(s => s.code === cs.code || String(s.id) === String(cs.id));
-              const existingTopicsCount = DB.topics.filter(t => String(t.subjectId) === String(subMatch?.id || cs.id)).length;
-
-              return (
-                <div key={cs.id} className="card" style={{ border: "1.5px solid var(--b1)" }}>
-                  <div className="card-h fb" style={{ flexWrap: "wrap", gap: 10 }}>
-                    <div>
-                      <div className="fac gap8">
-                        <span className="badge b-blue">{cs.code}</span>
-                        {cs.name && cs.name !== cs.code && <h3 style={{ margin: 0 }}>{cs.name}</h3>}
-                      </div>
-                      {cs.description && <p className="txs tl mt4" style={{ margin: "4px 0 0" }}>{cs.description}</p>}
-                    </div>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      onClick={() => startTopicWithSubject(subMatch || cs)}
-                    >
-                      + Create Lab Topic with this Elective
-                    </button>
-                  </div>
-
-                  <div className="card-b">
-                    {cs.learningOutcomes && cs.learningOutcomes.length > 0 ? (
-                      <div className="grid2" style={{ gap: 16 }}>
-                        {/* Course Outcomes */}
-                        <div style={{ background: "rgba(30, 58, 138, 0.03)", padding: "14px", borderRadius: 8, border: "1px solid rgba(30, 58, 138, 0.1)" }}>
-                          <div className="fb mb8" style={{ alignItems: "center" }}>
-                            <span style={{ fontWeight: 800, fontSize: ".82rem", color: "var(--p)", display: "flex", alignItems: "center", gap: 6 }}>
-                              Course Learning Outcomes ({cs.learningOutcomes.length} COs)
+                              <span className="badge b-blue" title="Learning Objectives (LO)">
+                                {los.length} LOs
+                              </span>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                style={{ padding: "1px 6px", fontSize: ".72rem" }}
+                                onClick={() => setSelectedTopicForDetails({ ...t, sub, cos, los })}
+                                title="View Outcomes & Objectives details"
+                              >
+                                Show View
+                              </button>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="fw7">{qCount}</span> <span className="txs tm">q's</span>
+                          </td>
+                          <td>
+                            <span className={"badge " + (t.status === "published" ? "b-green" : "b-gray")}>
+                              {t.status === "published" ? "● Published" : "○ Draft"}
                             </span>
-                            <span className="badge b-purple" style={{ fontSize: ".68rem" }}>Syllabus COs</span>
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            {cs.learningOutcomes.map((co, idx) => (
-                              <div key={idx} style={{ fontSize: ".82rem", color: "var(--t1)", lineHeight: 1.45, padding: "6px 10px", background: "#fff", borderRadius: 6, border: "1px solid var(--b0)" }}>
-                                {co}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Learning Objectives */}
-                        <div style={{ background: "rgba(14, 165, 233, 0.03)", padding: "14px", borderRadius: 8, border: "1px solid rgba(14, 165, 233, 0.1)" }}>
-                          <div className="fb mb8" style={{ alignItems: "center" }}>
-                            <span style={{ fontWeight: 800, fontSize: ".82rem", color: "var(--s)", display: "flex", alignItems: "center", gap: 6 }}>
-                              Learning Objectives ({cs.learningObjectives.length} LOs)
-                            </span>
-                            <span className="badge b-blue" style={{ fontSize: ".68rem" }}>Session LOs</span>
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 320, overflowY: "auto", paddingRight: 4 }}>
-                            {cs.learningObjectives.map((lo, idx) => (
-                              <div key={idx} style={{ fontSize: ".82rem", color: "var(--t1)", lineHeight: 1.45, padding: "6px 10px", background: "#fff", borderRadius: 6, border: "1px solid var(--b0)" }}>
-                                {lo}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ padding: "16px 20px", background: "rgba(30, 58, 138, 0.02)", borderRadius: 8, border: "1px dashed var(--b1)", color: "var(--t2)", fontSize: ".84rem" }}>
-                        Course syllabus learning outcomes and objectives for <strong>{cs.code}</strong> will be derived from the syllabus or topics provided when generating laboratory activities.
-                      </div>
-                    )}
-
-                    <div className="fb mt14 txs tm" style={{ borderTop: "1px solid var(--b0)", paddingTop: 10 }}>
-                      <span>Course Access Code: <strong className="code-pill" style={{ fontSize: ".76rem", padding: "2px 8px" }}>{cs.accessCode}</strong></span>
-                      <span>Active Topics for this Subject: <strong>{existingTopicsCount}</strong></span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                          </td>
+                          <td>
+                            <div className="fac gap7">
+                              <button className="btn btn-primary btn-sm" onClick={() => setPage("generate:" + t.id)}>
+                                Generate
+                              </button>
+                              <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(t)}>
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Topic Standards Details Modal */}
         {selectedTopicForDetails && (

@@ -27,10 +27,7 @@ import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 export default function InstructorDashboard({ user, page = "dashboard", setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
-  const [selectedSyId, setSelectedSyId] = useState(() => getSelectedSchoolYear().id);
-
-  const schoolYears = getSchoolYears();
-  const currentSY = schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) || getSelectedSchoolYear();
+  const currentSY = getActiveSchoolYear();
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -38,9 +35,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
     });
   }, []);
 
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
+  const handleSchoolYearChange = () => {
     forceUpdate((n) => n + 1);
   };
 
@@ -124,11 +119,7 @@ export default function InstructorDashboard({ user, page = "dashboard", setPage,
             >
               Import Class List
             </button>
-            <SchoolYearFilter
-              selectedYearId={selectedSyId}
-              onChange={handleSchoolYearChange}
-              showManageButton={false}
-            />
+            <SchoolYearFilter />
           </div>
         </div>
 

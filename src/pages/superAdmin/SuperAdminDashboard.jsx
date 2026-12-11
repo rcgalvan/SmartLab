@@ -24,7 +24,7 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
         .then(() => {
           if (mounted) forceUpdate((n) => n + 1);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => {
       mounted = false;
@@ -103,16 +103,23 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
         </div>
 
         {/* 2-Column Overview: Registered Admins & Recent Activities */}
-        <div className="grid2">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
+            gap: 16,
+            alignItems: "stretch",
+          }}
+        >
           {/* Registered Admins Table */}
-          <div className="card">
+          <div className="card" style={{ display: "flex", flexDirection: "column", height: "100%", margin: 0 }}>
             <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0 }}>System Administrators ({admins.length})</h3>
               <button className="btn btn-outline btn-sm" onClick={() => handleNav("accounts")}>
                 All Accounts →
               </button>
             </div>
-            <div className="card-b" style={{ padding: 0 }}>
+            <div className="card-b" style={{ padding: 0, flex: 1 }}>
               {admins.length === 0 ? (
                 <div className="empty" style={{ padding: 28 }}>
                   <div className="ei"><AppIcon name="shield" size={38} strokeWidth={1.6} /></div>
@@ -120,34 +127,40 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
                   <p style={{ color: "#64748b", fontSize: "0.82rem" }}>Create your first administrator to delegate faculty management.</p>
                 </div>
               ) : (
-                <div className="tbl-wrap">
-                  <table>
+                <div className="tbl-wrap" style={{ overflowX: "hidden" }}>
+                  <table style={{ tableLayout: "fixed", width: "100%" }}>
                     <thead>
                       <tr>
-                        <th>Admin Name</th>
-                        <th>Email</th>
-                        <th>Department</th>
-                        <th>Status</th>
+                        <th style={{ width: "48%" }}>Admin</th>
+                        <th style={{ width: "32%" }}>Position / Program</th>
+                        <th style={{ width: "20%" }}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {admins.slice(0, 5).map((a) => {
-                        const isActive = a.isActive !== false && a.status !== "deactivated";
+                      {admins.slice(0, 6).map((a) => {
+                        const isActive = a.isActive !== false && a.status !== "deactivated" && a.status !== "archived";
+                        const posLabel = a.position || (a.role === "super_admin" ? "Super Admin" : "Admin");
+                        const progLabel =
+                          String(a.position || "").toLowerCase() === "dean"
+                            ? "All Programs"
+                            : a.programCode || a.department || "—";
                         return (
                           <tr key={a.id || a.uid}>
-                            <td className="fw7">
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <AppIcon name="shield" size={14} style={{ color: "#2D5F9F" }} /> {a.name || a.fullName}
-                            </span>
-                          </td>
-                            <td style={{ fontSize: "0.82rem", color: "#475569" }}>{a.email}</td>
-                            <td>
-                              <span style={{ fontSize: "0.8rem", color: "#334155" }}>
-                                {a.department || "Administration"}
-                              </span>
+                            <td style={{ wordBreak: "break-word" }}>
+                              <div className="fw7" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <AppIcon name="shield" size={14} style={{ color: "#2D5F9F", flexShrink: 0 }} />
+                                <span>{a.name || a.fullName}</span>
+                              </div>
+                              <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: 2, wordBreak: "break-all" }}>
+                                {a.email}
+                              </div>
+                            </td>
+                            <td style={{ fontSize: "0.8rem", color: "#334155", wordBreak: "break-word" }}>
+                              <div className="fw6">{posLabel}</div>
+                              <div style={{ fontSize: "0.74rem", color: "#64748b" }}>{progLabel}</div>
                             </td>
                             <td>
-                              <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem" }}>
+                              <span className={"badge " + (isActive ? "b-green" : "b-gray")} style={{ fontSize: "0.72rem", whiteSpace: "nowrap" }}>
                                 {isActive ? "Active" : "Inactive"}
                               </span>
                             </td>
@@ -162,14 +175,14 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
           </div>
 
           {/* Recent Audit Activities */}
-          <div className="card">
+          <div className="card" style={{ display: "flex", flexDirection: "column", height: "100%", margin: 0 }}>
             <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0 }}>Recent Activity Audit</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => handleNav("history")}>
                 View Full Logs →
               </button>
             </div>
-            <div className="card-b" style={{ padding: 0 }}>
+            <div className="card-b" style={{ padding: 0, flex: 1 }}>
               {recentAudit.length === 0 ? (
                 <div className="empty" style={{ padding: 28 }}>
                   <div className="ei"></div>
@@ -177,14 +190,14 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
                   <p style={{ color: "#64748b", fontSize: "0.82rem" }}>System events and account activities will be recorded here.</p>
                 </div>
               ) : (
-                <div className="tbl-wrap">
-                  <table>
+                <div className="tbl-wrap" style={{ overflowX: "hidden" }}>
+                  <table style={{ tableLayout: "fixed", width: "100%" }}>
                     <thead>
                       <tr>
-                        <th>Action</th>
-                        <th>Actor</th>
-                        <th>Target</th>
-                        <th>Time</th>
+                        <th style={{ width: "32%" }}>Action</th>
+                        <th style={{ width: "20%" }}>Actor</th>
+                        <th style={{ width: "32%" }}>Target</th>
+                        <th style={{ width: "16%" }}>Time</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -193,12 +206,12 @@ export default function SuperAdminDashboard({ user, page = "dashboard", setPage 
                         const timeStr = dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
                         return (
                           <tr key={log.id}>
-                            <td className="fw7" style={{ fontSize: "0.84rem" }}>{log.action}</td>
-                            <td style={{ fontSize: "0.82rem", color: "#1e40af" }}>{log.actorName}</td>
-                            <td style={{ fontSize: "0.82rem", color: "#475569", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            <td className="fw7" style={{ fontSize: "0.82rem", wordBreak: "break-word" }}>{log.action}</td>
+                            <td style={{ fontSize: "0.8rem", color: "#1e40af", wordBreak: "break-word" }}>{log.actorName}</td>
+                            <td style={{ fontSize: "0.78rem", color: "#475569", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {log.target}
                             </td>
-                            <td style={{ fontSize: "0.75rem", color: "#64748b" }}>{timeStr}</td>
+                            <td style={{ fontSize: "0.74rem", color: "#64748b", whiteSpace: "nowrap" }}>{timeStr}</td>
                           </tr>
                         );
                       })}

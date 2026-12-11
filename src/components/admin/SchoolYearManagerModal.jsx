@@ -3,6 +3,7 @@ import { Calendar, X, AlertTriangle, CheckCircle2 } from "lucide-react";
 import {
   getSchoolYears,
   getActiveSchoolYear,
+  getActiveSemester,
   createSchoolYear,
   setActiveSchoolYear,
   deleteSchoolYear,
@@ -16,8 +17,36 @@ export default function SchoolYearManagerModal({ open, onClose, onUpdated, user 
 
   if (!open) return null;
 
+  const isSuperAdmin = user?.role === "super_admin";
   const schoolYears = getSchoolYears();
   const activeSY = getActiveSchoolYear();
+  const activeSemester = getActiveSemester();
+
+  if (!isSuperAdmin) {
+    return (
+      <div className="modal-bg" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+          <div className="modal-h">
+            <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <Calendar size={18} /> Academic Year &amp; Semester
+            </h3>
+            <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close"><X size={16} /></button>
+          </div>
+          <div className="modal-b">
+            <div className="alert al-info">
+              Active Term: <strong>SY {activeSY?.schoolYearName || "2026–2027"}, {activeSemester}</strong>
+            </div>
+            <p className="ts tm" style={{ marginTop: 10 }}>
+              Only the Super Admin can create or change the active Academic Year and Semester.
+            </p>
+          </div>
+          <div className="modal-f">
+            <button className="btn btn-primary btn-sm" onClick={onClose}>Close</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleAddYear = (e) => {
     e.preventDefault();

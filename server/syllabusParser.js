@@ -1,6 +1,7 @@
 import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
 import OpenAI from 'openai';
+import { createChatCompletionWithRetry, getOpenAIModel } from './openaiHelper.js';
 
 /**
  * Syllabus Ingestion Engine
@@ -63,8 +64,8 @@ JSON SCHEMA REQUIREMENT:
 }
 
 STRICT PARSING RULES (a to g):
-a. Week labels vary ("1-2", "3", "4-5", "6", "7-8", "9-10", "11-12", "13-14", "15-17").
-   CRITICAL: EVERY row in the Course Outline table that has its own Week entry is its own separate weekBlock. NEVER combine or merge separate week rows! (e.g. Week 4-5 is block 3 with LO3, Week 6 is block 4 with LO4; Week 7-8 is block 5 with LO5, Week 9-10 is block 6 with LO6; Week 11-12 is block 7 with LO7; Week 13-14 is block 8 with LO8+LO9; Week 15-17 is block 9 with LO10). In syllabi like ENGR1037, this produces exactly 9 weekBlocks. Format id as zero-padded (e.g. "w01-02", "w03", "w04-05", "w06", "w07-08", "w09-10", "w11-12", "w13-14", "w15-17"). Keep the exact label (e.g. "Weeks 1-2", "Week 3", "Weeks 4-5", "Week 6").
+a. Week labels vary ("1-2", "3", "4-5", "6", "7-8", "9-10", "11-12", "13-14", "15-17", or period-grouped like "Prelim Weeks 1-4", "Midterm Weeks 6-9", "Prefinal Weeks 11-13", "Final Weeks 15-17").
+   CRITICAL: NEVER combine or merge separate weeks or separate topic rows into a single Week 1 block! If a period spans multiple weeks (e.g. "Prelim Weeks 1-4", "Midterm Weeks 6-9", "Prefinal Weeks 11-13", "Final Weeks 15-17"), create individual weekly blocks (Week 1, Week 2, Week 3, Week 4, ..., Week 17) distributing the period's topics, LOs, and numbered laboratory exercises/performance tasks in exact order across each week in that range (excluding exam weeks 5, 10, 14, 18 which go into "exams"). Format id as zero-padded (e.g. "w01", "w02", "w03", ..., "w17" or "w01-02" if strictly paired in the table).
 b. One block may have several LOs (e.g. LO8 and LO9 sharing Weeks 13-14), and one LO may span multiple weeks. Preserve the exact syllabus mapping.
 c. Exam rows (Preliminary Examination, Midterm Examination, Pre-Final Examination, Final Examination) are NOT week blocks. Move them to the "exams" array with "name" and "afterBlockId" pointing to the preceding weekBlock's id.
 d. Classify each block's type from its teaching/learning activities and topics:
@@ -127,7 +128,7 @@ export async function parseSyllabusWithAI(text, options = {}) {
   }
 
   const openai = new OpenAI({ apiKey });
-  const model = options.model || process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const model = options.model || getOpenAIModel();
 
   // Truncate to reasonable token limit while keeping all essential tables
   const inputExcerpt = text.length > 50000 ? text.slice(0, 50000) : text;
@@ -138,30 +139,16 @@ export async function parseSyllabusWithAI(text, options = {}) {
 ${inputExcerpt}
 --- END SYLLABUS DOCUMENT ---`;
 
-  let completion;
-  try {
-    completion = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: 'system', content: SYLLABUS_PARSER_SYSTEM_PROMPT },
-        { role: 'user', content: userPrompt },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0,
-      seed: 42,
-    });
-  } catch (err) {
-    console.warn('[SyllabusParser] OpenAI primary completion failed, retrying once...', err.message);
-    completion = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: 'system', content: SYLLABUS_PARSER_SYSTEM_PROMPT },
-        { role: 'user', content: userPrompt },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0,
-    });
-  }
+  const completion = await createChatCompletionWithRetry(openai, {
+    model,
+    messages: [
+      { role: 'system', content: SYLLABUS_PARSER_SYSTEM_PROMPT },
+      { role: 'user', content: userPrompt },
+    ],
+    response_format: { type: 'json_object' },
+    temperature: 0,
+    seed: 42,
+  });
 
   const rawJson = completion.choices[0]?.message?.content || '{}';
   let cleaned = rawJson.trim();
@@ -221,6 +208,14 @@ export function normalizeParsedSyllabus(data, rawText = '') {
     }
 
     const topicsStr = Array.isArray(b.topics) ? b.topics.join(' ') : String(b.topics || '');
+    // Ensure "Class Orientation" is never placed as the primary topic (topics[0]) when technical topics exist in the same block
+    if (Array.isArray(b.topics) && b.topics.length > 1) {
+      const orientationTopics = b.topics.filter((t) => /class\s+orientation|stiwnu\s+vision|cict\s+vision|policies,\s*rules/i.test(String(t)));
+      const techTopics = b.topics.filter((t) => !/class\s+orientation|stiwnu\s+vision|cict\s+vision|policies,\s*rules/i.test(String(t)));
+      if (techTopics.length > 0 && orientationTopics.length > 0) {
+        b.topics = [...techTopics, ...orientationTopics];
+      }
+    }
     const labelStr = String(b.weeksLabel || '');
     const isExamRow =
       b.type === 'exam' ||

@@ -6,6 +6,7 @@ import AccountsManagerTable from "../../components/common/AccountsManagerTable";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 
 export default function AdminStudents({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -33,7 +34,10 @@ export default function AdminStudents({ user, setPage, sidebar }) {
     }
   };
 
-  const students = (DB.users || []).filter((u) => u.role === "student");
+  const programScope = getAdminProgramScope(user);
+  const students = (DB.users || []).filter(
+    (u) => u.role === "student" && matchesProgramScope(u, programScope)
+  );
 
   return (
     <div className="layout">

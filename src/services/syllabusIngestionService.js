@@ -37,6 +37,27 @@ export async function uploadAndParseSyllabus(file) {
 }
 
 /**
+ * Parses raw syllabus text into weekBlocks via the backend /api/syllabus/parse endpoint.
+ * @param {string} rawText
+ * @returns {Promise<{ success: boolean, syllabus?: Object }>}
+ */
+export async function parseSyllabusText(rawText) {
+  const text = String(rawText || "").trim();
+  if (text.length < 50) return { success: false };
+
+  const response = await fetch("/api/syllabus/parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!response.ok) {
+    return { success: false };
+  }
+  return response.json();
+}
+
+/**
  * Confirms and persists an authoritative syllabus for a subject.
  * Re-uploading creates a new version; existing manuals retain their original version tag.
  * @param {string} subjectId

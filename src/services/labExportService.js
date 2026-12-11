@@ -11,6 +11,7 @@ import {
 import { STI_LETTERHEAD, STI_LETTERHEAD_RATIO } from "./stiLetterhead.js";
 export { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
 import { formatWeekLabelForFilename, getExportFilename } from "./exportFilenameHelper.js";
+import { exportCos1003ToDocx, exportCos1003ToPdf } from "./coscExportBuilder.js";
 
 function extractQuestions(topic, rawQuestions) {
   let preLab = [];
@@ -167,13 +168,30 @@ export async function exportLabToPdf({
   topic,
   subject,
   questions,
+  activities = null,
   section = "complete",
   isInstructorCopy = false,
   includeVisionMission = true,
   signatories = null,
   autoDownload = true,
   autoPrint = false,
+  format = "cosc1003",
 }) {
+  if (format !== "legacy") {
+    const meta = resolveManualMetadata(topic, subject, signatories);
+    const filename = getExportFilename(meta.courseCode, meta.weekLabel, isInstructorCopy, "pdf");
+    return exportCos1003ToPdf({
+      topic,
+      subject,
+      questions,
+      activities,
+      isInstructorCopy,
+      signatories,
+      filename,
+      autoDownload,
+      autoPrint,
+    });
+  }
   const { jsPDF } = await import("jspdf");
   const autoTableModule = await import("jspdf-autotable");
   const autoTable = autoTableModule.default || autoTableModule;
@@ -622,11 +640,28 @@ export async function exportLabToDocx({
   topic,
   subject,
   questions,
+  activities = null,
   section = "complete",
   isInstructorCopy = false,
   includeVisionMission = true,
   signatories = null,
+  autoDownload = true,
+  format = "cosc1003",
 }) {
+  if (format !== "legacy") {
+    const meta = resolveManualMetadata(topic, subject, signatories);
+    const filename = getExportFilename(meta.courseCode, meta.weekLabel, isInstructorCopy, "docx");
+    return exportCos1003ToDocx({
+      topic,
+      subject,
+      questions,
+      activities,
+      isInstructorCopy,
+      signatories,
+      filename,
+      autoDownload,
+    });
+  }
   const {
     Document,
     Packer,

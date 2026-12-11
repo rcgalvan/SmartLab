@@ -19,6 +19,7 @@ import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 
 export { ADMIN_SIDEBAR_ITEMS };
 
@@ -30,6 +31,7 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
 
   const activeSY = getActiveSchoolYear();
   const currentSY = activeSY;
+  const programScope = getAdminProgramScope(user);
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -38,16 +40,26 @@ export default function AdminDashboard({ user, page = "dashboard", setPage, side
   }, []);
 
   const subjectsList = (DB.subjects || []).filter(
-    (s) => !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+    (s) =>
+      (!s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)) &&
+      matchesProgramScope(s, programScope)
   );
   const totalSubjects = subjectsList.length;
   const assignedCount = subjectsList.filter((s) => Boolean(getAssignedFaculty(s.id, currentSY.id))).length;
   const unassignedCount = totalSubjects - assignedCount;
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor").length;
-  const totalTopics = (DB.topics || []).length;
-  const publishedTopics = (DB.topics || []).filter((t) => t.status === "published").length;
+  const instructors = (DB.users || []).filter(
+    (u) => u.role === "instructor" && matchesProgramScope(u, programScope)
+  ).length;
+  const scopedSubjectIds = new Set(subjectsList.map((s) => String(s.id)));
+  const scopedTopics = (DB.topics || []).filter(
+    (t) => !programScope || scopedSubjectIds.has(String(t.subjectId))
+  );
+  const totalTopics = scopedTopics.length;
+  const publishedTopics = scopedTopics.filter((t) => t.status === "published").length;
 
-  const totalStudents = (DB.users || []).filter((u) => u.role === "student").length;
+  const totalStudents = (DB.users || []).filter(
+    (u) => u.role === "student" && matchesProgramScope(u, programScope)
+  ).length;
 
   const handleNav = (target) => {
     if (setPage) {

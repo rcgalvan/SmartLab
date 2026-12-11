@@ -117,209 +117,218 @@ export default function SuperAdminAcademicTerm({ user, setPage, sidebar }) {
   return (
     <div className="layout">
       <Sidebar items={sidebarItems} active="academic-term" onNav={handleNav} />
-      <main className="main fade-in">
-        <BackButton
-          label="Back to Dashboard"
-          fallback={ROUTES.SUPER_ADMIN.DASHBOARD}
-          onBack={() => handleNav("dashboard")}
-        />
+      <main className="main fade-in sa-term-page">
+        <div style={{ marginBottom: 6 }}>
+          <BackButton
+            label="Back to Dashboard"
+            fallback={ROUTES.SUPER_ADMIN.DASHBOARD}
+            onBack={() => handleNav("dashboard")}
+          />
+        </div>
 
         <div className="ph">
           <h1>Academic Year and Semester</h1>
-          <p>
-            Configure the institutional active school year and active semester. This locked term applies across Admin, Faculty, and Student portals.
+          <p style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            Configure the institutional active school year and active semester across Admin, Faculty, and Student portals.
           </p>
         </div>
 
         {msg && (
-          <div className={`alert mb20 ${msg.type === "ok" ? "al-ok" : "al-err"}`}>
+          <div className={`alert mb12 ${msg.type === "ok" ? "al-ok" : "al-err"}`} style={{ marginBottom: 12 }}>
             <AppIcon name={msg.type === "ok" ? "checkCircle" : "alert"} size={16} /> {msg.text}
           </div>
         )}
 
-        {/* Active Term Banner Card */}
-        <div className="card mb20">
-          <div className="card-h">
-            <h3>Current Active Academic Term</h3>
-            <span className="badge b-green">Locked System Default</span>
+        {/* Slim Active Term Banner */}
+        <div className="sa-term-banner">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: "0.94rem" }}>
+            <span className="tm">Currently Active Across All Portals:</span>
+            <strong style={{ color: "var(--p1, #1e3a8a)", fontWeight: 800 }}>
+              SY {activeSY?.schoolYearName || "2026–2027"}, {activeSemester}
+            </strong>
           </div>
-          <div className="card-b">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-              <div>
-                <div className="txs tm">Currently Active Across All Portals</div>
-                <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--p1, #1e3a8a)", marginTop: 4 }}>
-                  SY {activeSY?.schoolYearName || "2026–2027"}, {activeSemester}
-                </div>
-              </div>
-              <div className="txs tm">
-                Total School Years Configured: <strong>{schoolYears.length}</strong>
-              </div>
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span className="badge b-green">Locked System Default</span>
+            <span className="txs tm">
+              Total School Years Configured: <strong>{schoolYears.length}</strong>
+            </span>
           </div>
         </div>
 
-        <div className="g2 mb20">
-          {/* Set Active Term */}
-          <div className="card">
+        {/* Two-Column Compact Grid */}
+        <div className="sa-term-grid">
+          {/* Left Column: Set Active Term + Configured School Years */}
+          <div className="card sa-term-card">
             <div className="card-h">
               <h3>Set Active School Year &amp; Semester</h3>
             </div>
             <div className="card-b">
-              <form onSubmit={handleApplyActiveTerm}>
-                <div className="fg">
-                  <label className="fl">Active School Year</label>
-                  <select
-                    className="fc"
-                    value={selectedSyId}
-                    onChange={(e) => setSelectedSyId(e.target.value)}
-                  >
-                    {schoolYears.map((sy) => (
-                      <option key={sy.id} value={sy.id}>
-                        {sy.schoolYearName} {sy.isActive ? "(Current Active)" : ""}
-                      </option>
-                    ))}
-                  </select>
+              <form onSubmit={handleApplyActiveTerm} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div className="sa-term-form-row">
+                  <div className="fg">
+                    <label className="fl">Active School Year</label>
+                    <select
+                      className="fc"
+                      value={selectedSyId}
+                      onChange={(e) => setSelectedSyId(e.target.value)}
+                    >
+                      {schoolYears.map((sy) => (
+                        <option key={sy.id} value={sy.id}>
+                          {sy.schoolYearName} {sy.isActive ? "(Current Active)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="fg">
+                    <label className="fl">Active Semester</label>
+                    <select
+                      className="fc"
+                      value={selectedSemester}
+                      onChange={(e) => setSelectedSemester(e.target.value)}
+                    >
+                      {ACADEMIC_SEMESTERS.map((sem) => (
+                        <option key={sem} value={sem}>
+                          {sem}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="fg">
-                  <label className="fl">Active Semester</label>
-                  <select
-                    className="fc"
-                    value={selectedSemester}
-                    onChange={(e) => setSelectedSemester(e.target.value)}
-                  >
-                    {ACADEMIC_SEMESTERS.map((sem) => (
-                      <option key={sem} value={sem}>
-                        {sem}
-                      </option>
-                    ))}
-                  </select>
+                <div>
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    <AppIcon name="checkCircle" size={15} /> Save Active Term
+                  </button>
                 </div>
-
-                <button type="submit" className="btn btn-primary btn-sm">
-                  <AppIcon name="checkCircle" size={15} /> Save Active Term
-                </button>
               </form>
+
+              <div style={{ borderTop: "1px solid var(--b0)", paddingTop: 10 }}>
+                <div className="txs fw7 tm" style={{ marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  Configured School Years ({schoolYears.length})
+                </div>
+                <div className="sa-term-table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style={{ width: "26%" }}>School Year</th>
+                        <th style={{ width: "24%" }}>Semester</th>
+                        <th style={{ width: "16%" }}>Status</th>
+                        <th style={{ width: "34%", textAlign: "right" }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {schoolYears.map((sy) => (
+                        <tr key={sy.id}>
+                          <td className="fw7">{sy.schoolYearName}</td>
+                          <td>{sy.activeSemester || sy.semester || "1st Semester"}</td>
+                          <td>
+                            <span className={`badge ${sy.isActive ? "b-green" : "b-amber"}`}>
+                              {sy.isActive ? "Active" : "Inactive"}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                            <div style={{ display: "inline-flex", gap: 6, alignItems: "center", justifyContent: "flex-end" }}>
+                              {!sy.isActive && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-xs"
+                                  style={{ padding: "4px 8px", fontSize: "0.75rem" }}
+                                  onClick={() => {
+                                    setActiveAcademicTerm(
+                                      sy.id,
+                                      sy.activeSemester || "1st Semester",
+                                      user?.name || "Super Admin"
+                                    );
+                                    setMsg({
+                                      type: "ok",
+                                      text: `Activated SY ${sy.schoolYearName}.`,
+                                    });
+                                    forceUpdate((n) => n + 1);
+                                  }}
+                                >
+                                  Activate
+                                </button>
+                              )}
+                              {!sy.isActive && schoolYears.length > 1 && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-xs"
+                                  style={{
+                                    color: "#dc2626",
+                                    borderColor: "#fca5a5",
+                                    padding: "4px 7px",
+                                    fontSize: "0.75rem",
+                                  }}
+                                  onClick={() => setDeleteTarget(sy)}
+                                  title="Delete School Year"
+                                  aria-label="Delete School Year"
+                                >
+                                  <AppIcon name="trash" size={13} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Create School Year */}
-          <div className="card">
+          {/* Right Column: Create New School Year */}
+          <div className="card sa-term-card">
             <div className="card-h">
               <h3>Create New School Year</h3>
             </div>
             <div className="card-b">
-              <form onSubmit={handleCreateSY}>
-                <div className="fg">
-                  <label className="fl">School Year (e.g. 2027-2028)</label>
-                  <input
-                    className="fc"
-                    placeholder="e.g. 2027-2028"
-                    value={newSyName}
-                    onChange={(e) => setNewSyName(e.target.value)}
-                    required
-                  />
+              <form onSubmit={handleCreateSY} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div className="sa-term-form-row">
+                  <div className="fg">
+                    <label className="fl">School Year (e.g. 2027-2028)</label>
+                    <input
+                      className="fc"
+                      placeholder="e.g. 2027-2028"
+                      value={newSyName}
+                      onChange={(e) => setNewSyName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="fg">
+                    <label className="fl">Initial Semester</label>
+                    <select
+                      className="fc"
+                      value={newSySemester}
+                      onChange={(e) => setNewSySemester(e.target.value)}
+                    >
+                      {ACADEMIC_SEMESTERS.map((sem) => (
+                        <option key={sem} value={sem}>
+                          {sem}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="fg">
-                  <label className="fl">Initial Semester</label>
-                  <select
-                    className="fc"
-                    value={newSySemester}
-                    onChange={(e) => setNewSySemester(e.target.value)}
-                  >
-                    {ACADEMIC_SEMESTERS.map((sem) => (
-                      <option key={sem} value={sem}>
-                        {sem}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="fg" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input
-                    id="makeActiveNewSy"
-                    type="checkbox"
-                    checked={makeActiveNew}
-                    onChange={(e) => setMakeActiveNew(e.target.checked)}
-                  />
-                  <label htmlFor="makeActiveNewSy" style={{ fontSize: "0.86rem", cursor: "pointer" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <label htmlFor="makeActiveNewSy" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "0.85rem", cursor: "pointer" }}>
+                    <input
+                      id="makeActiveNewSy"
+                      type="checkbox"
+                      checked={makeActiveNew}
+                      onChange={(e) => setMakeActiveNew(e.target.checked)}
+                    />
                     Set as active school year immediately
                   </label>
+
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    <AppIcon name="plus" size={15} /> Create School Year
+                  </button>
                 </div>
-
-                <button type="submit" className="btn btn-primary btn-sm">
-                  <AppIcon name="plus" size={15} /> Create School Year
-                </button>
               </form>
-            </div>
-          </div>
-        </div>
-
-        {/* All School Years Table */}
-        <div className="card">
-          <div className="card-h">
-            <h3>Configured School Years ({schoolYears.length})</h3>
-          </div>
-          <div className="card-b" style={{ padding: 0 }}>
-            <div className="tbl-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>School Year</th>
-                    <th>Semester</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: "right" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {schoolYears.map((sy) => (
-                    <tr key={sy.id}>
-                      <td className="fw7">{sy.schoolYearName}</td>
-                      <td>{sy.activeSemester || sy.semester || "1st Semester"}</td>
-                      <td>
-                        <span className={`badge ${sy.isActive ? "b-green" : "b-amber"}`}>
-                          {sy.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <div style={{ display: "inline-flex", gap: 8 }}>
-                          {!sy.isActive && (
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-xs"
-                              onClick={() => {
-                                setActiveAcademicTerm(
-                                  sy.id,
-                                  sy.activeSemester || "1st Semester",
-                                  user?.name || "Super Admin"
-                                );
-                                setMsg({
-                                  type: "ok",
-                                  text: `Activated SY ${sy.schoolYearName}.`,
-                                });
-                                forceUpdate((n) => n + 1);
-                              }}
-                            >
-                              Set Active
-                            </button>
-                          )}
-                          {!sy.isActive && schoolYears.length > 1 && (
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-xs"
-                              style={{ color: "#dc2626" }}
-                              onClick={() => setDeleteTarget(sy)}
-                            >
-                              <AppIcon name="trash" size={13} /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </div>
         </div>

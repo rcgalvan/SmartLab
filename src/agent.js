@@ -87,7 +87,7 @@ export async function parseSafeJsonResponse(response, actionDescription = "AI Re
   if (!contentType.includes("application/json")) {
     const preview = (rawText || "").slice(0, 200).replace(/\s+/g, " ");
     console.error(`[SmartLab API] Non-JSON response received for ${actionDescription}. Body preview (first 200 chars):`, preview);
-    throw new Error("Generation service unreachable. Check API route and deployment.");
+    throw new Error("Generation service unreachable");
   }
 
   let data = null;
@@ -148,7 +148,7 @@ function withSingleFlight(key, factory) {
  * Calls the secure backend with timeout, transient-error retry (429, 502+, network),
  * and safe JSON response parsing.
  */
-async function fetchWithRetry(url, optionsFactory, { timeoutMs = 120000, maxAttempts = 3, backoffMs = 1500, label = "SmartLab API" } = {}) {
+async function fetchWithRetry(url, optionsFactory, { timeoutMs = 180000, maxAttempts = 3, backoffMs = 1500, label = "SmartLab API" } = {}) {
   let lastError = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -207,7 +207,7 @@ export async function generateLabManual(params) {
         if (params.file) formData.append("file", params.file);
         return { method: "POST", body: formData };
       },
-      { timeoutMs: 120000, maxAttempts: 2, backoffMs: 1500, label: "generateLabManual" }
+      { timeoutMs: 180000, maxAttempts: 2, backoffMs: 1500, label: "generateLabManual" }
     )
   );
 }
@@ -228,7 +228,7 @@ export async function generateSyllabusLab(params) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(params),
       }),
-      { timeoutMs: 120000, maxAttempts: 2, backoffMs: 1500, label: "generateSyllabusLab" }
+      { timeoutMs: 180000, maxAttempts: 2, backoffMs: 1500, label: "generateSyllabusLab" }
     )
   );
 }
@@ -236,7 +236,7 @@ export async function generateSyllabusLab(params) {
 /**
  * Helper to fetch with a timeout
  */
-async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 180000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -273,7 +273,7 @@ export async function generateWeekBlockManual(params) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(params),
       }),
-      { timeoutMs: 120000, maxAttempts: 3, backoffMs: 1500, label: "generateWeekBlockManual" }
+      { timeoutMs: 180000, maxAttempts: 3, backoffMs: 1500, label: "generateWeekBlockManual" }
     )
   );
 }

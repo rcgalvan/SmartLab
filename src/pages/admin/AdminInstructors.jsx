@@ -13,6 +13,7 @@ import AccountsManagerTable from "../../components/common/AccountsManagerTable";
 import Spinner from "../../components/common/Spinner";
 import { genTempPassword, genId, logAudit } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
@@ -69,7 +70,10 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     }
   };
 
-  const instructors = (DB.users || []).filter((u) => u.role === "instructor");
+  const programScope = getAdminProgramScope(user);
+  const instructors = (DB.users || []).filter(
+    (u) => u.role === "instructor" && matchesProgramScope(u, programScope)
+  );
   const departments = [
     "College of Information and Communications Technology (CICT)",
     "College of Information and Computing Sciences (CICS)",

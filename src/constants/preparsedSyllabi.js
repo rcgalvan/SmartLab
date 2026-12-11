@@ -1073,7 +1073,6 @@ export const PREPARSED_SYLLABI = {
           }
         ],
         "topics": [
-          "Class Orientation",
           "Robotics Overview",
           "History of Robotics",
           "Industrial and Service Robots"
@@ -1400,7 +1399,6 @@ export const PREPARSED_SYLLABI = {
           }
         ],
         "topics": [
-          "Class Orientation",
           "Embedded Systems Basics",
           "Components and Characteristics",
           "Basic Structure of an Embedded System",
@@ -1963,6 +1961,874 @@ export const PREPARSED_SYLLABI = {
     "fileName": "INTE1027-Programming-Languages.pdf",
     "version": 1,
     "confirmedAt": "2026-10-27T20:39:00.256Z"
+  },
+  "COSC1003": {
+    "course": {
+      "code": "COSC1003",
+      "title": "DATA STRUCTURE AND ALGORITHM",
+      "units": "3 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+      "prerequisite": "CITE1006",
+      "description": "This course covers linear and hierarchical data structures, classical algorithms including sorting, heap operations, hashing, priority queuing, graphs, decision trees, algorithmic complexity, and basic computability theory.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Apply linear and hierarchical data structure concepts by designing programs that implement and manipulate arrays, linked lists, stacks, and queues;"
+      },
+      {
+        "id": "CO2",
+        "text": "Implement classical algorithms, including sorting, heap operations, hashing, and priority queuing, to evaluate their performance and efficiency in data management; and"
+      },
+      {
+        "id": "CO3",
+        "text": "Apply graphs and decision trees to model and solve real-world problems involving relationships and classification tasks."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01",
+        "weeksLabel": "Week 1",
+        "weekStart": 1,
+        "weekEnd": 1,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Apply user-defined abstract data types to implement basic stack or queue operations",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Introduction to Data Structures and Algorithms",
+          "Basic Data Structures",
+          "Abstract Data Types (ADT)",
+          "Introduction to Algorithms"
+        ],
+        "teachingActivities": ["Discussion", "Lecture", "01 Seatwork 1"],
+        "assessmentTasks": [
+          "01 Quiz 1 (Pen-and-paper test)",
+          "01 Laboratory Exercise 1 (Apply user defined ADT to implement basic stack and queue operations)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w02",
+        "weeksLabel": "Week 2",
+        "weekStart": 2,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO2",
+            "text": "Apply user-defined abstract data types to implement basic stack or queue operations",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Introduction to Data Structures and Algorithms",
+          "Basic Data Structures",
+          "Abstract Data Types (ADT)",
+          "Introduction to Algorithms"
+        ],
+        "teachingActivities": ["Lecture", "01 Seatwork 1"],
+        "assessmentTasks": [
+          "01 Quiz 1 (Pen-and-paper test)",
+          "01 Laboratory Exercise 1 (Apply user defined ADT to implement basic stack and queue operations)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03",
+        "weeksLabel": "Week 3",
+        "weekStart": 3,
+        "weekEnd": 3,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Implement arrays and linked lists to store and process a list of items",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Linear Data Structures",
+          "Static and Dynamic Arrays"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "02 Quiz 1 (Pen-and-paper test)",
+          "02 Laboratory Exercise 1 (Arrays)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w04",
+        "weeksLabel": "Week 4",
+        "weekStart": 4,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO4",
+            "text": "Create a simple program that performs basic data entry, deletion, and output display operations",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Linear Data Structures: Linked Lists",
+          "Fundamentals of Linked Lists",
+          "Linked List Operations"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "02 Performance Task 1 (Linked List Operations)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06",
+        "weeksLabel": "Week 6",
+        "weekStart": 6,
+        "weekEnd": 6,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Illustrate different tree traversal algorithms",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Trees and Hierarchical Structures",
+          "Binary Trees and Tree Traversals"
+        ],
+        "teachingActivities": ["Lecture", "03 Seatwork 1"],
+        "assessmentTasks": [
+          "03 Quiz 1 (Pen and paper)",
+          "03 Laboratory Exercise 1 (Binary Tree Traversals)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w07",
+        "weeksLabel": "Week 7",
+        "weekStart": 7,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO6",
+            "text": "Construct a binary search tree from a given set of input values",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Binary Search Trees (BST)",
+          "AVL Trees",
+          "Application of Trees"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "03 Laboratory Exercise 2 (Binary search Tree (BST) Operations)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08",
+        "weeksLabel": "Week 8",
+        "weekStart": 8,
+        "weekEnd": 8,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Implement min-heaps and max-heaps to perform insertion and deletion operations efficiently",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Heaps and Priority Queues",
+          "Heap Properties and Types",
+          "Heap Operations and Heapify"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "04 Quiz 1 (Pen and paper)",
+          "04 Laboratory Exercise 1 (Heaps)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w09",
+        "weeksLabel": "Week 9",
+        "weekStart": 9,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Apply heap-based priority queues to manage and process tasks according to priority levels",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Priority Queue Implementations",
+          "Heap-Based Task Management"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "04 Performance Task 1 (Priority Queue)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11",
+        "weeksLabel": "Week 11",
+        "weekStart": 11,
+        "weekEnd": 11,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Use hash tables with appropriate hash functions to store and retrieve key-value pairs",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Hashing, Sets, and Maps",
+          "Hash Functions and Table Design",
+          "Collision Handling Techniques"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "05 Quiz 1 (Pen and paper)",
+          "05 Laboratory Exercise 1 (Hash Maps)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w12",
+        "weeksLabel": "Week 12",
+        "weekStart": 12,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO10",
+            "text": "Apply hashing, sets, and maps to manage and manipulate data efficiently",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Set Operations and Implementations",
+          "Map Data Structures"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "05 Laboratory Exercise 2 (Set and Maps)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13",
+        "weeksLabel": "Week 13",
+        "weekStart": 13,
+        "weekEnd": 13,
+        "learningObjectives": [
+          {
+            "id": "LO11",
+            "text": "Implement graph traversal techniques to solve real-world problems involving network relationships",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Graphs and Network Data Structure",
+          "Graph Representation",
+          "Graph Traversal Techniques",
+          "Application of Graphs"
+        ],
+        "teachingActivities": ["Lecture", "06 Seatwork 1"],
+        "assessmentTasks": [
+          "06 Quiz 1 (Pen and paper)",
+          "06 Performance Task 1 (Graphs)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w15",
+        "weeksLabel": "Week 15",
+        "weekStart": 15,
+        "weekEnd": 15,
+        "learningObjectives": [
+          {
+            "id": "LO12",
+            "text": "Solve computational problems involving concurrency and task allocation",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Application-Specific Algorithms",
+          "Parallel Algorithms and Multithreading"
+        ],
+        "teachingActivities": ["Lecture", "07 Seatwork 1"],
+        "assessmentTasks": [
+          "07 Quiz 1 (Pen and Paper)",
+          "07 Laboratory Exercise 1 (Multi threading)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w16",
+        "weeksLabel": "Week 16",
+        "weekStart": 16,
+        "weekEnd": 16,
+        "learningObjectives": [
+          {
+            "id": "LO13",
+            "text": "Design a basic simulation that addresses performance-related constraints",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Algorithmic Complexity",
+          "Scheduling Algorithms"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "07 Laboratory Exercise 2 (Scheduling Algorithms)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w17",
+        "weeksLabel": "Week 17",
+        "weekStart": 17,
+        "weekEnd": 17,
+        "learningObjectives": [
+          {
+            "id": "LO14",
+            "text": "Analyze real-world problems by using the reduction method",
+            "co": "CO3"
+          }
+        ],
+        "topics": [
+          "Basic Computability Theory",
+          "The Concept of Computability",
+          "Decidable and Undecidable Problems",
+          "Reductions"
+        ],
+        "teachingActivities": ["Lecture"],
+        "assessmentTasks": [
+          "08 Quiz 1 (Pen and Paper)",
+          "08 Performance Task 1 (Reduction)"
+        ],
+        "hours": 3,
+        "type": "laboratory"
+      }
+    ],
+    "exams": [
+      { "name": "PRELIM EXAMINATION", "afterBlockId": "w04" },
+      { "name": "MIDTERM EXAMINATION", "afterBlockId": "w09" },
+      { "name": "PRE-FINAL EXAMINATION", "afterBlockId": "w13" },
+      { "name": "FINAL EXAMINATION", "afterBlockId": "w17" }
+    ],
+    "references": [
+      "COSC1003 Data Structure and Algorithm Official Course Syllabus (STI West Negros University CICT)"
+    ],
+    "signatories": {
+      "preparedBy": "CHERRY ANN A. ANGUS",
+      "reviewedBy": "DANICA S. DUAZO",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "fileName": "Final-Course-Syllabus-COSC1003.pdf",
+    "version": 1,
+    "confirmedAt": "2026-12-11T09:15:00.000Z"
+  },
+  "INTE1021": {
+    "course": {
+      "code": "INTE1021",
+      "title": "SYSTEMS INTEGRATION AND ARCHITECTURE",
+      "units": "3 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+      "prerequisite": "NONE",
+      "description": "This course focuses on the basic navigation and features of an enterprise system.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Assess the basic concepts and modules of several SAP structures, data, and processes; (PI1)"
+      },
+      {
+        "id": "CO2",
+        "text": "Apply various SAP functionalities to sales processes and financial account reporting; (PI4)"
+      },
+      {
+        "id": "CO3",
+        "text": "Interpret SAP systems, processes, and interactions based on different SAP requirements; (PI2)"
+      },
+      {
+        "id": "CO4",
+        "text": "Create SAP components such as master records, purchase requisitions, and controlling processes. (PI3)"
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Create a simple master data using the basic concepts of SAP S/4HANA",
+            "co": "CO1, CO4"
+          },
+          {
+            "id": "LO2",
+            "text": "Navigate how the SAP Fiori User Interface interacts with the S/4HANA system",
+            "co": "CO1, CO3"
+          }
+        ],
+        "topics": [
+          "Introduction to SAP S/4HANA",
+          "SAP as a Software",
+          "SAP S/4HANA"
+        ],
+        "teachingActivities": ["Interactive Lecture"],
+        "assessmentTasks": ["01 Quiz 1", "01 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Evaluate how S/4HANA is used based on business strategies",
+            "co": "CO1, CO3"
+          },
+          {
+            "id": "LO4",
+            "text": "Devise new business strategies using SAP S/4HANA concepts",
+            "co": "CO1, CO2"
+          }
+        ],
+        "topics": [
+          "SAP S/4HANA Case Study",
+          "Business Strategies"
+        ],
+        "teachingActivities": ["Interactive Lecture", "02 Seatwork 1"],
+        "assessmentTasks": ["02 Quiz 1", "02 Laboratory Exercise 1", "02 Performance Task 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Apply the various functionalities of the sales and distribution module to standard sales processes",
+            "co": "CO1, CO2"
+          }
+        ],
+        "topics": [
+          "Sales and Distribution (SD)",
+          "SD Organizational Structure",
+          "SD Master Data",
+          "SD Processes"
+        ],
+        "teachingActivities": ["Interactive Lecture", "03 Group Activity 1"],
+        "assessmentTasks": ["03 Quiz 1", "03 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08-09",
+        "weeksLabel": "Weeks 8-9",
+        "weekStart": 8,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO6",
+            "text": "Create master records and purchase requisition requirements",
+            "co": "CO4"
+          }
+        ],
+        "topics": [
+          "Materials Management (MM)",
+          "MM Organizational Structure",
+          "MM Master Data",
+          "MM Processes"
+        ],
+        "teachingActivities": ["Interactive Lecture", "04 Recitation 1"],
+        "assessmentTasks": ["04 Quiz 1", "04 Laboratory Exercise 1", "04 Performance Task 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Simulate the production plan and the manufacturing process cycle",
+            "co": "CO2, CO3"
+          }
+        ],
+        "topics": [
+          "Production Planning and Execution (PP)",
+          "PP Organizational Structure",
+          "PP Master Data",
+          "PP Processes",
+          "Manufacturing Execution Process"
+        ],
+        "teachingActivities": ["Interactive Lecture", "05 Seatwork 1"],
+        "assessmentTasks": ["05 Quiz 1", "05 Laboratory Exercise 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w13",
+        "weeksLabel": "Week 13",
+        "weekStart": 13,
+        "weekEnd": 13,
+        "learningObjectives": [
+          {
+            "id": "LO8",
+            "text": "Generate financial accounting reports using various master data",
+            "co": "CO2, CO3"
+          }
+        ],
+        "topics": [
+          "Financial Accounting (FI)",
+          "FI Organizational Structure",
+          "FI Master Data",
+          "FI Reporting"
+        ],
+        "teachingActivities": ["Interactive Lecture", "06 Seatwork 1"],
+        "assessmentTasks": ["06 Quiz 1", "06 Performance Task 1"],
+        "hours": 3,
+        "type": "laboratory"
+      },
+      {
+        "id": "w15-17",
+        "weeksLabel": "Weeks 15-17",
+        "weekStart": 15,
+        "weekEnd": 17,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Analyze the organizational structures of the CO module",
+            "co": "CO1, CO3"
+          },
+          {
+            "id": "LO10",
+            "text": "Simulate the standard controlling processes",
+            "co": "CO3, CO4"
+          }
+        ],
+        "topics": [
+          "Controlling (CO)",
+          "CO Organizational Structure",
+          "CO Master Data",
+          "CO Processes",
+          "Innovations in S/4HANA"
+        ],
+        "teachingActivities": ["Interactive Lecture", "07 Seatwork 1"],
+        "assessmentTasks": ["07 Quiz 1", "07 Quiz 2", "07 Laboratory Exercise 1", "07 Performance Task 1"],
+        "hours": 9,
+        "type": "laboratory"
+      }
+    ],
+    "exams": [
+      { "name": "PRELIMINARY EXAMINATION", "afterBlockId": "w03-04" },
+      { "name": "MIDTERM EXAMINATION", "afterBlockId": "w08-09" },
+      { "name": "PRE-FINAL EXAMINATION", "afterBlockId": "w13" },
+      { "name": "FINAL EXAMINATION", "afterBlockId": "w15-17" }
+    ],
+    "references": [
+      "Figueiredo, M. (2022). SAP HANA cloud in a nutshell: Design, develop, and deploy data models using SAP HANA cloud. A press.",
+      "Goel, H. (2022). Handbook for SAP PP in S/4HANA: Production planning and execution in SAP S/4HANA. A press.",
+      "Masukutwa, S. (2022). SAP Enterprise Architecture: A blueprint for executing digital transformation. A press.",
+      "Subrahmanyam, R. (2022). SAP S/4HANA conversion: A guide to executing and simplifying your conversion. A press.",
+      "Partner (SAP Academic Competency Centre)"
+    ],
+    "signatories": {
+      "preparedBy": "WINNA F. BUCAO",
+      "reviewedBy": "ARIEL T. SUMAGAYSAY, MSCS, MAEd",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "fileName": "INTE1021-Systems-Integration-and-Architecture.pdf",
+    "version": 1,
+    "confirmedAt": "2026-12-11T11:36:00.000Z"
+  },
+  "INTE1049": {
+    "course": {
+      "code": "INTE1049",
+      "title": "IT ELECTIVE 3",
+      "units": "3 Units (2 Hours Lecture, 3 Hours Laboratory per Week)",
+      "prerequisite": "NONE",
+      "description": "This course covers the fundamentals of robotics, including robot design, sensors, actuators, programming, embedded systems, automation, and autonomous control. Students will develop practical skills in building and programming robotic systems using modern hardware and software platforms for real-world applications.",
+      "lectureHours": 2,
+      "labHours": 3
+    },
+    "courseOutcomes": [
+      {
+        "id": "CO1",
+        "text": "Design and assemble robotic systems using appropriate sensors, actuators, and controllers;"
+      },
+      {
+        "id": "CO2",
+        "text": "Program microcontrollers (Arduino) to control robotic movements and implement autonomous behavior;"
+      },
+      {
+        "id": "CO3",
+        "text": "Apply wireless communication protocols (Bluetooth, RFID) to create mobile robotic applications; and"
+      },
+      {
+        "id": "CO4",
+        "text": "Evaluate and troubleshoot robotic systems for optimal performance in real-world applications."
+      }
+    ],
+    "weekBlocks": [
+      {
+        "id": "w01-02",
+        "weeksLabel": "Weeks 1-2",
+        "weekStart": 1,
+        "weekEnd": 2,
+        "learningObjectives": [
+          {
+            "id": "LO1",
+            "text": "Distinguish the basic concepts involved in robot components",
+            "co": "CO1"
+          },
+          {
+            "id": "LO2",
+            "text": "Differentiate the functions of a robot depending on its use and situation",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Review of Robotics Fundamentals",
+          "History and Laws",
+          "Classification and Components"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Group Activity"],
+        "assessmentTasks": ["Seatwork"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
+          {
+            "id": "LO3",
+            "text": "Define robotics and identify the fundamental components of a robot, including sensors, controllers, actuators, and power systems.",
+            "co": "CO1"
+          },
+          {
+            "id": "LO4",
+            "text": "Construct and operate a basic line follower robot by interfacing an L298N motor driver and IR sensors to demonstrate robot movement and navigation",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Line Following Robot",
+          "Robotics, Coordinates and Frames",
+          "Programming Modes and Applications",
+          "Line Follower Robot",
+          "Interface with L298N Motor Driver",
+          "IR Sensor"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Demonstration"],
+        "assessmentTasks": ["02 Quiz 1", "02 Quiz 2", "02 Quiz 3", "02 Performance Task 1"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w06-07",
+        "weeksLabel": "Weeks 6-7",
+        "weekStart": 6,
+        "weekEnd": 7,
+        "learningObjectives": [
+          {
+            "id": "LO5",
+            "text": "Differentiate automation and autonomy in implementing robots",
+            "co": "CO1"
+          },
+          {
+            "id": "LO6",
+            "text": "Explain how closed-loop control systems work",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Automation and Autonomy",
+          "Feedback and Closed-Loop Control",
+          "Levels of Robot Autonomy"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Demonstration"],
+        "assessmentTasks": ["05 Quiz 4", "06 Performance Task 2"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w08-09",
+        "weeksLabel": "Weeks 8-9",
+        "weekStart": 8,
+        "weekEnd": 9,
+        "learningObjectives": [
+          {
+            "id": "LO7",
+            "text": "Design, assemble, and program an obstacle-avoiding robot capable of detecting and avoiding obstacles using ultrasonic or IR sensors.",
+            "co": "CO2"
+          },
+          {
+            "id": "LO8",
+            "text": "Evaluate the performance of an obstacle-avoiding robot and troubleshoot common hardware and software issues",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "Obstacle Avoiding Robot",
+          "Obstacle Avoiding Robot Overview",
+          "Robot Navigation and Decision-Making",
+          "Testing and Calibration of Sensors"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Demonstration"],
+        "assessmentTasks": ["07 Quiz 5", "07 Performance Task 3"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w11",
+        "weeksLabel": "Week 11",
+        "weekStart": 11,
+        "weekEnd": 11,
+        "learningObjectives": [
+          {
+            "id": "LO9",
+            "text": "Understand the principles of Bluetooth wireless communication in robotic systems.",
+            "co": "CO3"
+          },
+          {
+            "id": "LO10",
+            "text": "Develop a mobile-controlled car using a Bluetooth module and micro-controller",
+            "co": "CO1, CO3"
+          }
+        ],
+        "topics": [
+          "Bluetooth Controlled Car Robot",
+          "Introduction to Bluetooth Communication",
+          "HC-05/HC-06 Bluetooth Module"
+        ],
+        "teachingActivities": ["Interactive Lecture"],
+        "assessmentTasks": ["09 Quiz 6"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w12-13",
+        "weeksLabel": "Weeks 12-13",
+        "weekStart": 12,
+        "weekEnd": 13,
+        "learningObjectives": [
+          {
+            "id": "LO11",
+            "text": "Design and program a Bluetooth controlled car using Arduino and motor driver.",
+            "co": "CO1, CO3"
+          },
+          {
+            "id": "LO12",
+            "text": "Operate and control a Robotic vehicle through the Dabble smartphone application using Bluetooth communication",
+            "co": "CO1, CO3"
+          }
+        ],
+        "topics": [
+          "Reception and Detection",
+          "Interfacing Bluetooth Module with Arduino",
+          "Connecting Dabble App to Arduino via Bluetooth"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Demonstration"],
+        "assessmentTasks": ["10 Quiz 7", "10 Quiz 8", "12 Performance Task 4"],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w15-17",
+        "weeksLabel": "Weeks 15-17",
+        "weekStart": 15,
+        "weekEnd": 17,
+        "learningObjectives": [
+          {
+            "id": "LO13",
+            "text": "Understand the fundamentals and operation of RFID technology",
+            "co": "CO1, CO4"
+          },
+          {
+            "id": "LO14",
+            "text": "Interface an RFID reader module with Arduino for identification purposes",
+            "co": "CO4"
+          },
+          {
+            "id": "LO15",
+            "text": "Develop an RFID-based access control or attendance monitoring system",
+            "co": "CO1"
+          }
+        ],
+        "topics": [
+          "RFID (Radio Frequency Identification)",
+          "Components of an RFID System",
+          "RFID Tags and RFID Readers",
+          "RFID Communication Principles",
+          "Interfacing RFID-RC522 Module with Arduino"
+        ],
+        "teachingActivities": ["Interactive Lecture", "Demonstration"],
+        "assessmentTasks": ["13 Quiz 9", "14 Performance Task 5"],
+        "hours": 9,
+        "type": "laboratory"
+      }
+    ],
+    "exams": [
+      { "name": "PRELIMINARY EXAMINATION", "afterBlockId": "w03-04" },
+      { "name": "MIDTERM EXAMINATION", "afterBlockId": "w08-09" },
+      { "name": "PRE-FINAL EXAMINATION", "afterBlockId": "w12-13" },
+      { "name": "FINAL EXAMINATION", "afterBlockId": "w15-17" }
+    ],
+    "references": [
+      "Murphy, R. (2019). Introduction to AI robotics (2nd ed.). MIT Press.",
+      "Niku, S. (2020). Introduction to robotics: Analysis, control, applications (3rd ed.). Wiley.",
+      "Thomas Bräunl. (2023). Embedded robotics: From mobile robots to autonomous vehicles with Raspberry Pi and Arduino (4th ed.). Springer.",
+      "Herath, D. & St-Onge, D. (2022). Foundations of robotics: A multidisciplinary approach with Python and ROS. Springer."
+    ],
+    "signatories": {
+      "preparedBy": "ANDREW C. BRAZA",
+      "reviewedBy": "ARIEL T. SUMAGAYSAY, MSCS, MAEd",
+      "verifiedBy": "DR. MAE B. LODANA",
+      "approvedBy": "DR. FREDERICK C. BERROYA"
+    },
+    "fileName": "INTE1049-IT-Elective-3-Robotics.pdf",
+    "version": 1,
+    "confirmedAt": "2026-12-11T12:04:00.000Z"
   }
 };
 

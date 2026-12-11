@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Search,
   Eye,
@@ -26,6 +26,7 @@ import {
 import { genTempPassword, roleLabel, roleBadge } from "../../utils/constants";
 import {
   formatLastFirstMiddle,
+  parseNameParts,
   sortByLastName,
   maskEmailAddress,
 } from "../../utils/nameFormat";
@@ -41,6 +42,8 @@ function getNormalizedStatus(u) {
 export default function AccountsManagerTable({
   title,
   breadcrumb = "Management",
+  hideHeader = false,
+  readOnlyAdminNames = false,
   users = [],
   actorName = "Admin",
   addLabel = "+ Add Account",
@@ -78,6 +81,16 @@ export default function AccountsManagerTable({
     programCode: "BSIT",
   });
   const [tempPwResult, setTempPwResult] = useState(null);
+
+  useEffect(() => {
+    const anyOpen = Boolean(manageUser || toggleTarget || archiveTarget);
+    if (!anyOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [manageUser, toggleTarget, archiveTarget]);
 
   const programs = getPrograms();
 
@@ -125,15 +138,18 @@ export default function AccountsManagerTable({
     setMsg(null);
     setTempPwResult(null);
     setManageUser(u);
+    const parts = parseNameParts(u);
+    const r = String(u?.role || "").toLowerCase();
+    const defaultPos = r === "admin" ? u.position || "Secretary" : u.position || "Faculty";
     setEditForm({
-      firstName: u.firstName || "",
-      lastName: u.lastName || "",
-      middleName: u.middleName || "",
+      firstName: parts.firstName || "",
+      lastName: parts.lastName || "",
+      middleName: parts.middleName || "",
       employeeId: u.employeeId || "",
       studentId: u.studentId || "",
       section: u.section || "",
-      position: u.position || "Faculty",
-      programCode: u.position === "Dean" ? "" : u.programCode || inferProgramCode(u) || "BSIT",
+      position: defaultPos,
+      programCode: defaultPos === "Dean" ? "" : u.programCode || inferProgramCode(u) || "BSIT",
     });
   };
 
@@ -208,7 +224,8 @@ export default function AccountsManagerTable({
     }
 
     const isFaculty = manageUser.role === "instructor" && allowPositionProgramEdit;
-    if (isFaculty && editForm.position !== "Dean" && !editForm.programCode) {
+    const isAdminAccount = manageUser.role === "admin" && allowPositionProgramEdit;
+    if ((isFaculty || isAdminAccount) && editForm.position !== "Dean" && !editForm.programCode) {
       setMsg({ type: "err", text: `Program is required when position is ${editForm.position}.` });
       return;
     }
@@ -216,20 +233,32 @@ export default function AccountsManagerTable({
     setBusy(true);
     try {
       const fullName = `${fn} ${editForm.middleName ? editForm.middleName.trim() + " " : ""}${ln}`.trim();
+      const isNameLocked =
+        readOnlyAdminNames && (manageUser.role === "admin" || manageUser.role === "super_admin");
       const updates = {
-        firstName: fn,
-        lastName: ln,
-        middleName: editForm.middleName.trim(),
-        name: fullName,
-        fullName: fullName,
+        ...(!isNameLocked
+          ? {
+              firstName: fn,
+              lastName: ln,
+              middleName: editForm.middleName.trim(),
+              name: fullName,
+              fullName: fullName,
+            }
+          : {}),
         ...(manageUser.role === "instructor" ? { employeeId: editForm.employeeId.trim() } : {}),
         ...(manageUser.role === "student"
           ? { studentId: editForm.studentId.trim(), section: editForm.section.trim() }
           : {}),
-        ...(isFaculty
+        ...(isFaculty || isAdminAccount
           ? {
               position: editForm.position,
               programCode: editForm.position === "Dean" ? "" : editForm.programCode,
+              ...(isAdminAccount
+                ? {
+                    department:
+                      editForm.position === "Dean" ? "All Programs" : editForm.programCode,
+                  }
+                : {}),
             }
           : {}),
       };
@@ -273,17 +302,19 @@ export default function AccountsManagerTable({
   return (
     <div>
       {/* Page Title & Breadcrumb */}
-      <div className="fac jb mb20" style={{ flexWrap: "wrap", gap: 12 }}>
-        <div className="ph" style={{ margin: 0 }}>
-          <div className="txs tm" style={{ marginBottom: 4 }}>{breadcrumb}</div>
-          <h1>{title}</h1>
+      {!hideHeader && (
+        <div className="fac jb mb20" style={{ flexWrap: "wrap", gap: 12 }}>
+          <div className="ph" style={{ margin: 0 }}>
+            <div className="txs tm" style={{ marginBottom: 4 }}>{breadcrumb}</div>
+            <h1>{title}</h1>
+          </div>
+          {onAdd && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={onAdd}>
+              <Plus size={15} /> {addLabel.replace(/^\+\s*/, "")}
+            </button>
+          )}
         </div>
-        {onAdd && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={onAdd}>
-            <Plus size={15} /> {addLabel.replace(/^\+\s*/, "")}
-          </button>
-        )}
-      </div>
+      )}
 
       {msg && (
         <div className={`alert mb20 ${msg.type === "ok" ? "al-ok" : "al-err"}`}>
@@ -383,38 +414,106 @@ export default function AccountsManagerTable({
                         </td>
                         <td>
                           <span className={`badge ${roleBadge[rKey] || "b-blue"}`}>
-                            {rKey === "instructor" && u.position ? u.position : roleLabel[rKey] || u.role}
+                            {(rKey === "instructor" || rKey === "admin") && u.position
+                              ? u.position
+                              : roleLabel[rKey] || u.role}
                           </span>
+                          {(rKey === "instructor" || rKey === "admin") && (
+                            <div className="txs tm" style={{ marginTop: 2 }}>
+                              {u.position === "Dean" ? "All Programs" : u.programCode || (rKey === "instructor" ? inferProgramCode(u) : "")}
+                            </div>
+                          )}
                         </td>
                         <td className="txs tm">{createdStr}</td>
                         <td>
                           {isArchived ? (
                             <span className="badge b-red">Archived</span>
                           ) : (
-                            <label
-                              style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={isActive}
+                              disabled={busy}
+                              onClick={() => setToggleTarget(u)}
                               title="Toggle Active / Inactive status"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 8,
+                                background: "none",
+                                border: "none",
+                                padding: 0,
+                                cursor: busy ? "not-allowed" : "pointer",
+                              }}
                             >
-                              <input
-                                type="checkbox"
-                                checked={isActive}
-                                disabled={busy}
-                                onChange={() => setToggleTarget(u)}
-                              />
-                              <span className={`badge ${isActive ? "b-green" : "b-amber"}`}>
+                              <span
+                                style={{
+                                  width: 38,
+                                  height: 22,
+                                  borderRadius: 999,
+                                  background: isActive ? "#059669" : "#cbd5e1",
+                                  position: "relative",
+                                  transition: "background 0.2s ease",
+                                  display: "inline-block",
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 16,
+                                    height: 16,
+                                    borderRadius: "50%",
+                                    background: "#ffffff",
+                                    position: "absolute",
+                                    top: 3,
+                                    left: isActive ? 19 : 3,
+                                    transition: "left 0.2s ease",
+                                    boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                                  }}
+                                />
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: "0.8rem",
+                                  fontWeight: isActive ? 700 : 600,
+                                  color: isActive ? "#059669" : "#64748b",
+                                }}
+                              >
                                 {isActive ? "Active" : "Inactive"}
                               </span>
-                            </label>
+                            </button>
                           )}
                         </td>
-                        <td style={{ textAlign: "right" }}>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-xs"
-                            onClick={() => openManage(u)}
-                          >
-                            <Settings size={13} /> Manage
-                          </button>
+                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                          <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-xs"
+                              onClick={() => openManage(u)}
+                            >
+                              <Settings size={13} /> Manage
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-xs"
+                              disabled={busy}
+                              onClick={() => setArchiveTarget(u)}
+                              style={{
+                                borderColor: isArchived ? "#0284c7" : "#ef4444",
+                                color: isArchived ? "#0284c7" : "#dc2626",
+                              }}
+                            >
+                              {isArchived ? (
+                                <>
+                                  <RotateCcw size={13} /> Restore
+                                </>
+                              ) : (
+                                <>
+                                  <Archive size={13} /> Archive
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -456,8 +555,8 @@ export default function AccountsManagerTable({
 
       {/* Manage Account Modal */}
       {manageUser && (
-        <div className="modal-bg" onClick={() => setManageUser(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
+        <div className="modal-bg">
+          <div className="modal" style={{ maxWidth: 540 }}>
             <div className="modal-h">
               <h3 style={{ margin: 0 }}>Manage Account — {formatLastFirstMiddle(manageUser)}</h3>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setManageUser(null)}>×</button>
@@ -470,6 +569,7 @@ export default function AccountsManagerTable({
                     <input
                       className="fc"
                       value={editForm.lastName}
+                      disabled={readOnlyAdminNames && (manageUser.role === "admin" || manageUser.role === "super_admin")}
                       onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))}
                       required
                     />
@@ -479,6 +579,7 @@ export default function AccountsManagerTable({
                     <input
                       className="fc"
                       value={editForm.firstName}
+                      disabled={readOnlyAdminNames && (manageUser.role === "admin" || manageUser.role === "super_admin")}
                       onChange={(e) => setEditForm((f) => ({ ...f, firstName: e.target.value }))}
                       required
                     />
@@ -491,6 +592,7 @@ export default function AccountsManagerTable({
                     <input
                       className="fc"
                       value={editForm.middleName}
+                      disabled={readOnlyAdminNames && (manageUser.role === "admin" || manageUser.role === "super_admin")}
                       onChange={(e) => setEditForm((f) => ({ ...f, middleName: e.target.value }))}
                     />
                   </div>
@@ -516,7 +618,7 @@ export default function AccountsManagerTable({
                   )}
                 </div>
 
-                {manageUser.role === "instructor" && allowPositionProgramEdit && (
+                {(manageUser.role === "instructor" || manageUser.role === "admin") && allowPositionProgramEdit && (
                   <div className="g2">
                     <div className="fg">
                       <label className="fl">Position *</label>
@@ -531,7 +633,10 @@ export default function AccountsManagerTable({
                           }))
                         }
                       >
-                        {FACULTY_POSITIONS.map((p) => (
+                        {(manageUser.role === "admin"
+                          ? ["Secretary", "Program Head", "Dean"]
+                          : FACULTY_POSITIONS
+                        ).map((p) => (
                           <option key={p} value={p}>{p}</option>
                         ))}
                       </select>
@@ -546,9 +651,16 @@ export default function AccountsManagerTable({
                           required
                         >
                           <option value="">Select Program...</option>
-                          {programs.map((p) => (
-                            <option key={p.code} value={p.code}>{p.code} — {p.name}</option>
-                          ))}
+                          {manageUser.role === "admin" ? (
+                            <>
+                              <option value="BSIT">IT (BSIT)</option>
+                              <option value="BSCS">CS (BSCS)</option>
+                            </>
+                          ) : (
+                            programs.map((p) => (
+                              <option key={p.code} value={p.code}>{p.code} — {p.name}</option>
+                            ))
+                          )}
                         </select>
                       </div>
                     )}
@@ -587,35 +699,6 @@ export default function AccountsManagerTable({
                   )}
                 </div>
 
-                {/* Status & Archive Controls */}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
-                  {getNormalizedStatus(manageUser) !== "archived" && (
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-xs"
-                      disabled={busy}
-                      onClick={() => setToggleTarget(manageUser)}
-                    >
-                      <RefreshCw size={13} /> {getNormalizedStatus(manageUser) === "active" ? "Set Inactive" : "Set Active"}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={`btn btn-xs ${getNormalizedStatus(manageUser) === "archived" ? "btn-primary" : "btn-danger"}`}
-                    disabled={busy}
-                    onClick={() => setArchiveTarget(manageUser)}
-                  >
-                    {getNormalizedStatus(manageUser) === "archived" ? (
-                      <>
-                        <RotateCcw size={13} /> Restore Account
-                      </>
-                    ) : (
-                      <>
-                        <Archive size={13} /> Archive Account
-                      </>
-                    )}
-                  </button>
-                </div>
               </div>
 
               <div className="modal-f">

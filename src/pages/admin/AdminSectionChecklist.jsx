@@ -13,6 +13,7 @@ import BackButton from "../../components/common/BackButton";
 import SchoolYearFilter from "../../components/common/SchoolYearFilter";
 import AssignFacultyModal from "../../components/admin/AssignFacultyModal";
 import { extractYearAndSemester, parseYearLevelNum, parseSemesterNum, sortCurriculumSubjects } from "../../utils/curriculumUtils";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 import { formatLastFirstMiddle } from "../../utils/nameFormat";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
@@ -30,10 +31,10 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
   const activeSemester = getActiveSemester();
 
   const [yearFilter, setYearFilter] = useState("ALL");
-  const [semesterFilter, setSemesterFilter] = useState("ALL");
   const [onlyUnassigned, setOnlyUnassigned] = useState(false);
   const [search, setSearch] = useState("");
   const [assignSub, setAssignSub] = useState(null);
+  const [collapsedYears, setCollapsedYears] = useState({});
 
   const sidebarItems = sidebar || ADMIN_SIDEBAR_ITEMS;
 
@@ -53,11 +54,15 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
     else if (target === "logout") router.navigate(ROUTES.LOGIN);
   };
 
+  const programScope = getAdminProgramScope(user);
+
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     const subjects = sortCurriculumSubjects(
       (DB.subjects || []).filter(
-        (s) => !s.schoolYearId || String(s.schoolYearId) === String(activeSY.id)
+        (s) =>
+          (!s.schoolYearId || String(s.schoolYearId) === String(activeSY.id)) &&
+          matchesProgramScope(s, programScope)
       )
     );
 
@@ -105,8 +110,9 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
         };
       })
       .filter((r) => {
+        const activeSemNum = parseSemesterNum(activeSemester);
+        if (activeSemNum && r.semesterNum !== activeSemNum) return false;
         if (yearFilter !== "ALL" && r.yearLevelNum !== parseYearLevelNum(yearFilter)) return false;
-        if (semesterFilter !== "ALL" && r.semesterNum !== parseSemesterNum(semesterFilter)) return false;
         if (onlyUnassigned && r.assignedCount >= r.totalCount) return false;
         if (q) {
           const hit =
@@ -116,7 +122,23 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
         }
         return true;
       });
-  }, [DB.subjects, DB.subjectAssignments, DB.users, activeSY.id, activeSemester, yearFilter, semesterFilter, onlyUnassigned, search]);
+  }, [DB.subjects, DB.subjectAssignments, DB.users, activeSY.id, activeSemester, yearFilter, onlyUnassigned, search, programScope]);
+
+  const yearGroups = useMemo(() => {
+    const labels = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+    const map = new Map();
+    for (const r of rows) {
+      const yNum = r.yearLevelNum || 99;
+      if (!map.has(yNum)) {
+        map.set(yNum, { yearLevelNum: yNum, label: labels[yNum] || "Other / Electives", items: [], assigned: 0, total: 0 });
+      }
+      const g = map.get(yNum);
+      g.items.push(r);
+      g.assigned += r.assignedCount;
+      g.total += r.totalCount;
+    }
+    return [...map.values()].sort((a, b) => a.yearLevelNum - b.yearLevelNum);
+  }, [rows]);
 
   const totalSections = rows.reduce((s, r) => s + r.totalCount, 0);
   const totalAssigned = rows.reduce((s, r) => s + r.assignedCount, 0);
@@ -125,98 +147,105 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
   return (
     <div className="layout">
       <Sidebar items={sidebarItems} active="section-checklist" onNav={handleNav} />
-      <main className="main fade-in">
-        <BackButton
-          label="Back to Dashboard"
-          fallback={ROUTES.ADMIN.DASHBOARD}
-          onBack={() => handleNav("dashboard")}
-        />
+      <main className="main fade-in admin-checklist-page">
+        <div style={{ marginBottom: 6 }}>
+          <BackButton
+            label="Back to Dashboard"
+            fallback={ROUTES.ADMIN.DASHBOARD}
+            onBack={() => handleNav("dashboard")}
+          />
+        </div>
 
-        <div className="fac jb mb20" style={{ flexWrap: "wrap", gap: 16 }}>
+        <div className="fac jb mb12" style={{ flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
           <div className="ph" style={{ margin: 0 }}>
             <h1>Section Assignment Checklist</h1>
             <p>
-              Automatically derived from section faculty assignments for the active academic term. Updates live with zero refresh.
+              Derived live from section faculty assignments for the active academic term.
             </p>
           </div>
           <SchoolYearFilter />
         </div>
 
         {/* KPI Cards */}
-        <div className="stat-grid mb20">
+        <div className="stat-grid">
           <div className="stat-card">
-            <div className="stat-icon si-blue"><ListChecks size={22} /></div>
+            <div className="stat-icon si-blue"><ListChecks size={19} /></div>
             <div>
               <div className="sv">{rows.length}</div>
               <div className="sl">Subjects Shown</div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon si-green"><CheckCircle2 size={22} /></div>
+            <div className="stat-icon si-green"><CheckCircle2 size={19} /></div>
             <div>
               <div className="sv">{totalAssigned} / {totalSections}</div>
-              <div className="sl">Overall Sections Assigned</div>
+              <div className="sl">Sections Assigned</div>
             </div>
           </div>
           <div className="stat-card">
             <div className={`stat-icon ${subjectsWithUnassigned > 0 ? "si-amber" : "si-green"}`}>
-              <Circle size={22} />
+              <Circle size={19} />
             </div>
             <div>
               <div className="sv">{subjectsWithUnassigned}</div>
-              <div className="sl">Subjects With Unassigned Sections</div>
+              <div className="sl">With Unassigned Sections</div>
             </div>
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="card mb20">
-          <div className="card-h">
-            <h3><Filter size={15} /> Checklist Filters</h3>
-          </div>
-          <div className="card-b">
-            <div className="g2">
-              <div className="fg">
-                <label className="fl">Year Level</label>
-                <select className="fc" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
-                  <option value="ALL">All Year Levels</option>
-                  <option value="1st Year">1st Year</option>
-                  <option value="2nd Year">2nd Year</option>
-                  <option value="3rd Year">3rd Year</option>
-                  <option value="4th Year">4th Year</option>
-                </select>
-              </div>
-              <div className="fg">
-                <label className="fl">Semester</label>
-                <select className="fc" value={semesterFilter} onChange={(e) => setSemesterFilter(e.target.value)}>
-                  <option value="ALL">All Semesters</option>
-                  <option value="1st Semester">1st Semester</option>
-                  <option value="2nd Semester">2nd Semester</option>
-                </select>
-              </div>
-            </div>
+        {/* Compact Single-Row Filters */}
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="admin-checklist-filterbar">
+            <Filter size={15} style={{ color: "#64748b", flexShrink: 0 }} />
+            <select
+              className="fc"
+              style={{ width: 145 }}
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              aria-label="Filter by Year Level"
+            >
+              <option value="ALL">All Year Levels</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", marginTop: 10 }}>
+            <span
+              className="badge"
+              title="Managed by Super Admin"
+              style={{
+                background: "#f1f5f9",
+                color: "#334155",
+                border: "1px solid #cbd5e1",
+                padding: "6px 10px",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {activeSemester} (Locked)
+            </span>
+
+            <input
+              className="fc"
+              style={{ flex: "1 1 200px", minWidth: 160 }}
+              placeholder="Search subject code or title..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: "0.82rem", fontWeight: 600, whiteSpace: "nowrap" }}>
               <input
-                className="fc"
-                style={{ flex: 1, minWidth: 220 }}
-                placeholder="Search subject code or title..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                type="checkbox"
+                checked={onlyUnassigned}
+                onChange={(e) => setOnlyUnassigned(e.target.checked)}
               />
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.86rem", fontWeight: 600 }}>
-                <input
-                  type="checkbox"
-                  checked={onlyUnassigned}
-                  onChange={(e) => setOnlyUnassigned(e.target.checked)}
-                />
-                Show only subjects with unassigned sections
-              </label>
-            </div>
+              Unassigned only
+            </label>
           </div>
         </div>
 
-        {/* Checklist Cards */}
+        {/* Grouped Checklist Cards */}
         {rows.length === 0 ? (
           <div className="card">
             <div className="card-b">
@@ -227,69 +256,83 @@ export default function AdminSectionChecklist({ user, setPage, sidebar }) {
             </div>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {rows.map((r) => {
-              const pct = r.totalCount > 0 ? Math.round((r.assignedCount / r.totalCount) * 100) : 0;
+          <div>
+            {yearGroups.map((group) => {
+              const isCollapsed = Boolean(collapsedYears[group.yearLevelNum]);
               return (
-                <div key={r.subject.id} className="card">
-                  <div className="card-h">
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span className="badge b-blue">{r.subject.code}</span>
-                      <span className="fw7">{r.subject.title || r.subject.name}</span>
-                      <span className="txs tm">{r.yearLevel} • {r.semester}</span>
-                    </div>
-                    <span className={`badge ${r.assignedCount === r.totalCount && r.totalCount > 0 ? "b-green" : "b-amber"}`}>
-                      {r.assignedCount}/{r.totalCount} assigned
+                <div key={group.yearLevelNum}>
+                  <div
+                    className="admin-checklist-year-hdr"
+                    onClick={() =>
+                      setCollapsedYears((prev) => ({
+                        ...prev,
+                        [group.yearLevelNum]: !prev[group.yearLevelNum],
+                      }))
+                    }
+                  >
+                    <span>
+                      {isCollapsed ? "▸" : "▾"} {group.label} · {group.items.length} subject{group.items.length === 1 ? "" : "s"}
+                    </span>
+                    <span className={`badge ${group.assigned === group.total && group.total > 0 ? "b-green" : "b-amber"}`}>
+                      {group.assigned}/{group.total} sections assigned
                     </span>
                   </div>
-                  <div className="card-b">
-                    <div style={{ width: "100%", height: 8, background: "#e2e8f0", borderRadius: 999, overflow: "hidden", marginBottom: 12 }}>
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: "100%",
-                          background: pct === 100 ? "#16a34a" : "#2563eb",
-                          transition: "width 0.25s ease",
-                        }}
-                      />
-                    </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
-                      {r.checklist.map((item) => (
-                        <button
-                          key={item.section}
-                          type="button"
-                          onClick={() => setAssignSub(r.subject)}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 10,
-                            padding: "10px 12px",
-                            borderRadius: 8,
-                            border: item.assigned ? "1px solid #bbf7d0" : "1px solid #fde68a",
-                            background: item.assigned ? "#f0fdf4" : "#fffbeb",
-                            cursor: "pointer",
-                            textAlign: "left",
-                          }}
-                          title={item.assigned ? "Click to manage section assignment" : "Click to assign faculty"}
-                        >
-                          {item.assigned ? (
-                            <CheckCircle2 size={18} style={{ color: "#16a34a", flexShrink: 0 }} />
-                          ) : (
-                            <Circle size={18} style={{ color: "#d97706", flexShrink: 0 }} />
-                          )}
-                          <div>
-                            <div className="fw7" style={{ fontSize: "0.86rem", color: "#0f172a" }}>
-                              {item.section}
+                  {!isCollapsed && (
+                    <div className="admin-checklist-grid">
+                      {group.items.map((r) => {
+                        const pct = r.totalCount > 0 ? Math.round((r.assignedCount / r.totalCount) * 100) : 0;
+                        return (
+                          <div key={r.subject.id} className="card admin-checklist-card">
+                            <div className="card-h" style={{ gap: 8 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1, flexWrap: "wrap" }}>
+                                <span className="badge b-blue" style={{ fontSize: "0.74rem", fontWeight: 800 }}>{r.subject.code}</span>
+                                <span className="fw7" style={{ fontSize: "0.88rem", color: "#0f172a" }}>
+                                  {r.subject.title || r.subject.name}
+                                </span>
+                                <span className="txs tm">{r.yearLevel} • {r.semester}</span>
+                              </div>
+                              <span
+                                className={`badge ${r.assignedCount === r.totalCount && r.totalCount > 0 ? "b-green" : "b-amber"}`}
+                                style={{ flexShrink: 0 }}
+                              >
+                                {r.assignedCount}/{r.totalCount} assigned
+                              </span>
                             </div>
-                            <div className="txs" style={{ color: item.assigned ? "#15803d" : "#b45309" }}>
-                              {item.assigned ? item.facultyName : "No faculty yet"}
+                            <div style={{ width: "100%", height: 4, background: "#e2e8f0" }}>
+                              <div
+                                style={{
+                                  width: `${pct}%`,
+                                  height: "100%",
+                                  background: pct === 100 ? "#16a34a" : "#2563eb",
+                                  transition: "width 0.25s ease",
+                                }}
+                              />
+                            </div>
+                            <div className="card-b">
+                              <div className="admin-sec-check-list">
+                                {r.checklist.map((item) => (
+                                  <button
+                                    key={item.section}
+                                    type="button"
+                                    onClick={() => setAssignSub(r.subject)}
+                                    className={`admin-sec-chip ${item.assigned ? "admin-sec-chip--assigned" : "admin-sec-chip--unassigned"}`}
+                                    style={{ fontSize: "0.8rem", padding: "4px 8px" }}
+                                    title={item.assigned ? "Click to manage section assignment" : "Click to assign faculty"}
+                                  >
+                                    <span>{item.assigned ? "☑" : "☐"}</span>
+                                    <span>
+                                      {item.section} · {item.assigned ? item.facultyName : "No faculty yet"}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                           </div>
-                        </button>
-                      ))}
+                        );
+                      })}
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}

@@ -14,7 +14,6 @@ function AppContent() {
   const { user, logout } = useAuth();
   const { pathname } = useRouter();
 
-  // Hide the navbar on unauthenticated and dedicated error/auth pages
   const isAuthOrErrorPage =
     pathname === ROUTES.LOGIN ||
     pathname === ROUTES.SIGNUP ||

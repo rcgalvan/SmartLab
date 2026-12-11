@@ -13,6 +13,7 @@ import {
   promoteSchoolYearToMasterCurriculum,
   subscribeDB,
 } from "../../dataLayer";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import BackButton from "../../components/common/BackButton";
@@ -42,8 +43,9 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
   const router = useRouter();
   const [, forceUpdate] = useState(0);
   const [selectedYearLevel, setSelectedYearLevel] = useState("ALL");
-  const [selectedSemester, setSelectedSemester] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [collapsedYears, setCollapsedYears] = useState({});
   const [showAddSubject, setShowAddSubject] = useState(false);
   const [assignSub, setAssignSub] = useState(null);
   const [editSub, setEditSub] = useState(null);
@@ -100,34 +102,74 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
     });
   }, []);
 
-  const allSubjects = useMemo(() => sortCurriculumSubjects(DB.subjects || []), [DB.subjects]);
+  const programScope = getAdminProgramScope(user);
+  const allSubjects = useMemo(
+    () =>
+      sortCurriculumSubjects(
+        (DB.subjects || []).filter((s) => {
+          const isArch = Boolean(s.isArchived || s.status === "archived");
+          if (!showArchived && isArch) return false;
+          return matchesProgramScope(s, programScope);
+        })
+      ),
+    [DB.subjects, programScope, showArchived]
+  );
 
-  // Automatic curriculum loading based on academic year, year level, and semester
+  // Automatic curriculum loading locked to active academic year & active semester
+  const activeSemesterNum = parseSemesterNum(activeSemester);
+
   const filteredSubjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allSubjects.filter((s) => {
-      if (!isAllYears && currentSY?.id && s.schoolYearId && String(s.schoolYearId) !== String(currentSY.id)) {
-        return false;
+    return allSubjects
+      .filter((s) => {
+        if (!isAllYears && currentSY?.id && s.schoolYearId && String(s.schoolYearId) !== String(currentSY.id)) {
+          return false;
+        }
+        const { yearLevelNum, semesterNum } = extractYearAndSemester(s);
+        if (activeSemesterNum && semesterNum !== activeSemesterNum) return false;
+        if (selectedYearLevel !== "ALL" && yearLevelNum !== parseYearLevelNum(selectedYearLevel)) return false;
+        if (q) {
+          const matchCode = String(s.code || "").toLowerCase().includes(q);
+          const matchName = String(s.name || "").toLowerCase().includes(q);
+          if (!matchCode && !matchName) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ya = extractYearAndSemester(a).yearLevelNum || 99;
+        const yb = extractYearAndSemester(b).yearLevelNum || 99;
+        if (ya !== yb) return ya - yb;
+        return String(a.code || "").localeCompare(String(b.code || ""));
+      });
+  }, [allSubjects, isAllYears, currentSY?.id, activeSemesterNum, selectedYearLevel, searchQuery]);
+
+  const yearGroups = useMemo(() => {
+    const labels = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+    const map = new Map();
+    for (const s of filteredSubjects) {
+      const yNum = extractYearAndSemester(s).yearLevelNum || 99;
+      if (!map.has(yNum)) {
+        map.set(yNum, { yearLevelNum: yNum, label: labels[yNum] || "Other / Electives", items: [] });
       }
-      const { yearLevelNum, semesterNum } = extractYearAndSemester(s);
-      if (selectedYearLevel !== "ALL" && yearLevelNum !== parseYearLevelNum(selectedYearLevel)) return false;
-      if (selectedSemester !== "ALL" && semesterNum !== parseSemesterNum(selectedSemester)) return false;
-      if (q) {
-        const matchCode = String(s.code || "").toLowerCase().includes(q);
-        const matchName = String(s.name || "").toLowerCase().includes(q);
-        if (!matchCode && !matchName) return false;
-      }
-      return true;
-    });
-  }, [allSubjects, isAllYears, currentSY?.id, selectedYearLevel, selectedSemester, searchQuery]);
+      map.get(yNum).items.push(s);
+    }
+    return [...map.values()]
+      .sort((a, b) => a.yearLevelNum - b.yearLevelNum)
+      .map((g) => ({
+        ...g,
+        totals: computeCurriculumTotals(g.items),
+      }));
+  }, [filteredSubjects]);
 
   const filteredTotals = useMemo(() => computeCurriculumTotals(filteredSubjects), [filteredSubjects]);
   const sySubjects = useMemo(
     () =>
       allSubjects.filter(
-        (s) => isAllYears || !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)
+        (s) =>
+          (isAllYears || !s.schoolYearId || !currentSY?.id || String(s.schoolYearId) === String(currentSY.id)) &&
+          (!activeSemesterNum || extractYearAndSemester(s).semesterNum === activeSemesterNum)
       ),
-    [allSubjects, isAllYears, currentSY?.id]
+    [allSubjects, isAllYears, currentSY?.id, activeSemesterNum]
   );
   const grandTotals = useMemo(() => computeCurriculumTotals(sySubjects), [sySubjects]);
 
@@ -216,13 +258,27 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
     }
   };
 
-  const deleteSubject = (s) => {
-    // Preserve student records, grades, enrollment history, and faculty records
-    DB.subjects = (DB.subjects || []).filter((x) => String(x.id) !== String(s.id));
-    DB.subjectAssignments = (DB.subjectAssignments || []).filter((a) => String(a.subjectId) !== String(s.id));
+  const archiveSubject = (s) => {
+    // Archive subject without deleting existing student records, grades, enrollment history, or faculty records
+    DB.subjects = (DB.subjects || []).map((x) =>
+      String(x.id) === String(s.id)
+        ? { ...x, isArchived: true, status: "archived", archivedAt: new Date().toISOString() }
+        : x
+    );
     flush();
-    setMsg(`Removed "${s.code} — ${s.name}" from the active curriculum catalog.`);
+    setMsg(`Archived "${s.code} — ${s.name}" from the active curriculum catalog.`);
     setDeleteConfirm(null);
+    forceUpdate((n) => n + 1);
+  };
+
+  const restoreSubject = (s) => {
+    DB.subjects = (DB.subjects || []).map((x) =>
+      String(x.id) === String(s.id)
+        ? { ...x, isArchived: false, status: "active", archivedAt: null }
+        : x
+    );
+    flush();
+    setMsg(`Restored "${s.code} — ${s.name}" to the active curriculum catalog.`);
     forceUpdate((n) => n + 1);
   };
 
@@ -254,67 +310,73 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         {msg && <div className="alert al-ok" style={{ marginBottom: 16 }}><AppIcon name="checkCircle" size={16} /> {msg}</div>}
 
         {/* Automatic Curriculum Filters & Totals Bar */}
-        <div className="card" style={{ marginBottom: 16 }}>
-          <div className="card-b" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "14px 18px" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="admin-subjects-filterbar">
+            <select
+              className="fc"
+              style={{ width: 150 }}
+              value={selectedYearLevel}
+              onChange={(e) => setSelectedYearLevel(e.target.value)}
+              aria-label="Filter by Year Level"
+            >
+              <option value="ALL">All Year Levels</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
 
-              <select
-                className="fc"
-                style={{ width: 165 }}
-                value={selectedYearLevel}
-                onChange={(e) => setSelectedYearLevel(e.target.value)}
-                aria-label="Filter by Year Level"
-              >
-                <option value="ALL">All Year Levels</option>
-                <option value="1st Year">First Year</option>
-                <option value="2nd Year">Second Year</option>
-                <option value="3rd Year">Third Year</option>
-                <option value="4th Year">Fourth Year</option>
-              </select>
+            <span
+              className="badge"
+              title="Active Semester (Locked by Super Admin)"
+              style={{
+                background: "#f1f5f9",
+                color: "#334155",
+                border: "1px solid #cbd5e1",
+                padding: "6px 10px",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {activeSemester} (Locked)
+            </span>
 
-              <select
-                className="fc"
-                style={{ width: 170 }}
-                value={selectedSemester}
-                onChange={(e) => setSelectedSemester(e.target.value)}
-                aria-label="Filter by Semester"
-              >
-                <option value="ALL">All Semesters</option>
-                <option value="1st Semester">First Semester</option>
-                <option value="2nd Semester">Second Semester</option>
-              </select>
+            <input
+              className="fc"
+              style={{ flex: "1 1 180px", minWidth: 160 }}
+              placeholder="Search code or title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
 
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: "0.8rem", fontWeight: 600, whiteSpace: "nowrap" }}>
               <input
-                className="fc"
-                style={{ width: 210 }}
-                placeholder="Search code or title..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
               />
+              Show Archived
+            </label>
 
-              {(selectedYearLevel !== "ALL" ||
-                selectedSemester !== "ALL" ||
-                searchQuery.trim() !== "") && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setSelectedYearLevel("ALL");
-                    setSelectedSemester("ALL");
-                    setSearchQuery("");
-                  }}
-                >
-                  Reset Filters
-                </button>
-              )}
-            </div>
+            {(selectedYearLevel !== "ALL" || searchQuery.trim() !== "") && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setSelectedYearLevel("ALL");
+                  setSearchQuery("");
+                }}
+              >
+                Reset
+              </button>
+            )}
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", fontSize: "0.84rem" }}>
-              <span className="badge b-blue" style={{ padding: "5px 10px" }}>
-                Showing: {filteredTotals.count} subjects | LEC: {filteredTotals.lec} | LAB: {filteredTotals.lab} | TOTAL: {filteredTotals.total}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginLeft: "auto", fontSize: "0.78rem" }}>
+              <span className="badge b-blue" style={{ padding: "5px 9px", whiteSpace: "nowrap" }}>
+                Showing: {filteredTotals.count} | LEC: {filteredTotals.lec} | LAB: {filteredTotals.lab} | TOTAL: {filteredTotals.total}
               </span>
-              <span className="badge" style={{ background: "#10213F", color: "#fff", padding: "5px 10px" }}>
-                Grand Total: {grandTotals.count} subjects | {grandTotals.lec} LEC / {grandTotals.lab} LAB / {grandTotals.total} Units
+              <span className="badge" style={{ background: "#10213F", color: "#fff", padding: "5px 9px", whiteSpace: "nowrap" }}>
+                Grand Total ({activeSemester}): {grandTotals.count} subj | {grandTotals.total} Units
               </span>
             </div>
           </div>
@@ -376,133 +438,200 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
                 <h3>No curriculum subjects match the selected filters</h3>
               </div>
             ) : (
-              <div className="tbl-wrap">
-                <table>
+              <div className="admin-subjects-table-wrap">
+                <table className="admin-subjects-table">
                   <thead>
                     <tr>
-                      <th>Course Code</th>
+                      <th style={{ width: 108, whiteSpace: "nowrap" }}>Code</th>
                       <th>Descriptive Title</th>
-                      <th>Year &amp; Sem</th>
-                      <th style={{ textAlign: "center" }}>LEC</th>
-                      <th style={{ textAlign: "center" }}>LAB</th>
-                      <th style={{ textAlign: "center" }}>TOTAL</th>
-                      <th>Pre-requisites</th>
-                      <th>Assigned Faculty</th>
-                      <th style={{ textAlign: "right" }}>Actions</th>
+                      <th style={{ width: 52, textAlign: "center", whiteSpace: "nowrap", padding: "9px 4px" }}>LEC</th>
+                      <th style={{ width: 52, textAlign: "center", whiteSpace: "nowrap", padding: "9px 4px" }}>LAB</th>
+                      <th style={{ width: 64, textAlign: "center", whiteSpace: "nowrap", padding: "9px 4px" }}>TOTAL</th>
+                      <th style={{ width: 88, whiteSpace: "nowrap" }}>Pre-req</th>
+                      <th style={{ width: "26%" }}>Assigned Faculty</th>
+                      <th style={{ width: 196, textAlign: "right", whiteSpace: "nowrap" }}>Actions</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {filteredSubjects.map((s) => {
-                      const rowSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
-                      const sections = getSubjectSections(s, rowSyId, activeSemester);
-                      const secAssignments = getSubjectSectionAssignments(s.id, rowSyId, activeSemester);
-                      const { yearLevel, semester } = extractYearAndSemester(s);
-                      const { lecUnits, labUnits, totalUnits } = parseSubjectUnits(s);
-                      const prereqs = getSubjectPrerequisitesList(s);
-
-                      return (
-                        <tr key={s.id}>
-                          <td style={{ verticalAlign: "middle" }}>
-                            <span className="badge b-blue" style={{ fontWeight: 800 }}>{s.code}</span>
-                          </td>
-                          <td className="fw7" style={{ color: "#0f172a", verticalAlign: "middle" }}>{s.name}</td>
-                          <td style={{ fontSize: "0.82rem", color: "#475569", whiteSpace: "nowrap", verticalAlign: "middle" }}>
-                            {yearLevel} — {semester}
-                          </td>
-                          <td style={{ textAlign: "center", fontWeight: 600, verticalAlign: "middle" }}>{lecUnits || "—"}</td>
-                          <td style={{ textAlign: "center", fontWeight: 600, verticalAlign: "middle" }}>{labUnits || "—"}</td>
-                          <td style={{ textAlign: "center", fontWeight: 800, color: "#10213F", verticalAlign: "middle" }}>{totalUnits}</td>
-                          <td style={{ fontSize: "0.8rem", color: "#334155", verticalAlign: "middle" }}>
-                            {prereqs.length > 0 ? prereqs.join("; ") : <span style={{ color: "#94a3b8" }}>None</span>}
-                          </td>
-                          <td style={{ verticalAlign: "middle" }}>
-                            <div className="section-chips-scroll">
-                              <div style={{ display: "flex", flexWrap: "nowrap", gap: 8, whiteSpace: "nowrap", alignItems: "center" }}>
-                                {sections.length === 0 ? (
-                                  secAssignments.length > 0 ? (
-                                    secAssignments.map((a) => {
-                                      const lastNm = parseNameParts(a.facultyName).lastName || a.facultyName || "Faculty";
-                                      return (
-                                        <span
-                                          key={a.id}
-                                          className="badge b-green"
-                                          style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5 }}
-                                          title={`${a.section || "Default"} — ${a.facultyName}`}
-                                        >
-                                          {a.section || "Default"} · {lastNm}
-                                        </span>
-                                      );
-                                    })
-                                  ) : (
-                                    <span className="badge b-amber" style={{ flexShrink: 0 }}>
-                                      No Sections · Unassigned
-                                    </span>
-                                  )
-                                ) : (
-                                  sections.map((sec) => {
-                                    const asgn = secAssignments.find(
-                                      (a) => String(a.section || "Default").trim().toLowerCase() === sec.toLowerCase()
-                                    );
-                                    const lastNm = asgn ? (parseNameParts(asgn.facultyName).lastName || asgn.facultyName) : "";
-                                    return asgn ? (
-                                      <span
-                                        key={sec}
-                                        className="badge b-green"
-                                        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5 }}
-                                        title={`${sec} — ${asgn.facultyName}`}
-                                      >
-                                        {sec} · {lastNm}
-                                        <button
-                                          type="button"
-                                          onClick={() => handleQuickUnassignSection(s, asgn)}
-                                          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "inherit", fontWeight: 800, lineHeight: 1 }}
-                                          title={`Unassign ${asgn.facultyName} from ${sec}`}
-                                          aria-label={`Unassign ${sec}`}
-                                        >
-                                          ×
-                                        </button>
-                                      </span>
-                                    ) : (
-                                      <span
-                                        key={sec}
-                                        className="badge b-amber"
-                                        style={{ flexShrink: 0 }}
-                                        title={`${sec} — Unassigned`}
-                                      >
-                                        {sec} · Unassigned
-                                      </span>
-                                    );
-                                  })
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td style={{ textAlign: "right", verticalAlign: "middle" }}>
-                            <div className="fac gap7" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-                              <button
-                                className="btn btn-primary btn-sm"
-                                style={{ whiteSpace: "nowrap" }}
-                                onClick={() => setAssignSub(s)}
-                                title="Manage sections and assign faculty per section"
-                              >
-                                Sections &amp; Assign
-                              </button>
-
-                              <button className="btn btn-outline btn-sm" onClick={() => openEdit(s)}>
-                                Edit
-                              </button>
-                              <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(s)}>
-                                Delete
-                              </button>
+                  {yearGroups.map((group) => {
+                    const isCollapsed = Boolean(collapsedYears[group.yearLevelNum]);
+                    return (
+                      <tbody key={group.yearLevelNum}>
+                        <tr
+                          className="admin-year-group-row"
+                          onClick={() =>
+                            setCollapsedYears((prev) => ({
+                              ...prev,
+                              [group.yearLevelNum]: !prev[group.yearLevelNum],
+                            }))
+                          }
+                        >
+                          <td colSpan={8}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                              <span>
+                                {isCollapsed ? "▸" : "▾"} {group.label} · {group.totals.count} subject{group.totals.count === 1 ? "" : "s"} · {group.totals.total} units
+                              </span>
+                              <span className="txs tm" style={{ fontWeight: 600 }}>
+                                {isCollapsed ? "Click to expand" : "Click to collapse"}
+                              </span>
                             </div>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
+                        {!isCollapsed &&
+                          group.items.map((s) => {
+                            const rowSyId = s.schoolYearId || currentSY?.id || activeSY?.id;
+                            const sections = getSubjectSections(s, rowSyId, activeSemester);
+                            const secAssignments = getSubjectSectionAssignments(s.id, rowSyId, activeSemester);
+                            const { lecUnits, labUnits, totalUnits } = parseSubjectUnits(s);
+                            const prereqs = getSubjectPrerequisitesList(s);
+                            const shortSec = (secName) => String(secName || "").replace(/^(BSIT|BSCS)\s+/i, "").trim();
+
+                            return (
+                              <tr key={s.id}>
+                                <td style={{ whiteSpace: "nowrap" }}>
+                                  <span className="badge b-blue" style={{ fontWeight: 800, fontSize: "0.74rem", whiteSpace: "nowrap" }}>{s.code}</span>
+                                </td>
+                                <td className="fw7" style={{ color: "#0f172a" }}>{s.name}</td>
+                                <td style={{ textAlign: "center", fontWeight: 600, whiteSpace: "nowrap", padding: "9px 4px" }}>{lecUnits || "—"}</td>
+                                <td style={{ textAlign: "center", fontWeight: 600, whiteSpace: "nowrap", padding: "9px 4px" }}>{labUnits || "—"}</td>
+                                <td style={{ textAlign: "center", fontWeight: 800, color: "#10213F", whiteSpace: "nowrap", padding: "9px 4px" }}>{totalUnits}</td>
+                                <td style={{ fontSize: "0.76rem", color: "#334155" }}>
+                                  {prereqs.length > 0 ? prereqs.join("; ") : <span style={{ color: "#94a3b8" }}>None</span>}
+                                </td>
+                                <td>
+                                  <div className="admin-sec-check-list">
+                                    {sections.length === 0 ? (
+                                      secAssignments.length > 0 ? (
+                                        secAssignments.map((a) => {
+                                          const lastNm = parseNameParts(a.facultyName).lastName || a.facultyName || "Faculty";
+                                          return (
+                                            <span
+                                              key={a.id}
+                                              className="admin-sec-chip admin-sec-chip--assigned"
+                                              title={`${a.section || "Default"} — ${a.facultyName}`}
+                                            >
+                                              ☑ {shortSec(a.section || "Default")} {lastNm}
+                                            </span>
+                                          );
+                                        })
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          className="admin-sec-chip admin-sec-chip--unassigned"
+                                          onClick={() => setAssignSub(s)}
+                                        >
+                                          ☐ Unassigned
+                                        </button>
+                                      )
+                                    ) : (
+                                      sections.map((sec) => {
+                                        const asgn = secAssignments.find(
+                                          (a) => String(a.section || "Default").trim().toLowerCase() === sec.toLowerCase()
+                                        );
+                                        const lastNm = asgn ? (parseNameParts(asgn.facultyName).lastName || asgn.facultyName) : "";
+                                        const label = shortSec(sec);
+                                        return asgn ? (
+                                          <span
+                                            key={sec}
+                                            className="admin-sec-chip admin-sec-chip--assigned"
+                                            title={`${sec} — ${asgn.facultyName}`}
+                                          >
+                                            <span>☑ {label} {lastNm}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleQuickUnassignSection(s, asgn)}
+                                              style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "inherit", fontWeight: 800, lineHeight: 1 }}
+                                              title={`Unassign ${asgn.facultyName} from ${sec}`}
+                                              aria-label={`Unassign ${sec}`}
+                                            >
+                                              ×
+                                            </button>
+                                          </span>
+                                        ) : (
+                                          <button
+                                            key={sec}
+                                            type="button"
+                                            className="admin-sec-chip admin-sec-chip--unassigned"
+                                            onClick={() => setAssignSub(s)}
+                                            title={`${sec} — Click to assign faculty`}
+                                          >
+                                            ☐ {label} Unassigned
+                                          </button>
+                                        );
+                                      })
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="admin-sec-chip"
+                                      onClick={() => setAssignSub(s)}
+                                      style={{
+                                        borderColor: "#cbd5e1",
+                                        background: "#f8fafc",
+                                        color: "#2D5F9F",
+                                      }}
+                                      title="Add or manage sections for this subject"
+                                    >
+                                      + Section
+                                    </button>
+                                  </div>
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  <div style={{ display: "inline-flex", gap: 4, justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                                    <button
+                                      className="btn btn-primary btn-xs"
+                                      style={{ whiteSpace: "nowrap", padding: "4px 8px", fontSize: "0.75rem" }}
+                                      onClick={() => setAssignSub(s)}
+                                      title="Manage sections and assign faculty per section"
+                                    >
+                                      Assign
+                                    </button>
+                                    <button
+                                      className="btn btn-outline btn-xs"
+                                      style={{ padding: "4px 8px", fontSize: "0.75rem" }}
+                                      onClick={() => openEdit(s)}
+                                      title="Edit subject"
+                                    >
+                                      Edit
+                                    </button>
+                                    {(s.isArchived || s.status === "archived") ? (
+                                      <button
+                                        className="btn btn-outline btn-xs"
+                                        style={{
+                                          borderColor: "#0284c7",
+                                          color: "#0284c7",
+                                          padding: "4px 8px",
+                                          fontSize: "0.75rem",
+                                        }}
+                                        onClick={() => restoreSubject(s)}
+                                        title="Restore archived subject"
+                                      >
+                                        Restore
+                                      </button>
+                                    ) : (
+                                      <button
+                                        className="btn btn-outline btn-xs"
+                                        style={{
+                                          borderColor: "#ef4444",
+                                          color: "#dc2626",
+                                          padding: "4px 8px",
+                                          fontSize: "0.75rem",
+                                        }}
+                                        onClick={() => setDeleteConfirm(s)}
+                                        title="Archive subject"
+                                      >
+                                        Archive
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    );
+                  })}
                   <tfoot>
                     <tr style={{ background: "#f8fafc", fontWeight: 800, borderTop: "2px solid #cbd5e1" }}>
-                      <td colSpan={3} style={{ textAlign: "right", color: "#10213F" }}>
+                      <td colSpan={2} style={{ textAlign: "right", color: "#10213F" }}>
                         TOTAL UNITS ({filteredTotals.count} subjects)
                       </td>
                       <td style={{ textAlign: "center", color: "#10213F" }}>{filteredTotals.lec}</td>
@@ -750,15 +879,15 @@ export default function AdminSubjects({ user, setPage, sidebar }) {
         <ConfirmModal
           open={!!deleteConfirm}
           onClose={() => setDeleteConfirm(null)}
-          onConfirm={() => deleteSubject(deleteConfirm)}
-          title="Remove Subject from Curriculum?"
+          onConfirm={() => archiveSubject(deleteConfirm)}
+          title="Archive Subject?"
           message={
-            'This removes "' +
+            'This archives "' +
             (deleteConfirm && deleteConfirm.name) +
-            '" and its faculty assignments from the active curriculum catalog. Existing student records, grades, and enrollment history are preserved.'
+            '" from the active curriculum catalog. Existing student records, grades, faculty assignments, and enrollment history are preserved.'
           }
           requireTextMatch={deleteConfirm ? deleteConfirm.code : ""}
-          confirmLabel="Remove Subject"
+          confirmLabel="Archive Subject"
           danger
         />
       </main>

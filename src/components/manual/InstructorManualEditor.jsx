@@ -276,7 +276,49 @@ export default function InstructorManualEditor({
     });
   };
 
+  const normalizeQuestionList = (arr, prefix = "q") => {
+    if (!Array.isArray(arr)) return [];
+    return arr.map((item, idx) =>
+      typeof item === "string"
+        ? { id: `${prefix}-${idx + 1}`, question: item, answer: "", points: 5 }
+        : {
+            ...item,
+            id: item.id || `${prefix}-${idx + 1}`,
+            question: item.question || item.prompt || "",
+            answer: item.answer || item.modelAnswer || "",
+            points: Number(item.points) || 5,
+          }
+    );
+  };
+
   const [steps, setSteps] = useState(() => normalizeInitialSteps(initialManual));
+  const [preLabItems, setPreLabItems] = useState(() =>
+    normalizeQuestionList(
+      initialManual?.preLab?.length ? initialManual.preLab : initialManual?.preLabQuestions,
+      "pre"
+    )
+  );
+  const [postLabItems, setPostLabItems] = useState(() =>
+    normalizeQuestionList(
+      Array.isArray(initialManual?.postLab)
+        ? initialManual.postLab
+        : initialManual?.postLab
+        ? [{ question: String(initialManual.postLab), answer: "" }]
+        : [],
+      "post"
+    )
+  );
+  const [knowledgeCheckItems, setKnowledgeCheckItems] = useState(() =>
+    normalizeQuestionList(
+      initialManual?.knowledgeCheck?.length
+        ? initialManual.knowledgeCheck
+        : initialManual?.theory?.quickCheck,
+      "kc"
+    )
+  );
+  const [referencesText, setReferencesText] = useState(() =>
+    Array.isArray(initialManual?.references) ? initialManual.references.join("\n") : ""
+  );
 
   // Sync internal state if initialManual updates from parent (e.g. after Re-gen)
   useEffect(() => {
@@ -286,6 +328,33 @@ export default function InstructorManualEditor({
       if (Array.isArray(raw) && raw.length > 0) {
         setSteps(normalizeInitialSteps(initialManual));
       }
+      setPreLabItems(
+        normalizeQuestionList(
+          initialManual?.preLab?.length ? initialManual.preLab : initialManual?.preLabQuestions,
+          "pre"
+        )
+      );
+      setPostLabItems(
+        normalizeQuestionList(
+          Array.isArray(initialManual?.postLab)
+            ? initialManual.postLab
+            : initialManual?.postLab
+            ? [{ question: String(initialManual.postLab), answer: "" }]
+            : [],
+          "post"
+        )
+      );
+      setKnowledgeCheckItems(
+        normalizeQuestionList(
+          initialManual?.knowledgeCheck?.length
+            ? initialManual.knowledgeCheck
+            : initialManual?.theory?.quickCheck,
+          "kc"
+        )
+      );
+      setReferencesText(
+        Array.isArray(initialManual?.references) ? initialManual.references.join("\n") : ""
+      );
       if (initialManual.labFocus) setLabFocus(initialManual.labFocus);
       if (initialManual.labHours) setLabHours(initialManual.labHours);
       if (initialManual.assessmentTask) setAssessmentTask(initialManual.assessmentTask);
@@ -340,9 +409,9 @@ export default function InstructorManualEditor({
 
   const sectionsList = [
     ["In-Lab Procedures", steps.length],
-    ["Pre-Lab Readiness", manual.preLab?.length || 6],
-    ["Post-Lab Reflections", manual.postLab?.length || 3],
-    ["Course Wrap-up", 1],
+    ["Pre-Lab Readiness", preLabItems.length],
+    ["Post-Lab Reflections", postLabItems.length],
+    ["Course Wrap-up", knowledgeCheckItems.length || 1],
   ];
 
   const curStep = steps[sel] || steps[0] || {};
@@ -494,9 +563,9 @@ export default function InstructorManualEditor({
         name: activeCourse?.title || "Introduction to Computing",
       },
       questions: {
-        prelab: manual.preLab || [],
+        prelab: preLabItems,
         inlab: packagedInLab,
-        postlab: manual.postLab || [],
+        postlab: postLabItems,
       },
       section: "complete",
       isInstructorCopy: isInstructor,
@@ -530,6 +599,14 @@ export default function InstructorManualEditor({
     labFocus,
     labHours: Number(labHours) || 6,
     assessmentTask,
+    preLab: preLabItems,
+    preLabQuestions: preLabItems.map((q) => ({ question: q.question, answer: q.answer })),
+    postLab: postLabItems,
+    knowledgeCheck: knowledgeCheckItems.map((q) => ({ question: q.question, answer: q.answer })),
+    references: referencesText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean),
     inLab: steps.map((s, idx) => ({
       ...s,
       id: s.id || idx + 1,
@@ -920,10 +997,256 @@ export default function InstructorManualEditor({
                     + Add task
                   </button>
                 </>
+              ) : activeSec === 1 ? (
+                <>
+                  <div className="head-row">
+                    <div>
+                      <h1 className="t" style={{ border: "none" }}>
+                        Pre-Lab Readiness
+                      </h1>
+                      <div className="sub">
+                        {preLabItems.length} question{preLabItems.length === 1 ? "" : "s"} • Answer before performing the lab
+                      </div>
+                    </div>
+                  </div>
+                  <div className="blocks">
+                    {preLabItems.map((q, idx) => (
+                      <div key={q.id || idx} className="blk on" style={{ cursor: "default" }}>
+                        <div className="bhead">
+                          <span className="n">{idx + 1}</span>
+                          <span className="fw7" style={{ flex: 1 }}>Pre-Lab Question {idx + 1}</span>
+                          <button
+                            type="button"
+                            className="del"
+                            onClick={() => {
+                              setPreLabItems((prev) => prev.filter((_, i) => i !== idx));
+                              triggerSaved();
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <textarea
+                          className="ta i"
+                          rows={2}
+                          placeholder="Question prompt..."
+                          value={q.question}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPreLabItems((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
+                            );
+                            triggerSaved();
+                          }}
+                        />
+                        {Array.isArray(q.choices) && q.choices.length > 0 && (
+                          <div style={{ fontSize: "0.82rem", color: "#475569", margin: "6px 0" }}>
+                            {q.choices.map((c, ci) => (
+                              <div key={ci}>{c}</div>
+                            ))}
+                          </div>
+                        )}
+                        <div style={{ marginTop: 8 }}>
+                          <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#1F4E79" }}>
+                            Model Answer (Instructor Key)
+                          </label>
+                          <textarea
+                            className="ta i"
+                            rows={2}
+                            placeholder="Expected answer..."
+                            value={q.answer}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPreLabItems((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, answer: val } : item))
+                              );
+                              triggerSaved();
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    className="add"
+                    onClick={() => {
+                      setPreLabItems((prev) => [
+                        ...prev,
+                        { id: `pre-${prev.length + 1}`, question: "", answer: "", points: 5 },
+                      ]);
+                      triggerSaved();
+                    }}
+                  >
+                    + Add Pre-Lab Question
+                  </button>
+                </>
+              ) : activeSec === 2 ? (
+                <>
+                  <div className="head-row">
+                    <div>
+                      <h1 className="t" style={{ border: "none" }}>
+                        Post-Lab Reflections
+                      </h1>
+                      <div className="sub">
+                        {postLabItems.length} reflection{postLabItems.length === 1 ? "" : "s"} • Analytical wrap-up after lab
+                      </div>
+                    </div>
+                  </div>
+                  <div className="blocks">
+                    {postLabItems.map((q, idx) => (
+                      <div key={q.id || idx} className="blk on" style={{ cursor: "default" }}>
+                        <div className="bhead">
+                          <span className="n">{idx + 1}</span>
+                          <span className="fw7" style={{ flex: 1 }}>Post-Lab Question {idx + 1}</span>
+                          <button
+                            type="button"
+                            className="del"
+                            onClick={() => {
+                              setPostLabItems((prev) => prev.filter((_, i) => i !== idx));
+                              triggerSaved();
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <textarea
+                          className="ta i"
+                          rows={2}
+                          placeholder="Post-lab question or reflection prompt..."
+                          value={q.question}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPostLabItems((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
+                            );
+                            triggerSaved();
+                          }}
+                        />
+                        <div style={{ marginTop: 8 }}>
+                          <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#1F4E79" }}>
+                            Model Answer / Grading Criteria (Instructor Key)
+                          </label>
+                          <textarea
+                            className="ta i"
+                            rows={2}
+                            placeholder="Expected answer or grading criteria..."
+                            value={q.answer}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPostLabItems((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, answer: val } : item))
+                              );
+                              triggerSaved();
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    className="add"
+                    onClick={() => {
+                      setPostLabItems((prev) => [
+                        ...prev,
+                        { id: `post-${prev.length + 1}`, question: "", answer: "", points: 10 },
+                      ]);
+                      triggerSaved();
+                    }}
+                  >
+                    + Add Post-Lab Question
+                  </button>
+                </>
               ) : (
-                <div className="empty" id="emp">
-                  This preview shows the In-Lab section only.
-                </div>
+                <>
+                  <div className="head-row">
+                    <div>
+                      <h1 className="t" style={{ border: "none" }}>
+                        Course Wrap-up (Knowledge Check &amp; References)
+                      </h1>
+                      <div className="sub">
+                        {knowledgeCheckItems.length} Knowledge Check item{knowledgeCheckItems.length === 1 ? "" : "s"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="blocks">
+                    {knowledgeCheckItems.map((q, idx) => (
+                      <div key={q.id || idx} className="blk on" style={{ cursor: "default" }}>
+                        <div className="bhead">
+                          <span className="n">{idx + 1}</span>
+                          <span className="fw7" style={{ flex: 1 }}>Knowledge Check {idx + 1}</span>
+                          <button
+                            type="button"
+                            className="del"
+                            onClick={() => {
+                              setKnowledgeCheckItems((prev) => prev.filter((_, i) => i !== idx));
+                              triggerSaved();
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <textarea
+                          className="ta i"
+                          rows={2}
+                          placeholder="Knowledge check question..."
+                          value={q.question}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setKnowledgeCheckItems((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
+                            );
+                            triggerSaved();
+                          }}
+                        />
+                        <div style={{ marginTop: 8 }}>
+                          <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#1F4E79" }}>
+                            Model Answer (Instructor Key)
+                          </label>
+                          <textarea
+                            className="ta i"
+                            rows={2}
+                            placeholder="Expected answer..."
+                            value={q.answer}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setKnowledgeCheckItems((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, answer: val } : item))
+                              );
+                              triggerSaved();
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    className="add"
+                    onClick={() => {
+                      setKnowledgeCheckItems((prev) => [
+                        ...prev,
+                        { id: `kc-${prev.length + 1}`, question: "", answer: "", points: 5 },
+                      ]);
+                      triggerSaved();
+                    }}
+                  >
+                    + Add Knowledge Check Question
+                  </button>
+                  <div className="blk on" style={{ marginTop: 16, cursor: "default" }}>
+                    <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#1F4E79", display: "block", marginBottom: 6 }}>
+                      References (one per line)
+                    </label>
+                    <textarea
+                      className="ta i"
+                      rows={3}
+                      placeholder="Author, A. (Year). Textbook Title. Publisher."
+                      value={referencesText}
+                      onChange={(e) => {
+                        setReferencesText(e.target.value);
+                        triggerSaved();
+                      }}
+                    />
+                  </div>
+                </>
               )}
             </div>
           </main>

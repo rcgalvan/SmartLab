@@ -1,5 +1,6 @@
 import React from "react";
 import STILabManualHeader from "../common/STILabManualHeader";
+import COSC1003ManualDocument from "./COSC1003ManualDocument";
 import {
   STI_VISION_MISSION,
   OFFICIAL_RUBRICS,
@@ -47,6 +48,7 @@ export default function OfficialLabManualTableDoc({
   manual,
   activeCourse,
   block,
+  activities = null,
   steps = [],
   preLab = [],
   postLab = [],
@@ -55,7 +57,23 @@ export default function OfficialLabManualTableDoc({
   onAnswerChange = null,
   completedSteps = {},
   onToggleStep = null,
+  signatories: signatoriesProp = null,
+  format = "cosc1003",
 }) {
+  if (format !== "legacy") {
+    return (
+      <COSC1003ManualDocument
+        manual={manual}
+        activeCourse={activeCourse}
+        block={block}
+        activities={activities}
+        isInstructorCopy={isInstructorCopy}
+        studentAnswers={studentAnswers}
+        onAnswerChange={onAnswerChange}
+        signatories={signatoriesProp}
+      />
+    );
+  }
   const syllabus = manual?.syllabus || activeCourse?.parsedSyllabus || activeCourse?.syllabus || {};
   const blk = block || manual?.block || {};
 

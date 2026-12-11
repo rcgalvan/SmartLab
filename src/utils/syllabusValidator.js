@@ -133,8 +133,8 @@ export function validateLearningObjectives(courseCode, weekLabel, learningObject
 
   if (los.length === 0) {
     return {
-      isValid: false,
-      errors: ["At least one Learning Objective (LO) is required for syllabus alignment."],
+      isValid: true,
+      errors: [],
     };
   }
 

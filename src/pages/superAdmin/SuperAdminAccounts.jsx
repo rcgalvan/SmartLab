@@ -15,6 +15,7 @@ import {
 } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import AccountsManagerTable from "../../components/common/AccountsManagerTable";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import BackButton from "../../components/common/BackButton";
 import Spinner from "../../components/common/Spinner";
 import { genTempPassword, roleBadge, roleLabel } from "../../utils/constants";
@@ -37,15 +38,27 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
     firstName: "",
     lastName: "",
     email: "",
-    department: "Administration",
+    position: "Secretary",
+    programCode: "BSIT",
     username: "",
     password: "",
   });
 
   const [tempPwModal, setTempPwModal] = useState(null);
   const [editAdmin, setEditAdmin] = useState(null);
+  const [discardConfirm, setDiscardConfirm] = useState(false);
   const [statusConfirm, setStatusConfirm] = useState(null);
   const [resetConfirm, setResetConfirm] = useState(null);
+
+  useEffect(() => {
+    const anyOpen = Boolean(showCreateAdmin || editAdmin || tempPwModal || discardConfirm);
+    if (!anyOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [showCreateAdmin, editAdmin, tempPwModal, discardConfirm]);
 
   useEffect(() => {
     let mounted = true;
@@ -110,13 +123,27 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
     );
   });
 
+  const handleRequestCloseCreateAdmin = () => {
+    const hasTyped =
+      adminForm.firstName.trim() ||
+      adminForm.lastName.trim() ||
+      adminForm.email.trim() ||
+      adminForm.username.trim();
+    if (hasTyped) {
+      setDiscardConfirm(true);
+    } else {
+      setShowCreateAdmin(false);
+    }
+  };
+
   const handleOpenCreateAdmin = () => {
     const pw = genTempPassword();
     setAdminForm({
       firstName: "",
       lastName: "",
       email: "",
-      department: "Administration",
+      position: "Secretary",
+      programCode: "BSIT",
       username: "",
       password: pw,
     });
@@ -136,7 +163,8 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
       lastName: adminForm.lastName,
       fullName,
       email: adminForm.email,
-      department: adminForm.department,
+      position: adminForm.position,
+      programCode: adminForm.position === "Dean" ? "" : adminForm.programCode,
       username: uname,
       password: adminForm.password || genTempPassword(),
       createdBy: user.id || user.uid,
@@ -246,10 +274,10 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
         <AccountsManagerTable
           title="Account Management"
           breadcrumb="Super Admin / Account Management"
+          hideHeader={true}
+          readOnlyAdminNames={true}
           users={allUsers}
           actorName={user?.name || "Super Admin"}
-          addLabel="+ Create Admin Account"
-          onAdd={handleOpenCreateAdmin}
           roleOptions={[
             { value: "super_admin", label: "Super Admin" },
             { value: "admin", label: "Admin" },
@@ -264,16 +292,23 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
 
         {/* CREATE ADMIN MODAL */}
         {showCreateAdmin && (
-          <div className="modal-bg" onClick={() => setShowCreateAdmin(false)}>
-            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+          <div className="modal-bg">
+            <div className="modal" style={{ maxWidth: 540 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Create System Admin Account</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateAdmin(false)} aria-label="Close create admin modal">×</button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={handleRequestCloseCreateAdmin}
+                  aria-label="Close create admin modal"
+                >
+                  ×
+                </button>
               </div>
               <form onSubmit={handleCreateAdminSubmit}>
-                <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <div className="fg">
+                <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div className="fg" style={{ marginBottom: 0 }}>
                       <label className="fl">First Name *</label>
                       <input
                         className="fc"
@@ -284,7 +319,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                         autoFocus
                       />
                     </div>
-                    <div className="fg">
+                    <div className="fg" style={{ marginBottom: 0 }}>
                       <label className="fl">Last Name *</label>
                       <input
                         className="fc"
@@ -296,7 +331,7 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                     </div>
                   </div>
 
-                  <div className="fg">
+                  <div className="fg" style={{ marginBottom: 0 }}>
                     <label className="fl">Admin Email Address *</label>
                     <input
                       className="fc"
@@ -308,17 +343,44 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                     />
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <div className="fg">
-                      <label className="fl">Department / Office</label>
-                      <input
+                  <div style={{ display: "grid", gridTemplateColumns: adminForm.position === "Dean" ? "1fr" : "1fr 1fr", gap: 10 }}>
+                    <div className="fg" style={{ marginBottom: 0 }}>
+                      <label className="fl">Position *</label>
+                      <select
                         className="fc"
-                        placeholder="Administration / CICT"
-                        value={adminForm.department}
-                        onChange={(e) => setAdminForm((f) => ({ ...f, department: e.target.value }))}
-                      />
+                        value={adminForm.position}
+                        onChange={(e) =>
+                          setAdminForm((f) => ({
+                            ...f,
+                            position: e.target.value,
+                            programCode: e.target.value === "Dean" ? "" : f.programCode || "BSIT",
+                          }))
+                        }
+                        required
+                      >
+                        <option value="Secretary">Secretary</option>
+                        <option value="Program Head">Program Head</option>
+                        <option value="Dean">Dean</option>
+                      </select>
                     </div>
-                    <div className="fg">
+                    {adminForm.position !== "Dean" && (
+                      <div className="fg" style={{ marginBottom: 0 }}>
+                        <label className="fl">Program *</label>
+                        <select
+                          className="fc"
+                          value={adminForm.programCode}
+                          onChange={(e) => setAdminForm((f) => ({ ...f, programCode: e.target.value }))}
+                          required
+                        >
+                          <option value="BSIT">IT (BSIT)</option>
+                          <option value="BSCS">CS (BSCS)</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div className="fg" style={{ marginBottom: 0 }}>
                       <label className="fl">Username</label>
                       <input
                         className="fc"
@@ -327,23 +389,24 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
                         onChange={(e) => setAdminForm((f) => ({ ...f, username: e.target.value }))}
                       />
                     </div>
+                    <div className="fg" style={{ marginBottom: 0 }}>
+                      <label className="fl">Initial Password *</label>
+                      <input
+                        className="fc"
+                        type="text"
+                        value={adminForm.password}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
+                        required
+                      />
+                    </div>
                   </div>
-
-                  <div className="fg">
-                    <label className="fl">Initial Password *</label>
-                    <input
-                      className="fc"
-                      type="text"
-                      value={adminForm.password}
-                      onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
-                      required
-                    />
-                    <div className="fhint">Strong password generated. Share securely with the administrator.</div>
+                  <div className="fhint" style={{ marginTop: -2 }}>
+                    Strong temporary password generated. Share securely with the administrator.
                   </div>
                 </div>
 
                 <div className="modal-f" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                  <button type="button" className="btn btn-ghost" onClick={() => setShowCreateAdmin(false)}>
+                  <button type="button" className="btn btn-ghost" onClick={handleRequestCloseCreateAdmin}>
                     Cancel
                   </button>
                   <button type="submit" className="btn btn-primary" disabled={createLoading}>
@@ -361,13 +424,27 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
           </div>
         )}
 
+        {/* DISCARD CREATE ADMIN CONFIRM */}
+        <ConfirmModal
+          open={discardConfirm}
+          title="Discard this form?"
+          message="You have unsaved details in this form. Are you sure you want to discard them?"
+          confirmLabel="Discard"
+          danger={true}
+          onConfirm={() => {
+            setDiscardConfirm(false);
+            setShowCreateAdmin(false);
+          }}
+          onClose={() => setDiscardConfirm(false)}
+        />
+
         {/* EDIT ADMIN MODAL */}
         {editAdmin && (
-          <div className="modal-bg" onClick={() => setEditAdmin(null)}>
-            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+          <div className="modal-bg">
+            <div className="modal" style={{ maxWidth: 480 }}>
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Edit Admin Profile</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)} aria-label="Close edit admin modal">×</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditAdmin(null)} aria-label="Close edit admin modal">×</button>
               </div>
               <form onSubmit={handleEditAdminSubmit}>
                 <div className="modal-b" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -404,11 +481,11 @@ export default function SuperAdminAccounts({ user, setPage, sidebar }) {
 
         {/* CREDENTIALS VIEW MODAL */}
         {tempPwModal && (
-          <div className="modal-bg" onClick={() => setTempPwModal(null)}>
-            <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-bg">
+            <div className="modal modal-sm">
               <div className="modal-h">
                 <h3 style={{ margin: 0 }}>Admin Credentials</h3>
-                <button className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">×</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTempPwModal(null)} aria-label="Close credentials modal">×</button>
               </div>
               <div className="modal-b">
                 <div className="alert al-ok mb16">

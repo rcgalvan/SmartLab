@@ -44,6 +44,17 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
     }
   };
 
+  // Deduplicate subjects by code for the Subject filter dropdown
+  const subjectFilterOptions = Array.from(
+    mySubjects.reduce((map, s) => {
+      const code = String(s.code || "").trim();
+      if (code && !map.has(code)) {
+        map.set(code, { id: s.id, code, name: s.name || code });
+      }
+      return map;
+    }, new Map()).values()
+  ).sort((a, b) => a.code.localeCompare(b.code));
+
   // Find all enrollments belonging to this instructor's subjects
   const enrollments = (DB.enrollments || []).filter((e) => mySubjectIds.has(String(e.subjectId)));
 
@@ -51,9 +62,11 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
   const studentsList = enrollments.map((e) => {
     const studentUser = (DB.users || []).find((u) => String(u.id) === String(e.studentId) || String(u.uid) === String(e.studentId)) || {};
     const sub = mySubjects.find((s) => String(s.id) === String(e.subjectId)) || {};
+    const studentKey = String(studentUser.id || studentUser.uid || e.studentId || studentUser.email || e.studentNumber || e.id);
 
     return {
       enrollmentId: e.id,
+      studentKey,
       studentId: studentUser.studentId || e.studentNumber || "—",
       name: studentUser.name || studentUser.fullName || e.studentName || "Student",
       email: studentUser.email || "—",
@@ -70,16 +83,53 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
 
   const availableSections = [...new Set(studentsList.map((s) => s.section).filter(Boolean))].sort();
 
-  const filtered = studentsList.filter((s) => {
+  // Filter enrollments by Subject & Section first, then group by student to avoid redundant rows
+  const matchingEnrollments = studentsList.filter((s) => {
     if (filterSubject && s.subjectCode !== filterSubject) return false;
     if (filterSection && s.section !== filterSection) return false;
+    return true;
+  });
+
+  const groupedStudents = Array.from(
+    matchingEnrollments.reduce((map, item) => {
+      if (!map.has(item.studentKey)) {
+        map.set(item.studentKey, {
+          ...item,
+          sections: item.section ? [item.section] : [],
+          subjects: item.subjectCode && item.subjectCode !== "—"
+            ? [{ code: item.subjectCode, name: item.subjectName, section: item.section }]
+            : [],
+        });
+      } else {
+        const existing = map.get(item.studentKey);
+        if (item.section && !existing.sections.includes(item.section)) {
+          existing.sections.push(item.section);
+        }
+        if (
+          item.subjectCode &&
+          item.subjectCode !== "—" &&
+          !existing.subjects.some((sub) => sub.code === item.subjectCode && sub.section === item.section)
+        ) {
+          existing.subjects.push({ code: item.subjectCode, name: item.subjectName, section: item.section });
+        }
+      }
+      return map;
+    }, new Map()).values()
+  ).map((st) => ({
+    ...st,
+    sections: [...st.sections].sort(),
+    subjects: [...st.subjects].sort((a, b) => a.code.localeCompare(b.code)),
+  }));
+
+  const filtered = groupedStudents.filter((s) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
       s.name.toLowerCase().includes(q) ||
       s.studentId.toLowerCase().includes(q) ||
       s.email.toLowerCase().includes(q) ||
-      s.section.toLowerCase().includes(q)
+      s.sections.some((sec) => sec.toLowerCase().includes(q)) ||
+      s.subjects.some((sub) => sub.code.toLowerCase().includes(q) || sub.name.toLowerCase().includes(q))
     );
   });
 
@@ -98,11 +148,7 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
               <p>Roster of students enrolled in your assigned subjects for <strong>{currentSY.schoolYearName}</strong>.</p>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <SchoolYearFilter
-                selectedYearId={selectedSyId}
-                onChange={handleSchoolYearChange}
-                showManageButton={false}
-              />
+              <SchoolYearFilter />
               <button
                 className="btn btn-primary"
                 onClick={() => handleNav("import-classlist")}
@@ -135,10 +181,10 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
                 value={filterSubject}
                 onChange={(e) => setFilterSubject(e.target.value)}
               >
-                <option value="">All Subjects ({mySubjects.length})</option>
-                {mySubjects.map((s) => (
-                  <option key={s.id} value={s.code}>
-                    {s.code}
+                <option value="">All Subjects ({subjectFilterOptions.length})</option>
+                {subjectFilterOptions.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code}{s.name && s.name !== s.code ? ` — ${s.name}` : ""}
                   </option>
                 ))}
               </select>
@@ -208,7 +254,7 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
                   </thead>
                   <tbody>
                     {filtered.map((s, idx) => (
-                      <tr key={s.enrollmentId || idx}>
+                      <tr key={s.studentKey || s.enrollmentId || idx}>
                         <td>
                           <strong>{s.studentId}</strong>
                         </td>
@@ -220,12 +266,26 @@ export default function InstructorStudents({ user, setPage, sidebar, selectedSch
                           </span>
                         </td>
                         <td>
-                          <span className="badge b-purple">{s.section}</span>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                            {s.sections.map((sec) => (
+                              <span key={sec} className="badge b-purple">
+                                {sec}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                         <td>
-                          <span className="badge b-blue" title={s.subjectName}>
-                            {s.subjectCode}
-                          </span>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                            {s.subjects.map((sub) => (
+                              <span
+                                key={`${sub.code}-${sub.section}`}
+                                className="badge b-blue"
+                                title={`${sub.name}${sub.section ? ` (${sub.section})` : ""}`}
+                              >
+                                {sub.code}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                         <td>
                           {s.mustChangePassword ? (

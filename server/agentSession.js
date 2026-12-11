@@ -89,7 +89,10 @@ export async function createAgentSession({
     apiKey: process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY,
   });
 
-  const targetAgentId = agentId || process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
+  const targetAgentId = agentId || (process.env.OPENAI_AGENT_ID || '').trim();
+  if (!targetAgentId) {
+    throw new Error('OPENAI_AGENT_ID is not configured on the server.');
+  }
 
   // Construct environment parameter conforming to official OpenAI Agents API spec
   let envParam;
@@ -487,7 +490,10 @@ RETURN JSON WITH THIS EXACT STRUCTURE:
   "references": ["Official Documentation / IEEE / Textbook citation"]
 }`;
 
-  const resolvedAgentId = agentId || process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
+  const resolvedAgentId = agentId || (process.env.OPENAI_AGENT_ID || '').trim();
+  if (!resolvedAgentId) {
+    throw new Error('OPENAI_AGENT_ID is not configured on the server.');
+  }
   const resolvedWsDir = workspaceDir || process.env.CODEX_WORKSPACE_DIR || process.cwd().replace(/\\/g, '/');
 
   // 1. Create the OpenAI Agent Session with self-hosted environment

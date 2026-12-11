@@ -27,7 +27,7 @@ export default function StudentManualDocument({
   const [proofs, setProofs] = useState({});
   const [activeTab, setActiveTab] = useState("overview");
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [viewFormat, setViewFormat] = useState("table");
+  const [viewFormat, setViewFormat] = useState("cosc1003");
 
   if (!manual || !block || !activeCourse) {
     return (
@@ -186,11 +186,24 @@ export default function StudentManualDocument({
         <div className="manual-topbar-actions">
           <button
             className="btn btn-outline"
-            onClick={() => setViewFormat(viewFormat === "table" ? "cards" : "table")}
-            style={{ background: viewFormat === "table" ? "#FFFF00" : "#ffffff", borderColor: "#000000", color: "#000000", fontWeight: 700 }}
-            title="Toggle between Official STI Table Format and Interactive Cards View"
+            onClick={() =>
+              setViewFormat(
+                viewFormat === "cosc1003" ? "legacy" : viewFormat === "legacy" ? "cards" : "cosc1003"
+              )
+            }
+            style={{
+              background: viewFormat === "cosc1003" ? "#1F4E79" : viewFormat === "legacy" ? "#FFFF00" : "#ffffff",
+              borderColor: "#1F4E79",
+              color: viewFormat === "cosc1003" ? "#ffffff" : "#000000",
+              fontWeight: 700,
+            }}
+            title="Switch between Official COSC1003 Format, Legacy Table Format, and Cards View"
           >
-            {viewFormat === "table" ? "Cards View" : "Official Table Format"}
+            {viewFormat === "cosc1003"
+              ? "Format: Official (COSC1003)"
+              : viewFormat === "legacy"
+              ? "Format: Legacy Table"
+              : "Format: Cards View"}
           </button>
           {onStartInteractiveRunner && (
             <button className="btn btn-outline" onClick={onStartInteractiveRunner} title="One Question at a Time Mode">
@@ -251,9 +264,9 @@ export default function StudentManualDocument({
       </div>
 
       {/* ── Centered Document Canvas (Max 960px) ── */}
-      <div className="manual-document-paper" style={{ padding: viewFormat === "table" ? "12px" : "32px", background: viewFormat === "table" ? "transparent" : "#ffffff", border: viewFormat === "table" ? "none" : undefined }}>
-        {viewFormat === "table" ? (
-          <div style={{ background: "#ffffff", padding: "20px 24px", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 16px rgba(0,0,0,0.08)" }}>
+      <div className="manual-document-paper" style={{ padding: viewFormat !== "cards" ? "0" : "32px", background: viewFormat !== "cards" ? "transparent" : "#ffffff", border: viewFormat !== "cards" ? "none" : undefined }}>
+        {viewFormat !== "cards" ? (
+          <div style={{ background: viewFormat === "legacy" ? "#ffffff" : "transparent", padding: viewFormat === "legacy" ? "20px 24px" : "0", border: viewFormat === "legacy" ? "1px solid #cbd5e1" : "none", borderRadius: "8px" }}>
             <OfficialLabManualTableDoc
               manual={manual}
               activeCourse={activeCourse}
@@ -264,6 +277,7 @@ export default function StudentManualDocument({
               completedSteps={completedSteps}
               onToggleStep={(idx) => setCompletedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }))}
               studentUser={studentUser}
+              format={viewFormat === "legacy" ? "legacy" : "cosc1003"}
             />
           </div>
         ) : (

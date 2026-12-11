@@ -21,8 +21,14 @@ import BackButton from "./common/BackButton";
 import { useRouter } from "../hooks/useRouter";
 import { ROUTES } from "../routes/routeConfig";
 import InstructorManualEditor from "./manual/InstructorManualEditor";
+import COSC1003ManualDocument from "./manual/COSC1003ManualDocument";
+import {
+  compileWeeklyManuals,
+  saveCompilationRecord,
+  fetchCompilationRecord,
+} from "../services/manualCompilationService";
 import SchoolYearFilter from "./common/SchoolYearFilter";
-import { getSchoolYears, getSelectedSchoolYear, setSelectedSchoolYear, DB } from "../dataLayer";
+import { getActiveSchoolYear, DB, subscribeDB } from "../dataLayer";
 
 /* ── colour palette icons for courses without a cover ── */
 const COVER_PALETTES = [
@@ -357,27 +363,8 @@ export default function InstructorManuals({
   const router = useRouter();
   useEffect(() => { injectStyle(); }, []);
 
-  /* ── School Year Synchronization ── */
-  const [selectedSyId, setSelectedSyId] = useState(
-    () => selectedSchoolYear?.id || getSelectedSchoolYear().id
-  );
-  const schoolYears = getSchoolYears();
-  const currentSY =
-    schoolYears.find((sy) => String(sy.id) === String(selectedSyId)) ||
-    selectedSchoolYear ||
-    getSelectedSchoolYear();
-
-  useEffect(() => {
-    if (selectedSchoolYear?.id && String(selectedSchoolYear.id) !== String(selectedSyId)) {
-      setSelectedSyId(selectedSchoolYear.id);
-    }
-  }, [selectedSchoolYear?.id]);
-
-  const handleSchoolYearChange = (newSY) => {
-    setSelectedSyId(newSY.id);
-    setSelectedSchoolYear(newSY.id);
-    if (onSchoolYearChange) onSchoolYearChange(newSY);
-  };
+  /* ── School Year Synchronization (Locked to Super Admin active term) ── */
+  const currentSY = getActiveSchoolYear();
 
   /* ── state ── */
   const [courses, setCourses] = useState([]);
@@ -396,12 +383,18 @@ export default function InstructorManuals({
   const [uploadedFileText, setUploadedFileText] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
 
+  const [compilationData, setCompilationData] = useState(null);
+  const [compiling, setCompiling] = useState(false);
+  const [showCompilationView, setShowCompilationView] = useState(false);
+  const [compilationCopyMode, setCompilationCopyMode] = useState("student");
+  const [savedCompilationRecord, setSavedCompilationRecord] = useState(null);
+
   const [courseTab, setCourseTab] = useState("enrolled"); // "enrolled" | "completed"
 
   /* ── load courses: single source of truth for instructor ── */
   useEffect(() => {
     let active = true;
-    (async () => {
+    const load = async () => {
       setLoading(true);
       const instructorId = user?.role === "instructor" ? (user.id || user.uid) : null;
       const list = await fetchCourses(instructorId, currentSY.id);
@@ -409,8 +402,15 @@ export default function InstructorManuals({
         setCourses(list);
         setLoading(false);
       }
-    })();
-    return () => { active = false; };
+    };
+    load();
+    const unsub = subscribeDB(() => {
+      if (active) load();
+    });
+    return () => {
+      active = false;
+      if (typeof unsub === "function") unsub();
+    };
   }, [user?.id, user?.uid, user?.role, currentSY.id]);
 
   /* ── access guard: ensure instructor only opens assigned courses ── */
@@ -428,14 +428,35 @@ export default function InstructorManuals({
 
   /* ── load week blocks when course changes ── */
   useEffect(() => {
-    if (!detailCourseCode) { setWeekBlocks([]); return; }
+    if (!detailCourseCode) {
+      setWeekBlocks([]);
+      setCompilationData(null);
+      setShowCompilationView(false);
+      setSavedCompilationRecord(null);
+      return;
+    }
+    let active = true;
     (async () => {
       setLoading(true);
       setActiveManual(null);
+      setCompilationData(null);
+      setShowCompilationView(false);
       const blocks = await fetchWeekBlocksWithStatus(detailCourseCode);
-      setWeekBlocks(blocks);
-      setLoading(false);
+      if (active) {
+        setWeekBlocks(blocks);
+        setLoading(false);
+      }
+      const courseObj = courses.find((c) => c.code === detailCourseCode || c.courseCode === detailCourseCode || c.id === detailCourseCode);
+      const existingComp = await fetchCompilationRecord({
+        courseCode: detailCourseCode,
+        schoolYearId: currentSY.id,
+        semester: courseObj?.semester || "1st Semester",
+      });
+      if (active && existingComp) {
+        setSavedCompilationRecord(existingComp);
+      }
     })();
+    return () => { active = false; };
   }, [detailCourseCode]);
 
   /* ── derived active course ── */
@@ -543,27 +564,14 @@ export default function InstructorManuals({
       setTimeout(() => setGenStepText("3/4 Aligning questions to subtopics and COs..."), 700);
 
       let res = null;
-      let usedFallback = false;
-      let fallbackReason = "";
-      try {
-        res = await generateWeekBlockManual({
-          courseCode: activeCourse.code,
-          courseTitle: activeCourse.title,
-          block,
-          uploadedReference: uploadedFileText,
-          existingCourseManuals: existingManuals,
-        });
-      } catch (genErr) {
-        usedFallback = true;
-        fallbackReason = genErr?.message || "OpenAI generation service is temporarily unavailable.";
-        console.warn("[SmartLab InstructorManuals] Remote AI generator unavailable, using syllabus-aligned draft template:", fallbackReason);
-        const fallbackManual = generateAlignedManualForBlock(
-          { code: activeCourse.code, title: activeCourse.title },
-          block,
-          { status: "draft", customNotes: uploadedFileText || "" }
-        );
-        res = { ok: true, success: true, manual: fallbackManual };
-      }
+      res = await generateWeekBlockManual({
+        courseCode: activeCourse.code,
+        courseTitle: activeCourse.title,
+        block,
+        uploadedReference: uploadedFileText,
+        existingCourseManuals: existingManuals,
+      });
+      const usedOfflineTemplate = Boolean(res?.offlineTemplate || res?.manual?.offlineTemplate);
       setGenStepText("4/4 Running quality & uniqueness verification...");
 
       if (res && res.manual) {
@@ -575,7 +583,8 @@ export default function InstructorManuals({
           ...res.manual,
           courseCode: activeCourse.code,
           status: "draft",
-          generationMode: usedFallback ? "manual_fallback" : "ai",
+          generationMode: usedOfflineTemplate ? "manual_fallback" : "ai",
+          offlineTemplate: usedOfflineTemplate,
           generatedBy: user?.name || user?.fullName || "Instructor",
           generatedAt: new Date().toISOString(),
           validationResult: validation,
@@ -584,15 +593,15 @@ export default function InstructorManuals({
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
         logAudit(
           user?.name || user?.fullName || "Instructor",
-          usedFallback ? "Created Fallback Lab Manual Draft" : "AI-Generated Lab Manual",
+          usedOfflineTemplate ? "Created Offline Template Lab Manual Draft" : "AI-Generated Lab Manual",
           `${activeCourse.code} — ${block.weekLabel}: ${block.topic}`
         );
         setWeekBlocks(prev => prev.map(b => b.blockId === block.blockId ? { ...b, manualStatus: "draft" } : b));
         if (activeManual && (activeManual._block?.blockId === block.blockId || activeManual.blockId === block.blockId)) {
           setActiveManual({ ...generatedManual, _block: block });
         }
-        if (usedFallback) {
-          setErrorMsg(`AI generation service was temporarily unavailable (${fallbackReason}). A syllabus-aligned draft was created so you can edit manually or retry AI generation.`);
+        if (usedOfflineTemplate) {
+          setErrorMsg("Warning: Offline template fallback was used because AI generation was unavailable. You can edit manually or retry AI generation.");
           setFailedBlock(block);
         } else if (!validation.valid) {
           setErrorMsg(`Manual saved as draft with validation notices: ${validation.errors.join(" ")}`);
@@ -728,6 +737,90 @@ export default function InstructorManuals({
     });
   };
 
+  /* ── Compile Weekly Manuals ── */
+  const handleCompileWeeklyManuals = async () => {
+    if (!activeCourse) return;
+    setCompiling(true);
+    setErrorMsg("");
+    try {
+      const result = await compileWeeklyManuals({
+        course: activeCourse,
+        weekBlocks,
+      });
+      setCompilationData(result);
+      setShowCompilationView(true);
+      if (result.activities.length > 0) {
+        try {
+          const rec = await saveCompilationRecord({
+            compilation: result,
+            course: activeCourse,
+            user,
+            schoolYearId: currentSY.id,
+            schoolYearName: currentSY.schoolYearName,
+            status: savedCompilationRecord?.status === "published" && result.isComplete ? "published" : "draft",
+          });
+          setSavedCompilationRecord(rec);
+        } catch (saveErr) {
+          console.warn("[SmartLab] Compilation draft record notice:", saveErr.message);
+        }
+      }
+    } catch (err) {
+      setErrorMsg("Compilation failed: " + (err.message || "Unknown error"));
+    } finally {
+      setCompiling(false);
+    }
+  };
+
+  const handlePublishCompilation = async () => {
+    if (!compilationData || !activeCourse) return;
+    if (!compilationData.isComplete) {
+      setErrorMsg(`Cannot publish incomplete compilation: ${compilationData.validationErrors.join(" ")}`);
+      return;
+    }
+    try {
+      const rec = await saveCompilationRecord({
+        compilation: compilationData,
+        course: activeCourse,
+        user,
+        schoolYearId: currentSY.id,
+        schoolYearName: currentSY.schoolYearName,
+        status: "published",
+      });
+      setSavedCompilationRecord(rec);
+      logAudit(
+        user?.name || user?.fullName || "Instructor",
+        "Published Compiled Weekly Manual",
+        `${activeCourse.code} (${compilationData.compiledCount} weeks)`
+      );
+      setSaveStatus(`Complete ${activeCourse.code} Laboratory Manual (${compilationData.compiledCount} weeks) compiled and published!`);
+      setTimeout(() => setSaveStatus(""), 5000);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to publish compilation.");
+    }
+  };
+
+  const handleDownloadCompiledDocx = async () => {
+    if (!compilationData || compilationData.activities.length === 0) return;
+    await exportLabToDocx({
+      topic: compilationData.activities[0],
+      subject: activeCourse,
+      activities: compilationData.activities,
+      isInstructorCopy: compilationCopyMode === "instructor",
+      format: "cosc1003",
+    });
+  };
+
+  const handleDownloadCompiledPdf = async () => {
+    if (!compilationData || compilationData.activities.length === 0) return;
+    await exportLabToPdf({
+      topic: compilationData.activities[0],
+      subject: activeCourse,
+      activities: compilationData.activities,
+      isInstructorCopy: compilationCopyMode === "instructor",
+      format: "cosc1003",
+    });
+  };
+
   /* ================================================================ */
   /* ========================  RENDER  ============================== */
   /* ================================================================ */
@@ -758,11 +851,7 @@ export default function InstructorManuals({
 
           {!detailCourseCode && !activeManual && (
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <SchoolYearFilter
-                selectedYearId={selectedSyId}
-                onChange={handleSchoolYearChange}
-                showManageButton={false}
-              />
+              <SchoolYearFilter />
             </div>
           )}
         </div>
@@ -790,6 +879,139 @@ export default function InstructorManuals({
         {/* ── If a manual is open, show editor instead of cards ── */}
         {activeManual && activeManual.status !== "empty" ? (
           renderManualEditor()
+        ) : showCompilationView && compilationData && activeCourse ? (
+          /* ── WEEKLY MANUAL COMPILATION STATUS & PREVIEW ── */
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+              <button className="sl-detail-back" style={{ margin: 0 }} onClick={() => setShowCompilationView(false)}>
+                ← Back to {activeCourse.code} Week Blocks
+              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setCompilationCopyMode(m => m === "student" ? "instructor" : "student")}
+                >
+                  {compilationCopyMode === "instructor" ? "Preview: Instructor Copy (With Keys)" : "Preview: Student Copy"}
+                </button>
+                <button
+                  className="btn btn-outline btn-sm"
+                  disabled={compilationData.activities.length === 0}
+                  onClick={handleDownloadCompiledDocx}
+                  style={{ borderColor: "#1F4E79", color: "#1F4E79", fontWeight: 700 }}
+                >
+                  Download Compiled .DOCX
+                </button>
+                <button
+                  className="btn btn-outline btn-sm"
+                  disabled={compilationData.activities.length === 0}
+                  onClick={handleDownloadCompiledPdf}
+                >
+                  Download Compiled .PDF
+                </button>
+                <button
+                  className="btn btn-primary btn-sm"
+                  disabled={!compilationData.isComplete}
+                  onClick={handlePublishCompilation}
+                  title={compilationData.isComplete ? "Publish complete compiled manual" : "Complete all missing weeks and Knowledge Checks first"}
+                >
+                  {savedCompilationRecord?.status === "published" ? "Republish Complete Manual" : "Publish Complete Manual"}
+                </button>
+              </div>
+            </div>
+
+            {/* Validation Status Card */}
+            <div className="card mb20" style={{ border: compilationData.isComplete ? "1.5px solid #16a34a" : "1.5px solid #d97706" }}>
+              <div className="card-h" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Weekly Laboratory Manual Compilation — {activeCourse.code}</h3>
+                  <div className="ts tm" style={{ marginTop: 2 }}>
+                    {compilationData.compiledCount} of {compilationData.totalExpectedWeeks} syllabus weeks compiled
+                    {savedCompilationRecord?.status === "published" ? " • Published" : ""}
+                  </div>
+                </div>
+                <span className={`badge ${compilationData.isComplete ? "b-green" : "b-amber"}`}>
+                  {compilationData.isComplete ? "Complete & Ready" : "Incomplete — Cannot Publish"}
+                </span>
+              </div>
+              <div className="card-b">
+                {compilationData.validationErrors.length > 0 && (
+                  <div className="alert al-warn mb12" style={{ background: "#FFFBEB", border: "1px solid #F59E0B", color: "#92400E", padding: "10px 14px", borderRadius: 8 }}>
+                    <strong>Validation Notices:</strong>
+                    <ul style={{ margin: "6px 0 0 18px" }}>
+                      {compilationData.validationErrors.map((msg, i) => (
+                        <li key={i}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Week</th>
+                        <th>Laboratory Topic</th>
+                        <th>Weekly Manual</th>
+                        <th>Knowledge Check</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {compilationData.weekStatuses.map((ws) => (
+                        <tr key={ws.blockId}>
+                          <td className="fw7">{ws.weekLabel}</td>
+                          <td>{ws.topic}</td>
+                          <td>
+                            <span className={`badge ${ws.hasManual ? "b-green" : "b-red"}`}>
+                              {ws.hasManual ? (ws.status === "published" ? "Published" : "Draft") : "Missing"}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`badge ${ws.hasKnowledgeCheck ? "b-green" : "b-red"}`}>
+                              {ws.hasKnowledgeCheck ? "Present" : "Missing"}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              className="btn btn-outline btn-xs"
+                              onClick={() => {
+                                setShowCompilationView(false);
+                                if (ws.hasManual) {
+                                  handleOpenManual(ws.block);
+                                } else {
+                                  handleGenerate(ws.block);
+                                }
+                              }}
+                            >
+                              {ws.hasManual ? "Edit Week" : "Generate Week"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Full COSC1003 Reference Compilation Preview */}
+            {compilationData.activities.length > 0 && (
+              <div className="card">
+                <div className="card-h">
+                  <h3 style={{ margin: 0 }}>Compiled Manual Preview (COSC1003 Official Format)</h3>
+                </div>
+                <div className="card-b" style={{ padding: 12, background: "#f1f5f9" }}>
+                  <COSC1003ManualDocument
+                    manual={compilationData.activities[0]}
+                    activeCourse={activeCourse}
+                    activities={compilationData.activities}
+                    isInstructorCopy={compilationCopyMode === "instructor"}
+                    signatories={{ preparedBy: { name: user?.name || user?.fullName || activeCourse.assignedInstructor || "CICT Faculty" } }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         ) : detailCourseCode && activeCourse ? (
           /* ── DETAIL VIEW for a single course ── */
           <>
@@ -827,23 +1049,34 @@ export default function InstructorManuals({
               </div>
             </div>
 
-            {/* Reference file upload */}
-            <div className="sl-ref-upload">
-              <label>
-                Optional reference file (.pdf, .docx, .txt)
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt"
-                  onChange={handleFileUpload}
-                  style={{ display: "none" }}
-                />
-              </label>
-              {uploadedFileName && (
-                <div className="sl-ref-chip">
-                  {uploadedFileName}
-                  {uploadedFileText && <span style={{ color: "var(--sl-text-muted)" }}>({Math.round(uploadedFileText.length / 1024)} KB)</span>}
-                </div>
-              )}
+            {/* Reference file upload + Compile Weekly Manuals action */}
+            <div className="sl-ref-upload" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <label>
+                  Optional reference file (.pdf, .docx, .txt)
+                  <input
+                    type="file"
+                    accept=".pdf,.docx,.txt"
+                    onChange={handleFileUpload}
+                    style={{ display: "none" }}
+                  />
+                </label>
+                {uploadedFileName && (
+                  <div className="sl-ref-chip">
+                    {uploadedFileName}
+                    {uploadedFileText && <span style={{ color: "var(--sl-text-muted)" }}>({Math.round(uploadedFileText.length / 1024)} KB)</span>}
+                  </div>
+                )}
+              </div>
+
+              <button
+                className="btn btn-primary"
+                onClick={handleCompileWeeklyManuals}
+                disabled={compiling || weekBlocks.length === 0}
+                style={{ background: "#1F4E79", borderColor: "#1F4E79", fontWeight: 700 }}
+              >
+                {compiling ? "Compiling Weekly Manuals..." : "Compile Weekly Manuals"}
+              </button>
             </div>
 
             {/* Week-Block Cards Grid */}

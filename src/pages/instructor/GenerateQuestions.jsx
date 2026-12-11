@@ -13,6 +13,7 @@ import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { getCourseByCode } from "../../constants/courseSyllabusData";
 import { getConfirmedSyllabusByCode } from "../../constants/preparsedSyllabi";
 import { fetchWeekBlocksWithStatus, detectWeekBlockFromReference, fetchLabManual, saveLabManual, publishLabManual } from "../../services/courseWeekBlocksService";
+import { parseSyllabusText, uploadAndParseSyllabus, confirmSubjectSyllabus } from "../../services/syllabusIngestionService";
 import { validateSyllabusRecord } from "../../utils/syllabusValidator";
 import { OFFICIAL_SYLLABUS_TOPICS } from "../../constants/syllabusTopics";
 import { genId, callClaude, generateSamples, phaseName, phaseBadge } from "../../utils/constants";
@@ -82,16 +83,23 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
 
   // Confirmed syllabus from reference file (primary source of truth)
   const confirmedSyllabus = useMemo(() => {
-    return (
-      subject?.confirmedSyllabus ||
-      getConfirmedSyllabusByCode(subject?.courseCode || subject?.code || subject?.id) ||
-      null
-    );
+    const preparsed = getConfirmedSyllabusByCode(subject?.courseCode || subject?.code || subject?.id);
+    const subConfirmed = subject?.confirmedSyllabus;
+    if ((subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)) {
+      return subConfirmed || preparsed || null;
+    }
+    return preparsed || subConfirmed || null;
   }, [subject]);
 
   const rawBlocks = useMemo(() => {
-    if (confirmedSyllabus?.weekBlocks?.length > 0) {
-      return confirmedSyllabus.weekBlocks
+    const activeParsed = topic?.parsedSyllabus?.weekBlocks?.length > 0
+      ? topic.parsedSyllabus
+      : confirmedSyllabus?.weekBlocks?.length > 0
+      ? confirmedSyllabus
+      : null;
+
+    if (activeParsed?.weekBlocks?.length > 0) {
+      return activeParsed.weekBlocks
         .filter((b) => b.type !== "exam")
         .map((b, idx) => ({
           blockId: b.id || `w${String(b.weekStart || idx + 1).padStart(2, "0")}`,
@@ -109,12 +117,12 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
           assessmentTasks: b.assessmentTasks || [],
           labHours: b.hours || 3,
           type: b.type || "laboratory",
-          syllabusVersion: confirmedSyllabus.version || 1,
+          syllabusVersion: activeParsed.version || 1,
         }));
     }
     const syllabusCourse = subject ? getCourseByCode(subject.code) : null;
     return (syllabusCourse?.weekBlocks || []).filter((b) => b.type !== "exam");
-  }, [confirmedSyllabus, subject]);
+  }, [topic?.parsedSyllabus, confirmedSyllabus, subject]);
 
   const [syllabusBlocks, setSyllabusBlocks] = useState(() => rawBlocks);
   const [selectedBlockId, setSelectedBlockId] = useState(null);
@@ -123,6 +131,228 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
   const [manualBlockOverride, setManualBlockOverride] = useState(false);
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [generateActivitySheet, setGenerateActivitySheet] = useState(true);
+  const [parsingTopicBlocks, setParsingTopicBlocks] = useState(false);
+  const [selectedSyllabusKey, setSelectedSyllabusKey] = useState(() =>
+    topic?.fileName ? `topic:${topic.id}` : ""
+  );
+  const parsedTopicAttemptedRef = useRef(null);
+
+  // Build list of available uploaded syllabus files for this topic & subject
+  const syllabusFileOptions = useMemo(() => {
+    const opts = [];
+    const seenNames = new Set();
+
+    const addOpt = (id, fileName, sourceContent, parsedSyllabus, metaLabel = "") => {
+      const cleanName = String(fileName || "").trim();
+      if (!cleanName) return;
+      const keyLower = cleanName.toLowerCase();
+      if (seenNames.has(keyLower)) return;
+      seenNames.add(keyLower);
+      opts.push({
+        id,
+        fileName: cleanName,
+        label: metaLabel ? `${cleanName} (${metaLabel})` : cleanName,
+        sourceContent: sourceContent || "",
+        parsedSyllabus: parsedSyllabus || null,
+      });
+    };
+
+    if (topic?.fileName) {
+      addOpt(`topic:${topic.id}`, topic.fileName, topic.sourceContent, topic.parsedSyllabus, "Current Topic");
+    } else if (topic?.description?.startsWith("Reference File:")) {
+      const fn = topic.description.replace(/^Reference File:\s*/, "").split(" (")[0].trim();
+      addOpt(`topic:${topic.id}`, fn, topic.sourceContent, topic.parsedSyllabus, "Current Topic");
+    }
+
+    (DB.topics || []).forEach((t) => {
+      if (String(t.id) === String(topic?.id)) return;
+      const sameSub =
+        (subject?.id && String(t.subjectId) === String(subject.id)) ||
+        (subject?.code && String(t.subjectCode || "").toUpperCase() === String(subject.code).toUpperCase());
+      if (sameSub && t.fileName) {
+        addOpt(`topic:${t.id}`, t.fileName, t.sourceContent, t.parsedSyllabus, t.title || "Lab Topic");
+      }
+    });
+
+    if (subject?.confirmedSyllabus?.fileName || subject?.fileName) {
+      addOpt(
+        `subject:${subject.id}`,
+        subject.confirmedSyllabus?.fileName || subject.fileName,
+        "",
+        subject.confirmedSyllabus || null,
+        "Course Syllabus"
+      );
+    }
+
+    return opts;
+  }, [topic?.id, topic?.fileName, topic?.sourceContent, topic?.parsedSyllabus, subject?.id, subject?.code, subject?.fileName, subject?.confirmedSyllabus]);
+
+  useEffect(() => {
+    if (!selectedSyllabusKey && syllabusFileOptions.length > 0) {
+      setSelectedSyllabusKey(syllabusFileOptions[0].id);
+    }
+  }, [syllabusFileOptions, selectedSyllabusKey]);
+
+  const applyParsedSyllabusToBlocks = (syl) => {
+    if (!syl?.weekBlocks?.length) return;
+    const nonExam = syl.weekBlocks
+      .filter((b) => b.type !== "exam")
+      .map((b, idx) => ({
+        blockId: b.id || `w${String(b.weekStart || idx + 1).padStart(2, "0")}`,
+        order: idx + 1,
+        weekLabel: b.weeksLabel,
+        weekStart: b.weekStart || idx + 1,
+        weekEnd: b.weekEnd || idx + 1,
+        topic: b.topics && b.topics.length > 0 ? b.topics[0] : b.weeksLabel,
+        subtopics: b.topics || [],
+        cos: (b.learningObjectives || [])
+          .map((lo) => (typeof lo === "object" ? lo?.co : null))
+          .filter(Boolean),
+        learningObjectives: b.learningObjectives || [],
+        teachingActivities: b.teachingActivities || [],
+        assessmentTasks: b.assessmentTasks || [],
+        labHours: b.hours || 3,
+        type: b.type || "laboratory",
+        syllabusVersion: syl.version || 1,
+      }));
+    if (nonExam.length > 0) {
+      setSyllabusBlocks(nonExam);
+      setSelectedBlockId(nonExam[0].blockId);
+    }
+  };
+
+  const handleSelectSyllabusFile = async (optId) => {
+    setSelectedSyllabusKey(optId);
+    const chosen = syllabusFileOptions.find((o) => o.id === optId);
+    if (!chosen || !topic) return;
+
+    topic.fileName = chosen.fileName;
+    if (chosen.sourceContent) topic.sourceContent = chosen.sourceContent;
+    if (chosen.parsedSyllabus?.weekBlocks?.length > 0) {
+      topic.parsedSyllabus = chosen.parsedSyllabus;
+      applyParsedSyllabusToBlocks(chosen.parsedSyllabus);
+      flush();
+      return;
+    }
+
+    if (chosen.sourceContent && chosen.sourceContent.length >= 150) {
+      setParsingTopicBlocks(true);
+      try {
+        const res = await parseSyllabusText(chosen.sourceContent);
+        if (res?.success && res?.syllabus?.weekBlocks?.length > 0) {
+          topic.parsedSyllabus = res.syllabus;
+          applyParsedSyllabusToBlocks(res.syllabus);
+        }
+      } catch (err) {
+        console.warn("Could not parse selected syllabus file:", err);
+      } finally {
+        setParsingTopicBlocks(false);
+        flush();
+      }
+    } else {
+      flush();
+    }
+  };
+
+  const handleUploadNewSyllabusFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !topic) return;
+    setParsingTopicBlocks(true);
+    setStatus(`Reading & parsing ${file.name}...`);
+    try {
+      const nameLower = file.name.toLowerCase();
+      let rawText = "";
+      if (nameLower.endsWith(".docx")) {
+        try {
+          const mammoth = await import("mammoth");
+          const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+          rawText = result.value || "";
+        } catch {}
+      } else if (nameLower.endsWith(".txt") || nameLower.endsWith(".md")) {
+        try {
+          rawText = await file.text();
+        } catch {}
+      }
+
+      const parsedRes = await uploadAndParseSyllabus(file);
+      topic.fileName = file.name;
+      if (rawText.trim()) topic.sourceContent = rawText.trim();
+
+      if (parsedRes?.success && parsedRes?.syllabus?.weekBlocks?.length > 0) {
+        topic.parsedSyllabus = parsedRes.syllabus;
+        applyParsedSyllabusToBlocks(parsedRes.syllabus);
+        if (subject?.id) {
+          confirmSubjectSyllabus(subject.id, parsedRes.syllabus).catch(() => {});
+        }
+        setStatus(`Loaded ${parsedRes.syllabus.weekBlocks.filter((b) => b.type !== "exam").length} week blocks from ${file.name}.`);
+      } else {
+        setStatus(`Attached ${file.name} as the syllabus reference.`);
+      }
+      setSelectedSyllabusKey(`topic:${topic.id}`);
+      flush();
+      forceUpdate((n) => n + 1);
+    } catch (err) {
+      setStatus(`Error parsing ${file.name}: ${err?.message || "Failed to read file."}`);
+    } finally {
+      setParsingTopicBlocks(false);
+      e.target.value = "";
+    }
+  };
+
+  // If this topic has uploaded syllabus text (sourceContent) but no parsed weekBlocks yet, parse it now
+  useEffect(() => {
+    if (!topic?.id) return;
+    if ((topic?.parsedSyllabus?.weekBlocks || []).length > 0) return;
+    const rawText = String(topic?.sourceContent || "").trim();
+    if (rawText.length < 150 || /^Reference File:/i.test(rawText)) return;
+    if (parsedTopicAttemptedRef.current === topic.id) return;
+    parsedTopicAttemptedRef.current = topic.id;
+
+    let cancelled = false;
+    setParsingTopicBlocks(true);
+    parseSyllabusText(rawText)
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.success && Array.isArray(res?.syllabus?.weekBlocks) && res.syllabus.weekBlocks.length > 0) {
+          topic.parsedSyllabus = res.syllabus;
+          flush();
+          const nonExam = res.syllabus.weekBlocks
+            .filter((b) => b.type !== "exam")
+            .map((b, idx) => ({
+              blockId: b.id || `w${String(b.weekStart || idx + 1).padStart(2, "0")}`,
+              order: idx + 1,
+              weekLabel: b.weeksLabel,
+              weekStart: b.weekStart || idx + 1,
+              weekEnd: b.weekEnd || idx + 1,
+              topic: b.topics && b.topics.length > 0 ? b.topics[0] : b.weeksLabel,
+              subtopics: b.topics || [],
+              cos: (b.learningObjectives || [])
+                .map((lo) => (typeof lo === "object" ? lo?.co : null))
+                .filter(Boolean),
+              learningObjectives: b.learningObjectives || [],
+              teachingActivities: b.teachingActivities || [],
+              assessmentTasks: b.assessmentTasks || [],
+              labHours: b.hours || 3,
+              type: b.type || "laboratory",
+              syllabusVersion: res.syllabus.version || 1,
+            }));
+          if (nonExam.length > 0) {
+            setSyllabusBlocks(nonExam);
+            setSelectedBlockId(nonExam[0].blockId);
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not parse week blocks from topic sourceContent:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setParsingTopicBlocks(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [topic?.id]);
 
   // Sync syllabusBlocks whenever rawBlocks changes
   useEffect(() => {
@@ -142,15 +372,23 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
       const withStatus = await fetchWeekBlocksWithStatus(subject.code);
       if (withStatus && withStatus.length > 0) {
         const nonExamBlocks = withStatus.filter((b) => b.type !== "exam");
-        setSyllabusBlocks(nonExamBlocks);
+        const topicHasOwnBlocks = (topic?.parsedSyllabus?.weekBlocks || []).filter((b) => b.type !== "exam").length > 0;
+        const preferRaw = topicHasOwnBlocks || rawBlocks.length > nonExamBlocks.length;
+        const effectiveBlocks = preferRaw
+          ? rawBlocks.map((rb) => {
+              const matched = nonExamBlocks.find((nb) => nb.blockId === rb.blockId);
+              return matched ? { ...rb, manualStatus: matched.manualStatus } : rb;
+            })
+          : nonExamBlocks;
+        setSyllabusBlocks(effectiveBlocks);
         console.log(
           `[SmartLab Debug] Confirmed syllabus blocks with status for ${subject.code}:`,
-          nonExamBlocks
+          effectiveBlocks
         );
 
         // Single-topic auto-detection matching reference file or topic title
         const match = detectWeekBlockFromReference(
-          nonExamBlocks,
+          effectiveBlocks,
           topic?.fileName || topic?.title || "",
           topic?.sourceContent || topic?.description || ""
         );
@@ -161,7 +399,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
       }
     }
     loadCourseBlocks();
-  }, [subject?.code]);
+  }, [subject?.code, rawBlocks]);
 
   const activeSyllabusBlock = syllabusBlocks.find((b) => b.blockId === selectedBlockId);
 
@@ -540,7 +778,6 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
 
     let responseData = null;
 
-    // Generation attempt with automatic retry, plus seamless aligned template fallback if backend service is unreachable
     try {
       responseData = await generateSyllabusLab(payload);
     } catch (err1) {
@@ -548,119 +785,11 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
       try {
         responseData = await generateSyllabusLab({ ...payload, isRetry: true });
       } catch (err2) {
-        console.warn("[SmartLab Client] Backend API unreachable or failed, activating syllabus-aligned generator fallback...", err2);
-        try {
-          const courseObj = {
-            code: activeSyllabusRecord.courseCode || subject?.code || "BSIT",
-            title: activeSyllabusRecord.courseTitle || subject?.name || "Information Technology",
-          };
-          const blockObj = {
-            blockId: activeSyllabusRecord.blockId || "week1-2",
-            weekLabel: activeSyllabusRecord.week || "Weeks 1-2",
-            weekStart: activeSyllabusBlock?.weekStart || 1,
-            weekEnd: activeSyllabusBlock?.weekEnd || 2,
-            topic: activeSyllabusRecord.topic || topic?.title || "Laboratory Activity",
-            subtopics: activeSyllabusRecord.subtopics || [],
-            cos: activeSyllabusRecord.cos?.length > 0 ? activeSyllabusRecord.cos : ["CO1"],
-            labHours: activeSyllabusRecord.labHours || 3,
-            assessmentTasks: [activeSyllabusRecord.assessmentTask || "01 Laboratory Exercise 1"],
-          };
-          const manualData = generateAlignedManualForBlock(courseObj, blockObj, {
-            status: "draft",
-            customNotes: topic?.description || "",
-          });
-
-          responseData = {
-            success: true,
-            header: {
-              courseCode: manualData.courseCode,
-              courseTitle: manualData.courseTitle,
-              credit: "2 units lec, 1 unit lab",
-              prerequisite: "None",
-            },
-            labMeta: {
-              assessmentTask: manualData.assessmentTask,
-              week: manualData.weekLabel,
-              labHours: manualData.labHours,
-              topic: manualData.topic,
-              subtopics: blockObj.subtopics,
-              teachingActivity: "Laboratory / Hands-on Demonstration",
-              learningObjectives: (activeSyllabusRecord.los && activeSyllabusRecord.los.length > 0)
-                ? activeSyllabusRecord.los.map((lo, i) => ({ co: manualData.cos[i % manualData.cos.length] || "CO1", text: lo }))
-                : manualData.cos.map((co) => ({ co, text: `Apply and evaluate ${manualData.topic} principles in laboratory setting` })),
-              programOutcomes: ["IT01", "IT05", "IT07"],
-            },
-            background: manualData.background,
-            theory: manualData.theory,
-            preLab: manualData.preLab.map((q) => ({
-              ...q,
-              question: q.question,
-              choices: q.choices || (q.options ? Object.entries(q.options).map(([k, v]) => `${k.toUpperCase()}. ${v}`) : []),
-              options: q.options || null,
-              answer: q.answer,
-              co: q.co,
-            })),
-            inLab: manualData.inLab.map((step) => ({
-              ...step,
-              task: step.task,
-              question: step.task,
-              instruction: step.instruction,
-              expectedOutput: step.expectedOutput,
-              verificationCriteria: step.verificationCriteria,
-              answer: step.expectedOutput,
-              co: step.co,
-            })),
-            postLab: manualData.postLab.map((q) => ({
-              ...q,
-              question: q.question,
-              answer: q.answer,
-              co: q.co,
-            })),
-            rubric: [
-              {
-                criterion: "Procedural Execution & Implementation",
-                percentage: 40,
-                descriptors: {
-                  exemplary: "All steps executed flawlessly with expected outputs matching specifications.",
-                  proficient: "Steps completed with minor variances not impacting core functionality.",
-                  developing: "Partial completion of steps with several procedural omissions.",
-                  beginning: "Significant steps missed or improperly configured.",
-                },
-              },
-              {
-                criterion: "Analytical Reasoning & Technical Rigor",
-                percentage: 30,
-                descriptors: {
-                  exemplary: "Comprehensive answers demonstrating deep mastery of theoretical concepts.",
-                  proficient: "Clear understanding of concepts with adequate technical justification.",
-                  developing: "Superficial analysis with gaps in technical understanding.",
-                  beginning: "Inaccurate or incomplete analysis.",
-                },
-              },
-              {
-                criterion: "Output Quality & Submission Standards",
-                percentage: 30,
-                descriptors: {
-                  exemplary: "Deliverable follows strict formatting, self-check criteria, and naming conventions.",
-                  proficient: "Deliverable is complete with minor formatting deviations.",
-                  developing: "Missing required sections or naming conventions.",
-                  beginning: "Incomplete or unstructured deliverable.",
-                },
-              },
-            ],
-            validation: {
-              verdict: "pass",
-              topicAlignmentScore: 100,
-              academicRigorScore: 98,
-              offTopicItems: [],
-            },
-          };
-        } catch (fallbackErr) {
-          console.error("Aligned generator fallback failed:", fallbackErr);
-          setStatus("Failed to generate syllabus-aligned laboratory activities. Please check your backend connection and try again.");
-          setGenerating(false);
-          return;
-        }
+        const msg = err2?.message || "Generation service unreachable";
+        console.error("Generation failed:", msg);
+        setStatus(`Error: ${msg}`);
+        setGenerating(false);
+        return;
       }
     }
 
@@ -930,7 +1059,14 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               <div>
                 <span className="badge b-blue mb8">{subject.code === subject.name || !subject.name ? subject.code : `${subject.code} — ${subject.name}`}</span>
                 <h2 style={{ margin: "6px 0 5px" }}>{topic.title}</h2>
-                <p className="ts tl">{topic.description?.startsWith("Reference File:") ? "Reference material uploaded by instructor." : topic.description}</p>
+                <p className="ts tl">
+                  {topic.fileName ||
+                  topic.sourceContent ||
+                  topic.description?.startsWith("Reference File:") ||
+                  (topic.description && topic.description.length > 280)
+                    ? "Reference material uploaded by instructor."
+                    : topic.description}
+                </p>
                 {topic.fileName ? (
                   <span className="badge b-purple mt8">Reference File: {topic.fileName}</span>
                 ) : (topic.description?.startsWith("Reference File:") || topic.sourceContent) ? (
@@ -1173,9 +1309,9 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               <div
                 className="alert al-info mb16"
                 style={{
-                  background: status.startsWith("") ? "#FEF2F2" : undefined,
-                  borderColor: status.startsWith("") ? "#FCA5A5" : undefined,
-                  color: status.startsWith("") ? "var(--err)" : undefined,
+                  background: status.startsWith("Error:") || status.includes("unreachable") || status.includes("Failed") ? "#FEF2F2" : undefined,
+                  borderColor: status.startsWith("Error:") || status.includes("unreachable") || status.includes("Failed") ? "#FCA5A5" : undefined,
+                  color: status.startsWith("Error:") || status.includes("unreachable") || status.includes("Failed") ? "var(--err)" : undefined,
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -1184,130 +1320,128 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
                 }}
               >
                 <div>{status}</div>
-                {status.startsWith("") && !generating && (
+                {(status.startsWith("Error:") || status.includes("unreachable") || status.includes("Failed")) && !generating && (
                   <button
                     className="btn btn-outline btn-sm"
                     onClick={generateAll}
                     style={{ borderColor: "#DC2626", color: "#DC2626", fontWeight: 700, background: "#FFF" }}
                   >
-                    Retry Generation
+                    Retry
                   </button>
                 )}
               </div>
             )}
 
-            {/* Select Week Block dropdown above Generate button */}
+            {/* Select Syllabus File above Generate button */}
             <div className="mb16">
-              <div className="fb fac mb6">
+              <div className="fb fac mb6" style={{ gap: 8, flexWrap: "wrap" }}>
                 <label
-                  htmlFor="select-week-block-dropdown"
+                  htmlFor="select-syllabus-file-dropdown"
                   className="txs fw7 uppercase tm block"
                   style={{ letterSpacing: "0.5px" }}
                 >
-                  Select Week Block <span style={{ color: "var(--err, #DC2626)" }}>*</span>
+                  Select Syllabus File <span style={{ color: "var(--err, #DC2626)" }}>*</span>
                 </label>
-                {confirmedSyllabus && (
-                  <button
-                    type="button"
+                <div className="fac gap8">
+                  <label
                     className="btn btn-outline btn-xs"
-                    onClick={() => setShowReviewModal(true)}
-                    style={{ fontWeight: 700, padding: "3px 8px", fontSize: "0.75rem" }}
-                    title="Review and confirm parsed syllabus week blocks"
+                    style={{ fontWeight: 700, padding: "4px 10px", fontSize: "0.75rem", cursor: parsingTopicBlocks ? "not-allowed" : "pointer", margin: 0 }}
+                    title="Upload a PDF, DOCX, or TXT syllabus file"
                   >
-                    Confirm syllabus ({syllabusBlocks.length} blocks)
-                  </button>
-                )}
+                    {parsingTopicBlocks ? "Parsing..." : "+ Upload Syllabus File"}
+                    <input
+                      type="file"
+                      accept=".pdf,.docx,.txt"
+                      onChange={handleUploadNewSyllabusFile}
+                      disabled={parsingTopicBlocks}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  {confirmedSyllabus && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-xs"
+                      onClick={() => setShowReviewModal(true)}
+                      style={{ fontWeight: 700, padding: "4px 10px", fontSize: "0.75rem" }}
+                      title="Review parsed syllabus week blocks"
+                    >
+                      View Syllabus ({syllabusBlocks.length} weeks)
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {syllabusBlocks.length === 0 ? (
-                <select
-                  id="select-week-block-dropdown"
-                  className="form-control"
-                  disabled
-                  style={{
-                    fontSize: "0.95rem",
-                    fontWeight: 600,
-                    padding: "10px 14px",
-                    border: "2px solid #CBD5E1",
-                    borderRadius: 8,
-                    backgroundColor: "#F8FAFC",
-                    color: "#64748B",
-                    width: "100%",
-                  }}
-                >
-                  <option>
-                    No week blocks found in{" "}
-                    {subject?.fileName ||
-                      topic?.fileName ||
-                      (subject?.code ? `${subject.code} reference syllabus` : "syllabus file")}
-                    . Review syllabus.
-                  </option>
-                </select>
-              ) : (
-                <select
-                  id="select-week-block-dropdown"
-                  className="form-control"
-                  style={{
-                    fontSize: "0.95rem",
-                    fontWeight: 600,
-                    padding: "10px 14px",
-                    border: selectedBlockId ? "2px solid #2563EB" : "2px solid #CBD5E1",
-                    borderRadius: 8,
-                    backgroundColor: "#FFFFFF",
-                    width: "100%",
-                  }}
-                  value={selectedBlockId || ""}
-                  onChange={(e) => {
-                    setSelectedBlockId(e.target.value || null);
-                    setManualBlockOverride(true);
-                  }}
-                >
-                  <option value="">-- Select Week Block --</option>
-                  {syllabusBlocks.map((b) => {
-                    const lo = b.learningObjectives?.[0];
-                    const loText =
-                      (typeof lo === "object" ? lo?.text : lo) ||
-                      (Array.isArray(b.topics) ? b.topics.join(", ") : b.topic || "");
-                    const label = b.weekLabel.startsWith("Week")
-                      ? b.weekLabel
-                      : `Weeks ${b.weekLabel}`;
-                    return (
-                      <option key={b.blockId} value={b.blockId}>
-                        {label} - {loText}
-                      </option>
-                    );
-                  })}
-                </select>
-              )}
-
-              {/* Debug Panel of raw parsed blocks as requested in requirement 2 */}
-              <details
-                className="txs tm mt8"
+              <select
+                id="select-syllabus-file-dropdown"
+                className="form-control"
                 style={{
-                  background: "#F8FAFC",
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #E2E8F0",
+                  fontSize: "0.95rem",
+                  fontWeight: 600,
+                  padding: "10px 14px",
+                  border: selectedSyllabusKey ? "2px solid #2563EB" : "2px solid #CBD5E1",
+                  borderRadius: 8,
+                  backgroundColor: "#FFFFFF",
+                  width: "100%",
                 }}
+                value={selectedSyllabusKey}
+                onChange={(e) => handleSelectSyllabusFile(e.target.value)}
+                disabled={parsingTopicBlocks}
               >
-                <summary style={{ cursor: "pointer", fontWeight: 700, color: "#334155" }}>
-                  Debug: Raw Parsed Blocks ({syllabusBlocks.length} blocks)
-                </summary>
-                <pre
-                  style={{
-                    fontSize: "0.72rem",
-                    maxHeight: 180,
-                    overflowY: "auto",
-                    margin: "6px 0 0",
-                    padding: "6px",
-                    background: "#FFFFFF",
-                    borderRadius: 4,
-                    border: "1px solid #CBD5E1",
-                  }}
-                >
-                  {JSON.stringify(syllabusBlocks, null, 2)}
-                </pre>
-              </details>
+                {syllabusFileOptions.length === 0 ? (
+                  <option value="">No syllabus file uploaded yet — click "+ Upload Syllabus File" above</option>
+                ) : (
+                  syllabusFileOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))
+                )}
+              </select>
+
+              {syllabusBlocks.length > 1 && (
+                <div className="mt10">
+                  <label
+                    htmlFor="select-week-block-dropdown"
+                    className="txs fw7 uppercase tm block mb4"
+                    style={{ letterSpacing: "0.5px" }}
+                  >
+                    Week in Selected Syllabus ({syllabusBlocks.length} weeks found)
+                  </label>
+                  <select
+                    id="select-week-block-dropdown"
+                    className="form-control"
+                    style={{
+                      fontSize: "0.9rem",
+                      fontWeight: 600,
+                      padding: "8px 12px",
+                      border: "1.5px solid #CBD5E1",
+                      borderRadius: 8,
+                      backgroundColor: "#FFFFFF",
+                      width: "100%",
+                    }}
+                    value={selectedBlockId || ""}
+                    onChange={(e) => {
+                      setSelectedBlockId(e.target.value || null);
+                      setManualBlockOverride(true);
+                    }}
+                  >
+                    {syllabusBlocks.map((b) => {
+                      const lo = b.learningObjectives?.[0];
+                      const loText =
+                        (typeof lo === "object" ? lo?.text : lo) ||
+                        (Array.isArray(b.topics) ? b.topics.join(", ") : b.topic || "");
+                      const label = b.weekLabel.startsWith("Week")
+                        ? b.weekLabel
+                        : `Weeks ${b.weekLabel}`;
+                      return (
+                        <option key={b.blockId} value={b.blockId}>
+                          {label} — {loText}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
 
               {/* Lecture block toggle if selected block is categorized as lecture */}
               {activeSyllabusBlock?.type === "lecture" && (
@@ -1363,13 +1497,13 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               }}
               disabled={
                 generating ||
-                !selectedBlockId ||
+                (syllabusBlocks.length > 0 && !selectedBlockId) ||
                 !validationResult.isValid
               }
               style={{
                 fontWeight: 700,
                 opacity:
-                  !selectedBlockId || !validationResult.isValid || generating
+                  (syllabusBlocks.length > 0 && !selectedBlockId) || !validationResult.isValid || generating
                     ? 0.6
                     : 1,
               }}
@@ -1383,7 +1517,7 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
               )}
             </button>
 
-            {!selectedBlockId && (
+            {syllabusBlocks.length > 0 && !selectedBlockId && (
               <div className="txs tm mt6 text-center" style={{ color: "#DC2626", fontWeight: 600 }}>
                 Please select a week-block above to enable generation.
               </div>

@@ -31,11 +31,18 @@ import {
   generateFullManualWithAgentSession,
   sanitize as sanitizeLog,
 } from './agentSession.js';
+import {
+  createChatCompletionWithRetry,
+  createOpenAIClient,
+  getOpenAIAgentId,
+  getOpenAIKey,
+  getOpenAIModel,
+} from './openaiHelper.js';
 
-// Load environment variables. Check .env, then .env.local
+// Load environment variables. Check .env, then override with .env.local
 dotenv.config();
 if (fs.existsSync('.env.local')) {
-  dotenv.config({ path: '.env.local' });
+  dotenv.config({ path: '.env.local', override: true });
 }
 
 const app = express();
@@ -102,17 +109,43 @@ async function extractTextFromFile(file) {
 }
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
-  const hasKey = !!(process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY);
-  const hasCodexKey = !!process.env.CODEX_API_KEY;
-  const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
+app.get('/api/health', async (req, res) => {
+  const apiKey = getOpenAIKey();
+  const hasKey = Boolean(apiKey);
+  const hasCodexKey = Boolean(process.env.CODEX_API_KEY);
+  const agentId = getOpenAIAgentId();
+  const model = getOpenAIModel();
+
+  let liveTest = { ok: false, error: 'OPENAI_API_KEY is missing or placeholder.' };
+  if (hasKey) {
+    try {
+      const openai = new OpenAI({ apiKey, timeout: 10000 });
+      const completion = await createChatCompletionWithRetry(openai, {
+        model,
+        messages: [{ role: 'user', content: 'ping' }],
+        max_tokens: 32,
+      });
+      liveTest = {
+        ok: true,
+        model: completion?.model || model,
+      };
+    } catch (err) {
+      liveTest = {
+        ok: false,
+        error: err?.message || 'OpenAI live test call failed.',
+      };
+    }
+  }
+
   res.json({
+    ok: true,
     status: 'ok',
     timestamp: new Date().toISOString(),
     agentId,
-    model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    model,
     hasOpenAIKey: hasKey,
     hasCodexApiKey: hasCodexKey,
+    liveTest,
   });
 });
 
@@ -422,8 +455,8 @@ app.post('/api/manual/generate-full', upload.single('file'), async (req, res) =>
     ].filter(Boolean).join('\n\n');
 
     const openai = new OpenAI({ apiKey });
-    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-    const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
+    const model = getOpenAIModel();
+    const agentId = getOpenAIAgentId();
 
     let manual = null;
     let agentSessionDetails = null;
@@ -692,16 +725,16 @@ Return a JSON object with this EXACT structure:
 
     // Initialize OpenAI client
     const openai = new OpenAI({ apiKey });
-    const agentId = process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5';
-    const fallbackModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    const agentId = getOpenAIAgentId();
+    const fallbackModel = getOpenAIModel();
 
     let rawContent = '';
     let executionMethod = 'chat_completions';
 
-    // 1. Primary Execution: Chat Completions (temperature: 0, seed: 42, top_p: 1 applied)
+    // 1. Primary Execution: Chat Completions
     try {
       console.log(`[SmartLab Backend] Executing Chat Completion for topic: "${topic}" (${subject}) using model ${fallbackModel}`);
-      const completion = await openai.chat.completions.create({
+      const completion = await createChatCompletionWithRetry(openai, {
         model: fallbackModel,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
@@ -851,35 +884,37 @@ Return a JSON object with this EXACT structure:
 // ============================================================================
 // Official STI West Negros University CICT BSIT Syllabus Lab Generator
 // ============================================================================
-const SYLLABUS_SYSTEM_PROMPT = `You are SMARTLAB's Chief Academic Laboratory Manual and Activity Generator for STI West Negros University (College of Information and Communications Technology, BSIT Program).
-Your responsibility is to author official, syllabus-aligned university laboratory activities following the exact structure and pedagogy of STI WNU BSIT course syllabi.
+const SYLLABUS_SYSTEM_PROMPT = `You are the SmartLab Weekly Laboratory Manual Generation Agent for STI West Negros University (College of Information and Communications Technology, BSIT Program).
+Your primary role is to generate complete, structured, accurate, deterministic, and professional weekly laboratory manuals based on the instructor-provided syllabus, learning outcomes, learning objectives, laboratory topics, and reference files.
 
-CRITICAL DIRECTIVE: STRICT TOPIC CONTRACT & SCOPE ENFORCEMENT
-1. FIXED TOPIC CONTRACT:
-   - You are generating activities for the EXACT ASSIGNED WEEK RECORD ONLY.
-   - Use ONLY that week's subtopics and Learning Objectives (LOs).
-   - Under NO CIRCUMSTANCES include content, questions, or steps from other weeks or other subjects. (For example, NEVER mix Web Systems, Database, or Enterprise Architecture content into Robot Dynamics or Hardware).
-   - Write "NEEDS INSTRUCTOR VERIFICATION" instead of guessing, assuming, or hallucinating facts.
+CRITICAL DIRECTIVE: STRICT TOPIC & SYLLABUS ALIGNMENT
+1. SYLLABUS & TOPIC ALIGNMENT:
+   - Extract and understand the instructor-provided syllabus, topic, learning outcomes, learning objectives, and reference document content.
+   - Generate activities strictly for the assigned week and topic. Follow the exact terminology, concepts, and sequence of the syllabus.
+   - NEVER mix unrelated topics from other weeks or other subjects.
+   - NEVER generate meta-questions about file names, document verification, or "NEEDS INSTRUCTOR VERIFICATION". Every question, task, and procedure must test real subject-matter knowledge and practical skills from the course topic and syllabus content.
 
 2. LEARNING OBJECTIVE (LO) MAPPING:
-   - Every single Pre-Lab question, In-Lab step, and Post-Lab item MUST explicitly map to one of the authorized Learning Objectives of that week via "mappedLO" (e.g. "LO1" or the full LO string) and "co" (e.g. "CO1").
+   - Every Pre-Lab question, In-Lab step, and Post-Lab / Knowledge Check item MUST explicitly map to one of the week's Learning Objectives via "mappedLO" (e.g. "LO1") and "co" (e.g. "CO1").
 
 3. CONCRETE IN-LAB PROCEDURES:
-   - Every In-Lab step MUST be concrete, hands-on, and verifiable:
-     * named deliverable: specific artifact produced (e.g. "Forward Kinematics Matrix Calculation Sheet", "ATmega328P Clock Circuit", "Breadboard Wiring Diagram", "Python Trajectory Script").
-     * specific input/data: exact parameters, voltages, formulas, or test inputs provided to the student.
-     * expectedOutput: explicit, verifiable result or observation that is DIFFERENT from the instruction text (e.g., "Multimeter reads 4.95V-5.05V across VCC and GND pins", "Console outputs X=19.49cm, Y=14.57cm at theta1=30, theta2=45").
+   - Every In-Lab step MUST be concrete, hands-on, topic-specific, and verifiable:
+     * task: Clear, actionable numbered procedural instruction with real technical steps.
+     * deliverable: Specific physical or digital artifact produced (e.g., "C++ Linked List Implementation (.cpp)", "Database ERD Diagram", "Network Topology File").
+     * inputData: Exact parameters, code snippets, datasets, or test inputs provided to the student.
+     * expectedOutput: Explicit, verifiable result or observation that is DIFFERENT from the instruction text.
 
 4. STRUCTURE & POINT ALLOCATION:
-   - Pre-Lab: exactly 20 points total (e.g. 4 questions of 5 pts). Tests prior conceptual lecture knowledge.
+   - Pre-Lab: exactly 20 points total (e.g. 4 questions of 5 pts). Tests prior conceptual knowledge of the week's topic.
    - In-Lab: exactly 50 points total (e.g. 5 steps of 10 pts). Hands-on laboratory execution.
-   - Post-Lab: exactly 30 points total (e.g. 3 questions of 10 pts). Deep analysis, evaluation, and reflection.
+   - Post-Lab & Knowledge Check: exactly 30 points total (e.g. 3 questions of 10 pts). Deep analysis, evaluation, and mandatory weekly Knowledge Check questions with model answers.
 
 5. OFFICIAL RUBRIC:
    - 4/3/2/1/0 rubric scale (4=Exemplary, 3=Acceptable, 2=Developing, 1=Beginning, 0=No Output) using official criteria ("Task Completion" & "Demonstration of Concepts", or "Program Correctness" & "Program Readability").
 
-6. SIGNATORY BLOCK:
+6. SIGNATORY BLOCK & DETERMINISM:
    - Official STI WNU Signatories: Prepared by Faculty/Instructor, Verified by Program Head CICT, Approved by Dean CICT.
+   - Use deterministic generation: preserve consistent section order, terminology, questions, and procedures for identical inputs.
 
 STRICT JSON OUTPUT:
 Return ONLY valid JSON matching the exact schema specified, with no markdown fences, no preamble, and no trailing comments.`;
@@ -930,8 +965,8 @@ RETURN PURE JSON ONLY:
 }`;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: model || 'gpt-4o-mini',
+    const completion = await createChatCompletionWithRetry(openai, {
+      model: model || getOpenAIModel(),
       messages: [
         { role: 'system', content: 'You are a strict STI WNU Academic Auditor. Output pure JSON only.' },
         { role: 'user', content: auditPrompt },
@@ -963,11 +998,12 @@ app.post('/api/generate-syllabus-lab', async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   req.setTimeout(180000);
   try {
-    const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
-    if (!apiKey || apiKey === 'your_openai_api_key_here') {
-      return res.status(500).json({
+    const apiKey = getOpenAIKey();
+    if (!apiKey) {
+      return res.status(401).json({
+        ok: false,
         success: false,
-        error: 'OpenAI API key is missing on the server. Please check OPENAI_API_KEY in .env.local.',
+        error: 'OpenAI API key is missing or invalid on the server. Please set OPENAI_API_KEY in .env.',
       });
     }
 
@@ -998,9 +1034,20 @@ app.post('/api/generate-syllabus-lab', async (req, res) => {
 
     // Build the fixed topic contract for this single week
     const cleanWeek = String(week || 'Week 1').trim();
-    const cleanSubtopics = Array.isArray(topic?.subtopics) && topic.subtopics.length > 0
+    const rawSubtopics = Array.isArray(topic?.subtopics) && topic.subtopics.length > 0
       ? topic.subtopics
       : (Array.isArray(subtopics) && subtopics.length > 0 ? subtopics : [topicTitle]);
+    const cleanSubtopics = rawSubtopics
+      .map((s) => String(s || '').trim())
+      .filter((s) => s && !/^Reference File:/i.test(s));
+    if (cleanSubtopics.length === 0) cleanSubtopics.push(topicTitle);
+
+    const rawSourceText = String(sourceContent || '').trim();
+    const cleanSourceExcerpt = rawSourceText
+      ? rawSourceText.slice(0, 12000)
+      : '';
+    const cleanDesc = String(description || '').trim();
+    const safeDesc = /^Reference File:/i.test(cleanDesc) ? '' : cleanDesc;
 
     const cleanObjectives = Array.isArray(topic?.objectives) && topic.objectives.length > 0
       ? topic.objectives
@@ -1040,6 +1087,10 @@ Authorized Subtopics: ${JSON.stringify(topicContract.subtopics)}
 Authorized Learning Objectives:
 ${topicContract.learningObjectives.map((lo, i) => `LO${i + 1}: ${lo}`).join('\n')}
 Mapped Course Outcomes: ${JSON.stringify(topicContract.courseOutcomes)}
+${safeDesc ? `Topic Description: ${safeDesc}\n` : ''}${cleanSourceExcerpt ? `\nFULL SYLLABUS / REFERENCE MATERIAL CONTEXT (Read the entire syllabus to understand the course progression, then generate ONLY for ${topicContract.week} — "${topicContract.topicTitle}" and its exact subtopics ${JSON.stringify(topicContract.subtopics)}. Do NOT generate generic filler or mix topics from other weeks):\n"""\n${cleanSourceExcerpt}\n"""\n` : ''}
+STRICT ALIGNMENT REQUIREMENT:
+- Base every Pre-Lab question, In-Lab step, and Post-Lab / Knowledge Check question STRICTLY and EXCLUSIVELY on "${topicContract.topicTitle}" and its subtopics (${topicContract.subtopics.join(', ')}) for ${topicContract.week}.
+- Do NOT generate general course-overview activities, and NEVER generate questions or tasks about the syllabus document itself, STIWNU/CICT vision/mission, institutional policies, grading system, or topics from other weeks.
 
 Points Breakdown: Pre-Lab = ${preLabPts} pts, In-Lab = ${inLabPts} pts, Post-Lab = ${postLabPts} pts.
 
@@ -1132,7 +1183,7 @@ REQUIRED JSON STRUCTURE:
 }`;
 
     const openai = new OpenAI({ apiKey });
-    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    const model = getOpenAIModel();
 
     console.log(`[SmartLab Backend] Generating syllabus-aligned lab for: "${topicTitle}" (${subjectCode}) Week: ${cleanWeek} using model ${model}`);
 
@@ -1144,7 +1195,7 @@ REQUIRED JSON STRUCTURE:
 
     while (retries <= maxRetries) {
       const userPrompt = buildGenerationPrompt(auditFeedback);
-      const completion = await openai.chat.completions.create({
+      const completion = await createChatCompletionWithRetry(openai, {
         model,
         messages: [
           { role: 'system', content: SYLLABUS_SYSTEM_PROMPT },
@@ -1221,6 +1272,7 @@ REQUIRED JSON STRUCTURE:
 app.post('/api/generate-week-block-manual', async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   req.setTimeout(180000);
+  res.setTimeout(180000);
   try {
     const {
       courseCode,
@@ -1251,16 +1303,20 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
       labFocus: block.labFocus || null,
     };
 
-    const apiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
-    let openai = null;
-    if (apiKey && apiKey !== 'your_openai_api_key_here') {
-      openai = new OpenAI({ apiKey, timeout: 60000 });
+    const apiKey = getOpenAIKey();
+    if (!apiKey) {
+      return res.status(401).json({
+        ok: false,
+        success: false,
+        error: 'OpenAI API key is missing or invalid on the server. Please set OPENAI_API_KEY in .env.',
+      });
     }
+    const openai = new OpenAI({ apiKey, timeout: 150000 });
 
     const course = { code: courseCode, title: courseTitle || courseCode };
     const manual = await generateUniqueWeekBlockManual({
       openai,
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      model: getOpenAIModel(),
       course,
       block: cleanBlock,
       uploadedReference: typeof uploadedReference === 'string' ? uploadedReference : '',
@@ -1274,11 +1330,17 @@ app.post('/api/generate-week-block-manual', async (req, res) => {
     return res.json({
       ok: true,
       success: true,
+      offlineTemplate: Boolean(manual.offlineTemplate),
       manual,
     });
   } catch (error) {
     console.error('[SmartLab Backend] Full stack trace in /api/generate-week-block-manual:\n', error.stack || error);
-    return res.status(500).json({ ok: false, error: error.message || 'Generation failed', success: false });
+    const statusCode = error?.status || error?.statusCode || 500;
+    return res.status(statusCode >= 400 && statusCode < 600 ? statusCode : 500).json({
+      ok: false,
+      error: error.message || 'Generation failed',
+      success: false,
+    });
   }
 });
 
@@ -1393,10 +1455,41 @@ app.post('/api/syllabus/audit-subjects', async (req, res) => {
   }
 });
 
-// Start Express server
-app.listen(PORT, () => {
-  console.log(`[SmartLab Backend] Running on http://localhost:${PORT}`);
-  console.log(`[SmartLab Backend] Configured OpenAI Agent: ${process.env.OPENAI_AGENT_ID || 'agent_d6f3bb8574e34baf997f9216716f11105812941b99a74738a5'}`);
-  console.log(`[SmartLab Backend] OpenAI Key status: ${process.env.OPENAI_API_KEY ? 'Present' : 'Not set (will check .env.local)'}`);
-  console.log(`[SmartLab Backend] Codex Environment Key status: ${process.env.CODEX_API_KEY ? 'Present' : 'Not set'}`);
+// JSON 404 for unknown /api/* routes
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    ok: false,
+    success: false,
+    error: `Unknown API route: ${req.method} ${req.originalUrl}`,
+  });
 });
+
+// Global Express error handler (always JSON)
+app.use((err, req, res, next) => {
+  console.error('[SmartLab Backend] Unhandled error:', err?.stack || err);
+  if (res.headersSent) return next(err);
+  const status = err?.status || err?.statusCode || 500;
+  res.status(status >= 400 && status < 600 ? status : 500).json({
+    ok: false,
+    success: false,
+    error: err?.message || 'Internal server error',
+  });
+});
+
+export { app };
+export default app;
+
+// Start Express server only when executed directly
+const __filename = fileURLToPath(import.meta.url);
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() === path.resolve(__filename).toLowerCase();
+if (isDirectRun) {
+  app.listen(PORT, () => {
+    console.log(`[SmartLab Backend] Running on http://localhost:${PORT}`);
+    console.log(`[SmartLab Backend] Model: ${getOpenAIModel()}`);
+    console.log(`[SmartLab Backend] Configured OpenAI Agent: ${getOpenAIAgentId() || 'None (using Chat Completions)'}`);
+    console.log(`[SmartLab Backend] OpenAI Key status: ${getOpenAIKey() ? 'Present' : 'Not set'}`);
+    console.log(`[SmartLab Backend] Codex Environment Key status: ${process.env.CODEX_API_KEY ? 'Present' : 'Not set'}`);
+  });
+}

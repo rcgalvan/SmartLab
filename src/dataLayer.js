@@ -1467,6 +1467,8 @@ export async function createAdminAccount({
   fullName,
   email,
   department = "",
+  position = "Secretary",
+  programCode = "BSIT",
   username = "",
   password,
   createdBy = "",
@@ -1476,6 +1478,13 @@ export async function createAdminAccount({
     const em = String(email || "").trim().toLowerCase();
     if (!em) return { error: "Email address is required." };
     if (!password || password.length < 8) return { error: "Password must be at least 8 characters." };
+
+    const pos = String(position || "Secretary").trim();
+    const rawProg = String(programCode || "").trim().toUpperCase();
+    const normProg = pos === "Dean" ? "" : rawProg === "IT" ? "BSIT" : rawProg === "CS" ? "BSCS" : rawProg;
+    if (pos !== "Dean" && !normProg) {
+      return { error: `Program is required when position is ${pos}.` };
+    }
 
     const name = fullName || `${firstName || ""} ${lastName || ""}`.trim() || "Admin";
     const uname = (username || em.split("@")[0]).toLowerCase().replace(/[^a-z0-9._-]/g, "");
@@ -1497,7 +1506,9 @@ export async function createAdminAccount({
         email: em,
         username: uname,
         role: "admin",
-        department: department || "",
+        position: pos,
+        programCode: normProg,
+        department: pos === "Dean" ? "All Programs" : normProg || department || "",
         password: hashPassword(password),
         status: "active",
         accountStatus: "active",
@@ -1531,7 +1542,7 @@ export async function createAdminAccount({
         id: Date.now() + Math.random(),
         actorName: createdByName || "Super Admin",
         action: "Created Admin Account",
-        target: `${name} (${em})`,
+        target: `${name} (${em}) — ${pos}${normProg ? ` (${normProg})` : " (All Programs)"}`,
         at: nowISO(),
       });
     }
@@ -2911,10 +2922,10 @@ export function addSubjectSection(subjectId, sectionName) {
   const sub = (DB.subjects || []).find((s) => String(s.id) === String(subjectId));
   if (!sub) throw new Error("Subject not found.");
   const existing = Array.isArray(sub.sections) ? sub.sections : [];
-  if (existing.length >= MAX_SECTIONS_PER_SUBJECT) {
-    throw new Error(`Maximum of ${MAX_SECTIONS_PER_SUBJECT} sections per subject reached.`);
-  }
-  if (existing.some((x) => String(x).trim().toLowerCase() === clean.toLowerCase())) {
+  if (existing.some((x) => {
+    const label = typeof x === "object" ? String(x.name || x.section || "") : String(x);
+    return label.trim().toLowerCase() === clean.toLowerCase();
+  })) {
     throw new Error(`Section "${clean}" already exists for ${sub.code}.`);
   }
   DB.subjects = (DB.subjects || []).map((s) =>
@@ -3157,10 +3168,10 @@ export function removeSubjectAssignment(assignmentId) {
       if (String(s.id) !== String(target.subjectId)) return s;
       const updatedSecs = Array.isArray(s.sections)
         ? s.sections.map((x) => {
-            if (typeof x !== "object") return x;
-            const nm = String(x.name || x.section || "").trim().toLowerCase();
-            return nm === secNameLower ? { ...x, facultyId: null, facultyName: null } : x;
-          })
+          if (typeof x !== "object") return x;
+          const nm = String(x.name || x.section || "").trim().toLowerCase();
+          return nm === secNameLower ? { ...x, facultyId: null, facultyName: null } : x;
+        })
         : s.sections;
       return {
         ...s,
@@ -3232,11 +3243,21 @@ export function getFacultySubjects(facultyId, schoolYearId = null) {
     );
   }
 
-  const assignments = (DB.subjectAssignments || []).filter(
-    (a) =>
-      (String(a.facultyId) === String(facultyId) || (facultyUser?.email && a.facultyEmail === facultyUser.email)) &&
-      (String(a.schoolYearId) === String(syId) || a.schoolYearName === syObj.schoolYearName)
+  const normDash = (v) => String(v || "").replace(/[–—]/g, "-").trim();
+  const syNameNorm = normDash(syObj.schoolYearName);
+  const facultyIds = new Set(
+    [facultyId, facultyUser?.id, facultyUser?.uid].filter(Boolean).map(String)
   );
+
+  const assignments = (DB.subjectAssignments || []).filter((a) => {
+    const matchesFaculty =
+      facultyIds.has(String(a.facultyId)) ||
+      (facultyUser?.email && a.facultyEmail === facultyUser.email);
+    const matchesSY =
+      String(a.schoolYearId) === String(syId) ||
+      (a.schoolYearName && normDash(a.schoolYearName) === syNameNorm);
+    return matchesFaculty && matchesSY;
+  });
 
   const baseSubjects = DB.subjects || [];
   let matchedSubjects = [];

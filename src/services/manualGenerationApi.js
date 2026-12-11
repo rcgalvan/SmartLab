@@ -9,7 +9,7 @@ const API_BASE = (typeof import.meta !== "undefined" && import.meta.env?.VITE_AP
   ? String(import.meta.env.VITE_API_URL).replace(/\/$/, "")
   : "";
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 180000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -60,7 +60,7 @@ export async function generateManualOutline(params) {
   const res = await fetchWithTimeout(`${API_BASE}/api/manual/generate-outline`, {
     method: 'POST',
     body: fd,
-  }, 120000);
+  }, 180000);
 
   return parseSafeJsonResponse(res, "generateManualOutline");
 }
@@ -90,7 +90,7 @@ export async function generateFullManualFromApprovedOutline(params) {
   const res = await fetchWithTimeout(`${API_BASE}/api/manual/generate-full`, {
     method: 'POST',
     body: fd,
-  }, 120000);
+  }, 180000);
 
   return parseSafeJsonResponse(res, "generateFullManualFromApprovedOutline");
 }

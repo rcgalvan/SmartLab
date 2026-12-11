@@ -1,68 +1,29 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-function apiFallbackPlugin() {
-  return {
-    name: 'api-fallback-plugin',
-    configureServer(server) {
-      server.middlewares.use('/api/generate-week-block-manual', async (req, res, next) => {
-        if (req.method !== 'POST') return next();
-
-        // Check if standalone server on port 3001 is answering
-        try {
-          const probe = await fetch('http://localhost:3001/api/health', {
-            signal: AbortSignal.timeout(400),
-          });
-          if (probe.ok) {
-            // Port 3001 is active; pass to Vite proxy
-            return next();
-          }
-        } catch (e) {
-          // Port 3001 is inactive; handle in-process
-        }
-
-        let body = '';
-        req.on('data', (chunk) => {
-          body += chunk;
-        });
-        req.on('end', async () => {
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          try {
-            const data = JSON.parse(body || '{}');
-            const { courseCode, courseTitle, block, uploadedReference = '', existingCourseManuals = [] } = data;
-            if (!courseCode || !block) {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ ok: false, error: 'courseCode and block object are required.', success: false }));
-              return;
-            }
-            const course = { code: courseCode, title: courseTitle || courseCode };
-            const { generateUniqueWeekBlockManual } = await import('./server/manualGenerator.js');
-            const manual = await generateUniqueWeekBlockManual({
-              course,
-              block,
-              uploadedReference,
-              existingCourseManuals,
-            });
-            res.statusCode = 200;
-            res.end(JSON.stringify({ ok: true, success: true, manual }));
-          } catch (err) {
-            console.error('[Vite Dev API] Error generating manual:', err);
-            res.statusCode = 500;
-            res.end(JSON.stringify({ ok: false, error: err.message || 'Generation failed', success: false }));
-          }
-        });
-      });
-    },
-  };
-}
-
 export default defineConfig({
-  plugins: [react(), apiFallbackPlugin()],
+  plugins: [react()],
   server: {
     proxy: {
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
+        timeout: 240000,
+        proxyTimeout: 240000,
+        configure: (proxy) => {
+          proxy.on('error', (err, req, res) => {
+            if (!res.headersSent) {
+              res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+            }
+            res.end(
+              JSON.stringify({
+                ok: false,
+                success: false,
+                error: 'SmartLab backend is not running. Start it with npm run server.',
+              })
+            );
+          });
+        },
       },
     },
   },

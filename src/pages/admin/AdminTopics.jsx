@@ -7,6 +7,7 @@ import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 import { ADMIN_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
+import { getAdminProgramScope, matchesProgramScope } from "../../utils/programScope";
 
 export default function AdminTopics({ user, setPage, sidebar }) {
   const router = useRouter();
@@ -46,7 +47,12 @@ export default function AdminTopics({ user, setPage, sidebar }) {
     forceUpdate(n => n + 1);
   };
 
-  const topics = DB.topics.filter(t => !filterSub || String(t.subjectId) === String(filterSub));
+  const programScope = getAdminProgramScope(user);
+  const scopedSubjects = (DB.subjects || []).filter((s) => matchesProgramScope(s, programScope));
+  const scopedSubjectIds = new Set(scopedSubjects.map((s) => String(s.id)));
+  const topics = DB.topics.filter(
+    (t) => (!programScope || scopedSubjectIds.has(String(t.subjectId))) && (!filterSub || String(t.subjectId) === String(filterSub))
+  );
 
   return (
     <div className="layout">

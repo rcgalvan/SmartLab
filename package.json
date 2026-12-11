@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "npm run dev:all",
+    "dev:all": "concurrently -k -n vite,api \"vite --host\" \"node server/index.js\"",
+    "dev:client": "vite --host",
     "server": "node server/index.js",
     "start": "node server/index.js",
     "build": "vite build",
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.5.0",
+    "concurrently": "^10.1.0",
     "sharp": "^0.35.5",
     "vite": "^6.3.0"
   }

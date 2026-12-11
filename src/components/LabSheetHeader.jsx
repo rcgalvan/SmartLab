@@ -41,7 +41,7 @@ export default function LabSheetHeader({ header, labMeta, defaultSubject, defaul
       {/* STI WNU CICT Header Stripe */}
       <div
         style={{
-          background: "linear-gradient(135deg, var(--pd) 0%, var(--p) 60%, var(--ac) 100%)",
+          background: "linear-gradient(135deg, #1F4E79 0%, #2E75B6 100%)",
           color: "#fff",
           padding: "16px 20px",
           display: "flex",

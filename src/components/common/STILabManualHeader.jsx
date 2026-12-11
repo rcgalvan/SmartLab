@@ -39,7 +39,7 @@ export default function STILabManualHeader({
               display: "block",
             }}
           />
-          <div style={{ lineHeight: 1.25, color: "#1e3a8a" }}>
+          <div style={{ lineHeight: 1.25, color: "#1F4E79" }}>
             <div style={{ fontSize: "15px", fontWeight: 700 }}>{CICT_STATEMENTS.college}</div>
             <div style={{ fontSize: "11.5px" }}>{CICT_STATEMENTS.address}</div>
             <div style={{ fontSize: "11.5px" }}>Tel. {CICT_STATEMENTS.telephone}</div>
@@ -53,7 +53,7 @@ export default function STILabManualHeader({
               {String(courseCode).toUpperCase()}
             </div>
           )}
-          <div style={{ fontSize: "10.5px", fontWeight: 700, color: isInstructorCopy ? "#92400e" : "#1e40af" }}>
+          <div style={{ fontSize: "10.5px", fontWeight: 700, color: isInstructorCopy ? "#C00000" : "#2E75B6" }}>
             {isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY"}
           </div>
         </div>

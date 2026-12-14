@@ -32,19 +32,29 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
   const topic = DB.topics.find(t => String(t.id) === String(sub.topicId) || String(t.id) === String(sub.labId));
   const subject = topic ? DB.subjects.find(s => String(s.id) === String(topic.subjectId)) : null;
 
+  // Normalize answers (supports both array format and key-indexed map format)
+  const answers = Array.isArray(sub.answers) && sub.answers.length > 0
+    ? sub.answers
+    : sub.answers && typeof sub.answers === "object"
+    ? Object.entries(sub.answers).map(([k, val]) => ({
+        questionId: Number.isNaN(Number(k)) ? k : Number(k) + 1,
+        answer: typeof val === "string" ? val : val?.answer || val?.text || JSON.stringify(val),
+        question: val?.question || null,
+      }))
+    : DB.answers.filter(a => String(a.submissionId) === String(sub.id));
+
   // Retrieve questions for this submission
   let questions = DB.questions.filter(q => (String(q.topicId) === String(sub.topicId) || String(q.topicId) === String(sub.labId)) && q.phase === sub.phase).sort((a, b) => (a.step || 0) - (b.step || 0));
-  if (questions.length === 0 && sub.answers && sub.answers.length > 0) {
-    questions = sub.answers.map((a, i) => ({
+  if (questions.length === 0 && answers.length > 0) {
+    questions = answers.map((a, i) => ({
       id: a.questionId || i + 1,
-      question: a.question || `Task / Step ${i + 1}`,
+      question: a.question || `${phaseName[sub.phase] || "Lab"} Item ${i + 1}`,
       points: a.points || 10,
       co: a.co || "CO1",
       phase: sub.phase,
     }));
   }
 
-  const answers = (sub.answers && sub.answers.length > 0) ? sub.answers : DB.answers.filter(a => String(a.submissionId) === String(sub.id));
   const proofs = sub.proofs || [];
 
   // Manual grading state initialized from existing record
@@ -168,18 +178,15 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                 </div>
               </div>
 
-              {/* Status & Quick Score Badge */}
+              {/* Status Badge */}
               <div style={{ textAlign: "right" }}>
                 <div className="mb6">
                   <span className={"badge " + (sub.status === "graded" ? "b-green" : sub.status === "returned" ? "b-red" : sub.status === "under_review" ? "b-purple" : "b-amber")} style={{ fontSize: ".82rem", padding: "6px 12px" }}>
-                    {sub.status === "graded" ? "Graded" : sub.status === "returned" ? "Returned for Revision" : sub.status === "under_review" ? "Under Review" : "Submitted (Waiting Review)"}
+                    {sub.status === "graded" ? "Reviewed" : sub.status === "returned" ? "Returned for Revision" : sub.status === "under_review" ? "Under Review" : "Submitted (Waiting Review)"}
                   </span>
                 </div>
-                <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--p)", lineHeight: 1.1 }}>
-                  {currentTotalEarned} / {totalMaxPoints} <span style={{ fontSize: ".9rem", fontWeight: 600, color: "var(--t2)" }}>pts</span>
-                </div>
-                <div className="txs tm mt2">
-                  {totalMaxPoints > 0 ? `${Math.round((currentTotalEarned / totalMaxPoints) * 100)}% Current Grade` : ""}
+                <div className="txs tm">
+                  {questions.length} Submitted Item{questions.length === 1 ? "" : "s"}
                 </div>
               </div>
             </div>
@@ -197,17 +204,16 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
         <div className="mb24">
           <div className="fb mb12" style={{ alignItems: "center" }}>
             <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
-              Evidence-Based Grading ({questions.length} Items)
+              Submitted Work &amp; Responses ({questions.length} Items)
             </h2>
             <span className="txs tm">
-              Assign scores strictly according to the verified proof of work uploaded by the student.
+              Read-only view of student answers and uploaded proof of work.
             </span>
           </div>
 
           {questions.map((q, i) => {
             const ans = answers.find(a => String(a.questionId) === String(q.id));
             const proof = proofs.find(p => String(p.questionId) === String(q.id)) || (proofs.length === 1 ? proofs[0] : null);
-            const maxPts = q.points || 5;
 
             return (
               <div key={q.id} className="card mb20" style={{ border: "1px solid var(--b1)", borderRadius: "var(--r2)", overflow: "hidden" }}>
@@ -220,25 +226,10 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                     <span className="badge b-purple" style={{ fontSize: ".72rem", fontWeight: 700 }}>
                       {q.co ? (q.co.startsWith("CO") ? q.co : `CO${q.co}`) : "CO1"}
                     </span>
-                    <span className="badge b-blue" style={{ fontSize: ".72rem" }}>
-                      Max {maxPts} pts
-                    </span>
                   </div>
-                  <div className="fac gap8">
-                    <label className="txs fw7 tm" style={{ textTransform: "uppercase" }}>Score Assigned:</label>
-                    <input
-                      type="number"
-                      className="fc"
-                      style={{ width: 75, padding: "4px 8px", fontSize: ".95rem", fontWeight: 700, textAlign: "center", minHeight: 32 }}
-                      min={0}
-                      max={maxPts}
-                      step="0.5"
-                      placeholder="0"
-                      value={itemScores[q.id] ?? ""}
-                      onChange={e => handleScoreChange(q.id, e.target.value, maxPts)}
-                    />
-                    <span className="txs fw7 tm">/ {maxPts}</span>
-                  </div>
+                  <span className="badge b-blue" style={{ fontSize: ".72rem" }}>
+                    Submitted Response
+                  </span>
                 </div>
 
                 {/* Side-by-Side Content Grid */}
@@ -383,42 +374,10 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
         <div className="card mb24" style={{ border: "2px solid var(--p)", borderRadius: "var(--r2)" }}>
           <div className="card-h" style={{ background: "var(--px)", padding: "14px 20px" }}>
             <h3 style={{ margin: 0, color: "var(--p)" }}>
-              Official Instructor Evaluation & Rubric Grading
+              Instructor Submission Review &amp; Remarks
             </h3>
           </div>
           <div className="card-b" style={{ padding: "20px 24px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginBottom: 20 }}>
-              {/* Rubric Criteria Selector */}
-              <div>
-                <label className="fl" style={{ fontWeight: 700 }}>STI WNU CICT Grading Rubric Level</label>
-                <select
-                  className="fc"
-                  value={rubricCriteria}
-                  onChange={e => setRubricCriteria(e.target.value)}
-                  style={{ fontWeight: 600 }}
-                >
-                  <option value="4 - Exemplary">4 - Exemplary (100% complete; comprehensive proof & accurate verification)</option>
-                  <option value="3 - Proficient">3 - Proficient (75% complete; working solution verified with minor observations)</option>
-                  <option value="2 - Developing">2 - Developing (50% complete; partial evidence or notable execution gaps)</option>
-                  <option value="1 - Beginning">1 - Beginning (&lt; 50% complete; minimal proof or critical procedure flaws)</option>
-                  <option value="0 - Incomplete">0 - Incomplete (No functional progress or missing required evidence)</option>
-                </select>
-              </div>
-
-              {/* Total Final Score Display */}
-              <div>
-                <label className="fl" style={{ fontWeight: 700 }}>Total Final Score (Sum of Items)</label>
-                <div className="fac gap12">
-                  <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "var(--p)", lineHeight: 1 }}>
-                    {currentTotalEarned} / {totalMaxPoints}
-                  </div>
-                  <span className="badge b-green" style={{ fontSize: ".85rem", padding: "4px 10px" }}>
-                    {totalMaxPoints > 0 ? `${Math.round((currentTotalEarned / totalMaxPoints) * 100)}%` : "0%"}
-                  </span>
-                </div>
-                <div className="txs tm mt4">Score is based exclusively on the instructor's assessment of student proof.</div>
-              </div>
-            </div>
 
             {/* Remarks / Feedback */}
             <div className="fg mb20">
@@ -458,15 +417,6 @@ export default function ViewSubmission({ user, subId, setPage, sidebar }) {
                   disabled={saving}
                 >
                   Return for Revision
-                </button>
-
-                <button
-                  className="btn btn-success btn-lg"
-                  onClick={() => saveGrading("graded")}
-                  disabled={saving}
-                  style={{ minHeight: 44, fontWeight: 700, padding: "10px 24px" }}
-                >
-                  {saving ? "Saving..." : "Save Grade & Mark as Graded"}
                 </button>
               </div>
             </div>

@@ -12,6 +12,7 @@ import { useRouter } from "../hooks/useRouter";
 import { ROUTES } from "../routes/routeConfig";
 import StudentManualDocument from "./manual/StudentManualDocument";
 import SchoolYearFilter from "./common/SchoolYearFilter";
+import { injectManualsStyle } from "./InstructorManuals";
 import {
   getActiveSchoolYear,
   DB,
@@ -70,6 +71,9 @@ export default function StudentManualsView({
   const [blockManuals, setBlockManuals] = useState({}); // { [blockId]: manualData }
   const [selectedBlockId, setSelectedBlockId] = useState(null);
   const [courseTab, setCourseTab] = useState("courses"); // "courses" | "completed"
+  const [courseSearch, setCourseSearch] = useState("");
+  const [courseProgressFilter, setCourseProgressFilter] = useState("all");
+  const [courseSemesterFilter, setCourseSemesterFilter] = useState("all");
   const [loading, setLoading] = useState(false);
 
   // Interactive Runner State (ONE AT A TIME)
@@ -81,6 +85,11 @@ export default function StudentManualsView({
   const [proofs, setProofs] = useState({});
   const [submittedPhases, setSubmittedPhases] = useState({});
   const [showSummary, setShowSummary] = useState(false);
+
+  // Inject shared SmartLab manual card styles matching Instructor Lab Manuals
+  useEffect(() => {
+    injectManualsStyle();
+  }, []);
 
   // Load courses for the selected school year
   useEffect(() => {
@@ -195,7 +204,22 @@ export default function StudentManualsView({
       (courseProgressMap[c.code]?.total ?? 0) > 0
   );
 
-  const visibleCourses = courseTab === "courses" ? enrolledCourses : completedCourses;
+  const visibleCourses = (courseTab === "courses" ? enrolledCourses : completedCourses).filter((c) => {
+    const q = courseSearch.trim().toLowerCase();
+    const prog = courseProgressMap[c.code] || { pct: 0, published: 0, total: 0 };
+    if (courseProgressFilter === "in_progress" && !(prog.pct > 0 && prog.pct < 100)) return false;
+    if (courseProgressFilter === "not_started" && prog.pct !== 0) return false;
+    if (courseProgressFilter === "completed" && prog.pct !== 100) return false;
+    if (courseSemesterFilter !== "all") {
+      const sem = String(c.semester || "").toLowerCase();
+      if (!sem.includes(courseSemesterFilter.toLowerCase())) return false;
+    }
+    if (q) {
+      const hay = `${c.code || ""} ${c.title || ""} ${c.name || ""} ${c.description || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   // Flattened questions for interactive runner by phase
   const getPhaseQuestions = (phase) => {
@@ -316,20 +340,72 @@ export default function StudentManualsView({
         {/* ==================================================================== */}
         {!detailCourseCode && !selectedBlockId && !interactiveMode && (
           <>
-            {/* ── Pill Tab Switcher: Courses / Completed ── */}
-            <div className="sl-pill-tabs">
+            {/* ── Pill Tab Switcher & Search/Filter Bar ── */}
+            <div className="fac gap7 mb16" style={{ flexWrap: "wrap" }}>
               <button
-                className={"sl-pill-tab" + (courseTab === "courses" ? " active" : "")}
+                type="button"
+                className={`btn btn-sm ${courseTab === "courses" ? "btn-primary" : "btn-outline"}`}
                 onClick={() => setCourseTab("courses")}
               >
-                Courses <span className="sl-pill-count">{enrolledCourses.length}</span>
+                Courses ({enrolledCourses.length})
               </button>
               <button
-                className={"sl-pill-tab" + (courseTab === "completed" ? " active" : "")}
+                type="button"
+                className={`btn btn-sm ${courseTab === "completed" ? "btn-primary" : "btn-outline"}`}
                 onClick={() => setCourseTab("completed")}
               >
-                Completed <span className="sl-pill-count">{completedCourses.length}</span>
+                Completed ({completedCourses.length})
               </button>
+            </div>
+
+            <div className="card mb16">
+              <div className="card-b" style={{ padding: "12px 16px" }}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    className="fc"
+                    style={{ flex: "1 1 240px", minWidth: 180 }}
+                    placeholder="Search course code, title, or description..."
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                  />
+                  <select
+                    className="fc"
+                    style={{ width: 170 }}
+                    value={courseSemesterFilter}
+                    onChange={(e) => setCourseSemesterFilter(e.target.value)}
+                  >
+                    <option value="all">All Semesters</option>
+                    <option value="1st">1st Semester</option>
+                    <option value="2nd">2nd Semester</option>
+                    <option value="summer">Summer</option>
+                  </select>
+                  <select
+                    className="fc"
+                    style={{ width: 175 }}
+                    value={courseProgressFilter}
+                    onChange={(e) => setCourseProgressFilter(e.target.value)}
+                  >
+                    <option value="all">All Progress</option>
+                    <option value="not_started">Not Started (0%)</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed (100%)</option>
+                  </select>
+                  {(courseSearch || courseSemesterFilter !== "all" || courseProgressFilter !== "all") && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        setCourseSearch("");
+                        setCourseSemesterFilter("all");
+                        setCourseProgressFilter("all");
+                      }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             {loading ? (

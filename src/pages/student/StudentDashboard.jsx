@@ -50,6 +50,9 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   const [quickCode, setQuickCode] = useState("");
   const [quickMsg, setQuickMsg] = useState(null);
   const [mustChangePw, setMustChangePw] = useState(() => Boolean(user?.mustChangePassword));
+  const [subjectSearch, setSubjectSearch] = useState("");
+  const [subjectInstructorFilter, setSubjectInstructorFilter] = useState("all");
+  const [subjectYearFilter, setSubjectYearFilter] = useState("all");
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -67,6 +70,22 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   const enrolled = (DB.enrollments || []).filter((e) => String(e.studentId) === String(user.id));
   // All 8 curriculum subjects are automatically enrolled system-wide for students
   const mySubjects = allSubjects;
+  const filteredMySubjects = mySubjects.filter((sub) => {
+    const q = subjectSearch.trim().toLowerCase();
+    const fac = getAssignedFaculty(sub.id, currentSY?.id);
+    const facName = fac?.name || "";
+    if (subjectInstructorFilter === "assigned" && !facName) return false;
+    if (subjectInstructorFilter === "unassigned" && facName) return false;
+    if (subjectYearFilter !== "all") {
+      const yl = String(sub.yearLevel || sub.year || "").toLowerCase();
+      if (!yl.includes(subjectYearFilter.toLowerCase())) return false;
+    }
+    if (q) {
+      const hay = `${sub.code || ""} ${sub.title || ""} ${sub.name || ""} ${facName}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
   const availableSubjects = allSubjects.filter((s) => !enrolled.some((e) => String(e.subjectId) === String(s.id)));
 
   // Filter only published topics for enrolled subjects in read-only access
@@ -214,7 +233,7 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
         <div className="fb mb16" style={{ alignItems: "center" }}>
           <div>
             <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
-              My Enrolled Subjects ({mySubjects.length})
+              My Enrolled Subjects ({filteredMySubjects.length}{filteredMySubjects.length !== mySubjects.length ? ` of ${mySubjects.length}` : ""})
             </h2>
             <p className="txs tm" style={{ margin: "4px 0 0" }}>
               Active courses for academic year <strong>{currentSY.schoolYearName}</strong>.
@@ -226,6 +245,58 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
             </button>
           )}
         </div>
+
+        {mySubjects.length > 0 && (
+          <div className="card mb16">
+            <div className="card-b" style={{ padding: "12px 16px" }}>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                <input
+                  type="text"
+                  className="fc"
+                  style={{ flex: "1 1 240px", minWidth: 180 }}
+                  placeholder="Search subject code, title, or instructor..."
+                  value={subjectSearch}
+                  onChange={(e) => setSubjectSearch(e.target.value)}
+                />
+                <select
+                  className="fc"
+                  style={{ width: 170 }}
+                  value={subjectYearFilter}
+                  onChange={(e) => setSubjectYearFilter(e.target.value)}
+                >
+                  <option value="all">All Year Levels</option>
+                  <option value="1">1st Year</option>
+                  <option value="2">2nd Year</option>
+                  <option value="3">3rd Year</option>
+                  <option value="4">4th Year</option>
+                </select>
+                <select
+                  className="fc"
+                  style={{ width: 180 }}
+                  value={subjectInstructorFilter}
+                  onChange={(e) => setSubjectInstructorFilter(e.target.value)}
+                >
+                  <option value="all">All Instructors</option>
+                  <option value="assigned">Assigned Only</option>
+                  <option value="unassigned">Unassigned Only</option>
+                </select>
+                {(subjectSearch || subjectYearFilter !== "all" || subjectInstructorFilter !== "all") && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setSubjectSearch("");
+                      setSubjectYearFilter("all");
+                      setSubjectInstructorFilter("all");
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {mySubjects.length === 0 ? (
           <div className="card mb24" style={{ padding: "28px 20px", textAlign: "center", background: "#EFF6FF", border: "1px dashed #93C5FD", borderRadius: 14 }}>
@@ -250,9 +321,14 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
               </button>
             </form>
           </div>
+        ) : filteredMySubjects.length === 0 ? (
+          <div className="card mb24" style={{ padding: "28px 20px", textAlign: "center" }}>
+            <h3 style={{ margin: "0 0 6px" }}>No matching subjects</h3>
+            <p className="txs tm" style={{ margin: 0 }}>Try adjusting your search or filter selections.</p>
+          </div>
         ) : (
           <div className="lab-grid mb28">
-            {mySubjects.map((sub) => {
+            {filteredMySubjects.map((sub) => {
               const faculty = getAssignedFaculty(sub.id, currentSY.id);
               const subTopics = DB.topics.filter(
                 (t) => String(t.subjectId) === String(sub.id) && t.status === "published"

@@ -1,5 +1,5 @@
 import React from "react";
-import { STI_LETTERHEAD } from "../../services/stiLetterhead";
+import stiWnuLogo from "../../assets/sti-wnu-logo.png";
 import { CICT_STATEMENTS } from "../../constants/syllabusConfig";
 
 /**
@@ -29,14 +29,14 @@ export default function STILabManualHeader({
         {/* Top Left: STI WNU Logo + CICT College Name, Address & Telephone */}
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <img
-            src={STI_LETTERHEAD}
+            src={stiWnuLogo}
             alt="STI West Negros University"
             style={{
               height: 54,
-              maxWidth: "100%",
               width: "auto",
               objectFit: "contain",
               display: "block",
+              flexShrink: 0,
             }}
           />
           <div style={{ lineHeight: 1.25, color: "#1F4E79" }}>
@@ -46,16 +46,13 @@ export default function STILabManualHeader({
           </div>
         </div>
 
-        {/* Top Right: Copy Version Indicator */}
+        {/* Top Right: Course Code */}
         <div style={{ textAlign: "right" }}>
           {courseCode && (
             <div style={{ fontSize: "12px", fontWeight: 700, color: "#000000" }}>
               {String(courseCode).toUpperCase()}
             </div>
           )}
-          <div style={{ fontSize: "10.5px", fontWeight: 700, color: isInstructorCopy ? "#C00000" : "#2E75B6" }}>
-            {isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY"}
-          </div>
         </div>
       </div>
 

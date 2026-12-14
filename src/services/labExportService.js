@@ -274,7 +274,7 @@ export async function exportLabToPdf({
   doc.setFontSize(8);
   doc.setTextColor(0, 0, 0);
   doc.text(
-    isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
+    "",
     pageWidth - margin,
     y + 5,
     { align: "right" }
@@ -743,7 +743,6 @@ export async function exportLabToDocx({
   children.push(
     makePara(CICT_STATEMENTS.college, true, AlignmentType.LEFT, 22),
     makePara(`${CICT_STATEMENTS.address} | Tel. ${CICT_STATEMENTS.telephone}`, false, AlignmentType.LEFT, 17),
-    makePara(isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY", true, AlignmentType.RIGHT, 16),
     makePara("LABORATORY MANUAL & COURSE SYLLABUS", true, AlignmentType.CENTER, 24)
   );
 

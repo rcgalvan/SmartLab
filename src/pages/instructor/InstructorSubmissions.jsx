@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AppIcon from "../../components/common/AppIcon";
-import { DB } from "../../dataLayer";
+import { DB, subscribeDB, getFacultySubjects } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import { CENTRAL_SUBJECTS } from "../../constants/subjects";
 import { phaseName, phaseBadge } from "../../utils/constants";
@@ -11,7 +11,11 @@ import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 export default function InstructorSubmissions({ user, setPage, sidebar }) {
   const router = useRouter();
-  const mySubjects = (DB.subjects || []).filter(s => s.instructorId === user.id);
+  const [, setTick] = useState(0);
+  useEffect(() => subscribeDB(() => setTick((t) => t + 1)), []);
+
+  const assigned = getFacultySubjects(user?.id);
+  const mySubjects = assigned.length > 0 ? assigned : (DB.subjects || []).filter(s => s.instructorId === user.id);
   const myTopics = DB.topics.filter(t => mySubjects.some(s => s.id === t.subjectId));
   const [filter, setFilter] = useState({ topicId: "", phase: "", status: "" });
 
@@ -47,7 +51,7 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
         <BackButton label="Back to Dashboard" fallback={ROUTES.INSTRUCTOR.DASHBOARD} onBack={() => setPage ? setPage("dashboard") : router?.navigate(ROUTES.INSTRUCTOR.DASHBOARD)} />
         <div className="ph">
           <h1>Student Submissions</h1>
-          <p>Review student responses alongside their uploaded proof of work. All grading is manual based on submitted evidence.</p>
+          <p>Review student responses and uploaded proof of work submitted for your laboratory activities.</p>
         </div>
         <div className="card mb20">
           <div className="card-b" style={{ padding: "14px 18px" }}>
@@ -101,7 +105,6 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
                       <th>Phase</th>
                       <th>Proof Files</th>
                       <th>Status</th>
-                      <th>Manual Score</th>
                       <th>Submitted Date</th>
                       <th>Action</th>
                     </tr>
@@ -151,22 +154,10 @@ export default function InstructorSubmissions({ user, setPage, sidebar }) {
                               {statusLabel[sub.status] || sub.status}
                             </span>
                           </td>
-                          <td>
-                            {hasScore ? (
-                              <>
-                                <span style={{ fontWeight: 700, color: pctColor, fontSize: ".95rem" }}>{pct}%</span>
-                                <div className="txs tm">{sub.score} / {maxPts} pts</div>
-                              </>
-                            ) : (
-                              <span className="txs tm" style={{ fontStyle: "italic", color: "var(--t2)" }}>
-                                {sub.status === "returned" ? "Needs Revision" : "Pending Review"}
-                              </span>
-                            )}
-                          </td>
                           <td className="txs tl">{sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString() : "—"}</td>
                           <td>
                             <button className="btn btn-primary btn-sm" onClick={() => setPage("view_sub:" + sub.id)}>
-                              Review & Grade →
+                              View Submission →
                             </button>
                           </td>
                         </tr>

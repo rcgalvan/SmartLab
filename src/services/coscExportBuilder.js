@@ -169,7 +169,7 @@ export async function exportCos1003ToDocx({
                       children: [
                         new ImageRun({
                           data: logoBytes,
-                          transformation: { width: 88, height: 48 },
+                          transformation: { width: 56, height: 48 },
                         }),
                       ],
                     }),
@@ -211,7 +211,7 @@ export async function exportCos1003ToDocx({
                   alignment: AlignmentType.RIGHT,
                   children: [
                     new TextRun({
-                      text: isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
+                      text: "",
                       bold: true,
                       font: ARIAL,
                       size: 16,
@@ -1061,10 +1061,10 @@ export async function exportCos1003ToPdf({
   let y = mTop;
   if (logoB64) {
     try {
-      doc.addImage(logoB64, "PNG", mLeft, y - 8, 72, 39);
+      doc.addImage(logoB64, "PNG", mLeft, y - 8, 49, 42);
     } catch { /* ignore */ }
   }
-  const textX = mLeft + 82;
+  const textX = mLeft + 60;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.setTextColor(31, 78, 121);
@@ -1085,7 +1085,7 @@ export async function exportCos1003ToPdf({
   doc.setFontSize(8);
   doc.setTextColor(isInstructorCopy ? 192 : 46, isInstructorCopy ? 0 : 117, isInstructorCopy ? 0 : 182);
   doc.text(
-    isInstructorCopy ? "INSTRUCTOR VERSION – WITH ANSWER KEY" : "STUDENT VERSION – WITHOUT ANSWER KEY",
+    "",
     pageW - mRight,
     y + 16,
     { align: "right" }

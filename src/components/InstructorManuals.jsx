@@ -321,7 +321,7 @@ const MANUALS_STYLE = `
 
 `;
 
-function injectStyle() {
+export function injectManualsStyle() {
   let s = document.getElementById("sl-manuals-style");
   if (!s) {
     s = document.createElement("style");
@@ -330,6 +330,8 @@ function injectStyle() {
   }
   s.textContent = MANUALS_STYLE;
 }
+
+const injectStyle = injectManualsStyle;
 
 /* ── SVG progress ring ── */
 function ProgressRing({ pct = 0, size = 26, stroke = 3 }) {

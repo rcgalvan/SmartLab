@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import ConfirmModal from "./common/ConfirmModal";
 
 /**
  * Mandatory Syllabus Review Screen
@@ -23,8 +24,15 @@ export default function SyllabusReviewModal({
   });
 
   const [activeTab, setActiveTab] = useState("blocks"); // "blocks" | "course" | "cos" | "exams"
-  const [editingBlockId, setEditingBlockId] = useState(null);
   const [mergeConfirm, setMergeConfirm] = useState(null);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   // Field setters
   const updateCourseField = (field, value) => {
@@ -164,162 +172,102 @@ export default function SyllabusReviewModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.75)",
-        zIndex: 10000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "20px",
-        overflowY: "auto",
-      }}
-    >
-      <div
-        className="card"
-        style={{
-          maxWidth: 1100,
-          width: "100%",
-          maxHeight: "92vh",
-          display: "flex",
-          flexDirection: "column",
-          borderRadius: 12,
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
-          background: "#FFFFFF",
-          overflow: "hidden",
-        }}
-      >
-        {/* Header */}
-        <div
-          className="card-h fb fac"
-          style={{
-            padding: "18px 24px",
-            background: "linear-gradient(135deg, #1E3A8A 0%, #1E40AF 100%)",
-            color: "#FFFFFF",
-            borderBottom: "1px solid #1E3A8A",
-          }}
-        >
+    <div className="modal-bg">
+      <div className="modal" style={{ maxWidth: 980, width: "100%" }}>
+        {/* Modal Header (matches SmartLab standard .modal-h) */}
+        <div className="modal-h">
           <div>
-            <div className="fac gap8 mb4">
-              <span className="badge b-purple" style={{ background: "#F59E0B", color: "#1E1B4B", fontWeight: 800 }}>
-                Mandatory Review Screen
-              </span>
-              <span className="badge" style={{ background: "rgba(255,255,255,0.2)", color: "#FFFFFF" }}>
-                Syllabus Version {syllabus.version}
+            <div className="fac gap8 mb4" style={{ flexWrap: "wrap" }}>
+              <span className="badge b-blue">Syllabus Review</span>
+              <span className="badge b-purple">Version {syllabus.version}</span>
+              <span className="txs tm">
+                {syllabus.fileName} • {syllabus.weekBlocks?.length || 0} Week Blocks • {syllabus.exams?.length || 0} Exams
               </span>
             </div>
-            <h2 style={{ margin: 0, fontSize: "1.35rem", color: "#FFFFFF" }}>
+            <h3 style={{ margin: 0 }}>
               {syllabus.course.code} — {syllabus.course.title}
-            </h2>
-            <div className="txs mt2" style={{ color: "#E0E7FF" }}>
-              File: <strong>{syllabus.fileName}</strong> • {syllabus.weekBlocks?.length || 0} Week Blocks Detected • {syllabus.exams?.length || 0} Examination Rows Partitioned
-            </div>
+            </h3>
           </div>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={onClose}
             aria-label="Close syllabus review dialog"
-            style={{ color: "#FFFFFF", fontSize: "1.2rem" }}
           >
             ×
           </button>
         </div>
 
-        {/* Warning Callouts Banner */}
-        {syllabus.warnings && syllabus.warnings.length > 0 && (
-          <div
-            style={{
-              background: "#FFFBEB",
-              borderBottom: "1px solid #FDE68A",
-              padding: "14px 24px",
-            }}
-          >
-            <div className="fac gap8 fw7 mb6" style={{ color: "#B45309", fontSize: "0.9rem" }}>
-              <span></span>
-              <span>
+        {/* Scrollable Modal Body */}
+        <div className="modal-b">
+          {/* Warning Callouts Banner */}
+          {syllabus.warnings && syllabus.warnings.length > 0 && (
+            <div className="alert al-warn mb14">
+              <div className="fw7 mb4">
                 {syllabus.warnings.length} Parser Warning{syllabus.warnings.length !== 1 ? "s" : ""} Flagged for Review
-              </span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.82rem", lineHeight: 1.45 }}>
+                {syllabus.warnings.map((w, i) => (
+                  <li key={i}>
+                    <strong style={{ textTransform: "capitalize" }}>[{w.field}]:</strong> {w.issue}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul style={{ margin: 0, paddingLeft: 22, fontSize: "0.82rem", color: "#92400E", lineHeight: 1.45 }}>
-              {syllabus.warnings.map((w, i) => (
-                <li key={i} style={{ marginBottom: 4 }}>
-                  <strong style={{ textTransform: "capitalize" }}>[{w.field}]:</strong> {w.issue}
-                </li>
-              ))}
-            </ul>
+          )}
+
+          {/* Nav Tabs (matches SmartLab .mode-tabs) */}
+          <div className="mode-tabs mb16" style={{ flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={"mode-tab" + (activeTab === "blocks" ? " active" : "")}
+              onClick={() => setActiveTab("blocks")}
+            >
+              Week Blocks ({syllabus.weekBlocks?.length || 0})
+            </button>
+            <button
+              type="button"
+              className={"mode-tab" + (activeTab === "course" ? " active" : "")}
+              onClick={() => setActiveTab("course")}
+            >
+              Course Header & Details
+            </button>
+            <button
+              type="button"
+              className={"mode-tab" + (activeTab === "cos" ? " active" : "")}
+              onClick={() => setActiveTab("cos")}
+            >
+              Course Outcomes ({syllabus.courseOutcomes?.length || 0})
+            </button>
+            <button
+              type="button"
+              className={"mode-tab" + (activeTab === "exams" ? " active" : "")}
+              onClick={() => setActiveTab("exams")}
+            >
+              Exam Rows & Signatories
+            </button>
           </div>
-        )}
 
-        {/* Nav Tabs */}
-        <div
-          style={{
-            display: "flex",
-            gap: 12,
-            padding: "10px 24px",
-            background: "#F8FAFC",
-            borderBottom: "1px solid #E2E8F0",
-          }}
-        >
-          <button
-            type="button"
-            className={"btn btn-sm " + (activeTab === "blocks" ? "btn-primary" : "btn-outline")}
-            onClick={() => setActiveTab("blocks")}
-          >
-            Week Blocks ({syllabus.weekBlocks?.length || 0})
-          </button>
-          <button
-            type="button"
-            className={"btn btn-sm " + (activeTab === "course" ? "btn-primary" : "btn-outline")}
-            onClick={() => setActiveTab("course")}
-          >
-            ℹ️ Course Header & Details
-          </button>
-          <button
-            type="button"
-            className={"btn btn-sm " + (activeTab === "cos" ? "btn-primary" : "btn-outline")}
-            onClick={() => setActiveTab("cos")}
-          >
-            Course Outcomes ({syllabus.courseOutcomes?.length || 0})
-          </button>
-          <button
-            type="button"
-            className={"btn btn-sm " + (activeTab === "exams" ? "btn-primary" : "btn-outline")}
-            onClick={() => setActiveTab("exams")}
-          >
-            Exam Rows & Signatories
-          </button>
-        </div>
-
-        {/* Tab Content Body (Scrollable) */}
-        <div style={{ padding: "20px 24px", overflowY: "auto", flex: 1 }}>
           {/* TAB 1: Week Blocks */}
           {activeTab === "blocks" && (
             <div>
-              <div className="fb fac mb14">
+              <div className="fb fac mb14" style={{ flexWrap: "wrap", gap: 10 }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "1.05rem" }}>Syllabus Week Blocks</h3>
+                  <h4 style={{ margin: 0 }}>Syllabus Week Blocks</h4>
                   <p className="txs tm mt2">
-                    Review, edit, add, or merge blocks. Every block will generate its own dedicated manual or activity sheet.
+                    Review, edit, add, or merge blocks. Every block generates its own weekly activity.
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="btn btn-outline btn-sm"
+                  className="btn btn-primary btn-sm"
                   onClick={() => addBlock()}
-                  style={{ fontWeight: 700 }}
                 >
                   + Add Week Block
                 </button>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {syllabus.weekBlocks.map((b, idx) => {
                   const isGarbled =
                     (b.assessmentTasks || []).some((a) => /\b0\d\s*(?:Quiz|Performance Task)/i.test(a) || /NEEDS VERIFICATION/i.test(a));
@@ -330,34 +278,33 @@ export default function SyllabusReviewModal({
                       key={b.id || idx}
                       className="card"
                       style={{
-                        borderRadius: 8,
-                        border: isGarbled ? "2px solid #F59E0B" : "1px solid #CBD5E1",
+                        border: isGarbled ? "1.5px solid #F59E0B" : "1px solid var(--b1)",
                         background: isGarbled ? "#FFFBEB" : "#FFFFFF",
                       }}
                     >
-                      <div className="card-b" style={{ padding: "14px 18px" }}>
-                        <div className="fb fac mb8" style={{ flexWrap: "wrap", gap: 10 }}>
-                          <div className="fac gap8">
-                            <span className="badge b-blue fw7" style={{ fontSize: "0.85rem" }}>
+                      <div className="card-b" style={{ padding: "14px 16px" }}>
+                        <div className="fb fac mb12" style={{ flexWrap: "wrap", gap: 8 }}>
+                          <div className="fac gap8" style={{ flexWrap: "wrap" }}>
+                            <span className="badge b-blue fw7">
                               Block #{idx + 1}: {b.weeksLabel}
                             </span>
                             <select
-                              className="form-control"
-                              style={{ width: "auto", fontSize: "0.78rem", padding: "4px 8px", fontWeight: 700 }}
+                              className="fc"
+                              style={{ width: "auto", fontSize: "0.8rem", padding: "4px 10px", fontWeight: 600 }}
                               value={b.type || "laboratory"}
                               onChange={(e) => updateBlock(b.id, "type", e.target.value)}
                             >
                               <option value="laboratory">Laboratory (Manual)</option>
                               <option value="lecture">Lecture (Activity Sheet)</option>
                             </select>
-                            <span className="badge b-gray txs">⏱️ {b.hours || 3} hrs</span>
+                            <span className="badge b-gray">{b.hours || 3} hrs</span>
                             {isMerged && (
-                              <span className="badge b-purple txs">
+                              <span className="badge b-purple">
                                 {b.learningObjectives.length} LOs Mapped
                               </span>
                             )}
                             {isGarbled && (
-                              <span className="badge" style={{ background: "#F59E0B", color: "#1E1B4B", fontSize: "0.72rem" }}>
+                              <span className="badge b-amber">
                                 Needs Verification
                               </span>
                             )}
@@ -367,8 +314,7 @@ export default function SyllabusReviewModal({
                             {idx < syllabus.weekBlocks.length - 1 && (
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
-                                style={{ fontSize: "0.75rem", padding: "4px 8px" }}
+                                className="btn btn-outline btn-xs"
                                 onClick={() => setMergeConfirm({ idxA: idx, idxB: idx + 1, labelA: b.weeksLabel, labelB: syllabus.weekBlocks[idx + 1].weeksLabel })}
                                 title="Merge with next week block"
                               >
@@ -377,30 +323,30 @@ export default function SyllabusReviewModal({
                             )}
                             <button
                               type="button"
-                              className="btn btn-ghost btn-sm text-danger"
-                              style={{ fontSize: "0.75rem", padding: "4px 8px" }}
+                              className="btn btn-ghost btn-xs"
+                              style={{ color: "#dc2626" }}
                               onClick={() => deleteBlock(b.id)}
+                              title="Remove week block"
                             >
-                              </button>
+                              Remove
+                            </button>
                           </div>
                         </div>
 
                         {/* Editable Week Details */}
-                        <div className="grid2" style={{ gap: 12, marginBottom: 8 }}>
-                          <div>
-                            <label className="txs fw7 tm block mb2">Week Label</label>
+                        <div className="grid2" style={{ gap: 12, marginBottom: 10 }}>
+                          <div className="fg" style={{ marginBottom: 0 }}>
+                            <label className="fl">Week Label</label>
                             <input
-                              className="form-control"
-                              style={{ fontSize: "0.85rem" }}
+                              className="fc"
                               value={b.weeksLabel || ""}
                               onChange={(e) => updateBlock(b.id, "weeksLabel", e.target.value)}
                             />
                           </div>
-                          <div>
-                            <label className="txs fw7 tm block mb2">Topics (comma or bullet separated)</label>
+                          <div className="fg" style={{ marginBottom: 0 }}>
+                            <label className="fl">Topics (comma or bullet separated)</label>
                             <input
-                              className="form-control"
-                              style={{ fontSize: "0.85rem" }}
+                              className="fc"
                               value={(b.topics || []).join(", ")}
                               onChange={(e) =>
                                 updateBlock(
@@ -414,17 +360,17 @@ export default function SyllabusReviewModal({
                         </div>
 
                         {/* Learning Objectives */}
-                        <div style={{ marginBottom: 8 }}>
-                          <label className="txs fw7 tm block mb2">Learning Objectives (LOs)</label>
+                        <div className="fg" style={{ marginBottom: 10 }}>
+                          <label className="fl">Learning Objectives (LOs)</label>
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             {(b.learningObjectives || []).map((lo, loIdx) => (
                               <div key={lo.id || loIdx} className="fac gap8">
-                                <span className="badge b-blue" style={{ minWidth: 45, textAlign: "center" }}>
+                                <span className="badge b-blue" style={{ minWidth: 46, justifyContent: "center" }}>
                                   {lo.id || `LO${loIdx + 1}`}
                                 </span>
                                 <input
-                                  className="form-control"
-                                  style={{ fontSize: "0.83rem", flex: 1 }}
+                                  className="fc"
+                                  style={{ flex: 1 }}
                                   value={lo.text || ""}
                                   onChange={(e) => {
                                     const updatedLOs = [...b.learningObjectives];
@@ -433,8 +379,8 @@ export default function SyllabusReviewModal({
                                   }}
                                 />
                                 <input
-                                  className="form-control"
-                                  style={{ width: 85, fontSize: "0.83rem", fontWeight: 700, textAlign: "center" }}
+                                  className="fc"
+                                  style={{ width: 90, fontWeight: 700, textAlign: "center" }}
                                   placeholder="CO"
                                   value={lo.co || "CO1"}
                                   onChange={(e) => {
@@ -450,11 +396,10 @@ export default function SyllabusReviewModal({
 
                         {/* Teaching Activities & Assessment Tasks */}
                         <div className="grid2" style={{ gap: 12 }}>
-                          <div>
-                            <label className="txs fw7 tm block mb2">Teaching Activities</label>
+                          <div className="fg" style={{ marginBottom: 0 }}>
+                            <label className="fl">Teaching Activities</label>
                             <input
-                              className="form-control"
-                              style={{ fontSize: "0.83rem" }}
+                              className="fc"
                               value={(b.teachingActivities || []).join(", ")}
                               onChange={(e) =>
                                 updateBlock(
@@ -465,15 +410,11 @@ export default function SyllabusReviewModal({
                               }
                             />
                           </div>
-                          <div>
-                            <label className="txs fw7 tm block mb2">Assessment Tasks</label>
+                          <div className="fg" style={{ marginBottom: 0 }}>
+                            <label className="fl">Assessment Tasks</label>
                             <input
-                              className="form-control"
-                              style={{
-                                fontSize: "0.83rem",
-                                border: isGarbled ? "1.5px solid #F59E0B" : "1px solid #CBD5E1",
-                                background: isGarbled ? "#FEF3C7" : "#FFFFFF",
-                              }}
+                              className="fc"
+                              style={isGarbled ? { borderColor: "#F59E0B", background: "#FEF3C7" } : undefined}
                               value={(b.assessmentTasks || []).join(", ")}
                               onChange={(e) =>
                                 updateBlock(
@@ -496,66 +437,66 @@ export default function SyllabusReviewModal({
           {/* TAB 2: Course Header & Details */}
           {activeTab === "course" && (
             <div>
-              <h3 style={{ margin: "0 0 14px", fontSize: "1.05rem" }}>Course Information</h3>
-              <div className="grid2" style={{ gap: 14, marginBottom: 14 }}>
-                <div>
-                  <label className="txs fw7 tm block mb2">Course Code *</label>
+              <h4 style={{ margin: "0 0 12px" }}>Course Information</h4>
+              <div className="grid2" style={{ gap: 12, marginBottom: 12 }}>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Course Code *</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.code || ""}
                     onChange={(e) => updateCourseField("code", e.target.value)}
                     required
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Course Title *</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Course Title *</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.title || ""}
                     onChange={(e) => updateCourseField("title", e.target.value)}
                     required
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Credit Units</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Credit Units</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.units || ""}
                     onChange={(e) => updateCourseField("units", e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Prerequisite</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Prerequisite</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.prerequisite || ""}
                     onChange={(e) => updateCourseField("prerequisite", e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Lecture Hours per Week</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Lecture Hours per Week</label>
                   <input
                     type="number"
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.lectureHours || 2}
                     onChange={(e) => updateCourseField("lectureHours", Number(e.target.value))}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Laboratory Hours per Week</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Laboratory Hours per Week</label>
                   <input
                     type="number"
-                    className="form-control"
+                    className="fc"
                     value={syllabus.course.labHours || 3}
                     onChange={(e) => updateCourseField("labHours", Number(e.target.value))}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="txs fw7 tm block mb2">Course Description</label>
+              <div className="fg" style={{ marginBottom: 0 }}>
+                <label className="fl">Course Description</label>
                 <textarea
-                  className="form-control"
+                  className="fc"
                   rows={4}
                   value={syllabus.course.description || ""}
                   onChange={(e) => updateCourseField("description", e.target.value)}
@@ -567,40 +508,44 @@ export default function SyllabusReviewModal({
           {/* TAB 3: Course Outcomes (COs) */}
           {activeTab === "cos" && (
             <div>
-              <div className="fb fac mb14">
+              <div className="fb fac mb14" style={{ flexWrap: "wrap", gap: 10 }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "1.05rem" }}>Course Outcomes (COs)</h3>
+                  <h4 style={{ margin: 0 }}>Course Outcomes (COs)</h4>
                   <p className="txs tm mt2">
                     Official Course Outcomes assessed in this subject. Each laboratory activity maps back to these outcomes.
                   </p>
                 </div>
-                <button type="button" className="btn btn-outline btn-sm" onClick={addCO}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={addCO}>
                   + Add CO
                 </button>
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {(syllabus.courseOutcomes || []).map((co, idx) => (
-                  <div key={co.id || idx} className="card p12" style={{ borderRadius: 8, border: "1px solid #CBD5E1" }}>
-                    <div className="fac gap10">
-                      <input
-                        className="form-control"
-                        style={{ width: 80, fontWeight: 700, textAlign: "center" }}
-                        value={co.id || `CO${idx + 1}`}
-                        onChange={(e) => updateCO(idx, "id", e.target.value)}
-                      />
-                      <input
-                        className="form-control"
-                        style={{ flex: 1, fontSize: "0.85rem" }}
-                        value={co.text || ""}
-                        onChange={(e) => updateCO(idx, "text", e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm text-danger"
-                        onClick={() => deleteCO(idx)}
-                      >
+                  <div key={co.id || idx} className="card">
+                    <div className="card-b" style={{ padding: "10px 14px" }}>
+                      <div className="fac gap10">
+                        <input
+                          className="fc"
+                          style={{ width: 84, fontWeight: 700, textAlign: "center" }}
+                          value={co.id || `CO${idx + 1}`}
+                          onChange={(e) => updateCO(idx, "id", e.target.value)}
+                        />
+                        <input
+                          className="fc"
+                          style={{ flex: 1 }}
+                          value={co.text || ""}
+                          onChange={(e) => updateCO(idx, "text", e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs"
+                          style={{ color: "#dc2626" }}
+                          onClick={() => deleteCO(idx)}
+                        >
+                          Remove
                         </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -611,16 +556,16 @@ export default function SyllabusReviewModal({
           {/* TAB 4: Exams & Signatories */}
           {activeTab === "exams" && (
             <div>
-              <h3 style={{ margin: "0 0 12px", fontSize: "1.05rem" }}>Major Examinations (Preserved Non-Lab Rows)</h3>
-              <p className="txs tm mb14">
+              <h4 style={{ margin: "0 0 6px" }}>Major Examinations (Preserved Non-Lab Rows)</h4>
+              <p className="txs tm mb12">
                 Exam rows are captured from the syllabus but excluded from laboratory manual generation.
               </p>
-              <div className="card p14 mb20" style={{ background: "#F8FAFC", borderRadius: 8 }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="card mb18" style={{ background: "#F8FAFC" }}>
+                <div className="card-b" style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
                   {(syllabus.exams || []).map((ex, i) => (
-                    <div key={i} className="fb fac" style={{ padding: "6px 10px", background: "#FFFFFF", borderRadius: 6, border: "1px solid #E2E8F0" }}>
+                    <div key={i} className="fb fac" style={{ padding: "8px 12px", background: "#FFFFFF", borderRadius: 6, border: "1px solid var(--b0)" }}>
                       <strong>{ex.name}</strong>
-                      <span className="badge b-purple txs">Follows Block: {ex.afterBlockId}</span>
+                      <span className="badge b-purple">Follows Block: {ex.afterBlockId}</span>
                     </div>
                   ))}
                   {(!syllabus.exams || syllabus.exams.length === 0) && (
@@ -629,36 +574,36 @@ export default function SyllabusReviewModal({
                 </div>
               </div>
 
-              <h3 style={{ margin: "0 0 12px", fontSize: "1.05rem" }}>Official Signatories</h3>
-              <div className="grid2" style={{ gap: 14 }}>
-                <div>
-                  <label className="txs fw7 tm block mb2">Prepared By (Faculty)</label>
+              <h4 style={{ margin: "0 0 12px" }}>Official Signatories</h4>
+              <div className="grid2" style={{ gap: 12 }}>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Prepared By (Faculty)</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.signatories?.preparedBy || ""}
                     onChange={(e) => updateSignatory("preparedBy", e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Reviewed By (Program Head)</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Reviewed By (Program Head)</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.signatories?.reviewedBy || ""}
                     onChange={(e) => updateSignatory("reviewedBy", e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Verified By (Dean)</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Verified By (Dean)</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.signatories?.verifiedBy || ""}
                     onChange={(e) => updateSignatory("verifiedBy", e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="txs fw7 tm block mb2">Approved By (VPAA)</label>
+                <div className="fg" style={{ marginBottom: 0 }}>
+                  <label className="fl">Approved By (VPAA)</label>
                   <input
-                    className="form-control"
+                    className="fc"
                     value={syllabus.signatories?.approvedBy || ""}
                     onChange={(e) => updateSignatory("approvedBy", e.target.value)}
                   />
@@ -668,87 +613,18 @@ export default function SyllabusReviewModal({
           )}
         </div>
 
-        {/* Merge Confirmation Modal */}
-        {mergeConfirm && (
-          <div
-            className="modal-backdrop"
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.5)",
-              zIndex: 10001,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 16,
-            }}
-          >
-            <div className="card p20" style={{ maxWidth: 450, borderRadius: 10 }}>
-              <h4 style={{ margin: "0 0 8px" }}>Merge Week Blocks?</h4>
-              <p className="txs tm mb16">
-                Are you sure you want to merge <strong>{mergeConfirm.labelA}</strong> and{" "}
-                <strong>{mergeConfirm.labelB}</strong> into a single combined multi-week block?
-              </p>
-              <div className="fac gap10" style={{ justifyContent: "flex-end" }}>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setMergeConfirm(null)}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => mergeBlocks(mergeConfirm.idxA, mergeConfirm.idxB)}
-                >
-                  Confirm Merge
-                </button>
-              </div>
-            </div>
+        {/* Pinned Footer Actions */}
+        <div className="modal-f fb" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div className="txs tm">
+            Nothing is saved until you click <strong>Confirm Syllabus</strong>.
           </div>
-        )}
-
-        {/* Footer Actions */}
-        <div
-          className="card-b fb fac"
-          style={{
-            padding: "16px 24px",
-            borderTop: "1px solid #E2E8F0",
-            background: "#F8FAFC",
-          }}
-        >
-          <div className="txs tm" style={{ flex: 1 }}>
-            <div><em>Nothing is saved or usable for manual generation until you click 'Confirm Syllabus'.</em></div>
-            {/* Raw Parsed Blocks Debug Panel */}
-            <details style={{ marginTop: 8 }}>
-              <summary style={{ cursor: "pointer", fontWeight: 700, color: "#2563EB", fontSize: "0.78rem" }}>
-                View Raw Parsed Blocks (Debug Panel)
-              </summary>
-              <pre
-                style={{
-                  marginTop: 6,
-                  padding: 10,
-                  background: "#0F172A",
-                  color: "#38BDF8",
-                  borderRadius: 6,
-                  fontSize: "0.72rem",
-                  maxHeight: 180,
-                  overflow: "auto",
-                  lineHeight: 1.4,
-                }}
-              >
-                {JSON.stringify(syllabus.weekBlocks, null, 2)}
-              </pre>
-            </details>
-          </div>
-          <div className="fac gap12">
-            <button type="button" className="btn btn-outline" onClick={onClose}>
+          <div className="fac gap8">
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
               Discard & Close
             </button>
             <button
               type="button"
-              className="btn btn-success"
-              style={{ fontWeight: 700, padding: "8px 20px" }}
+              className="btn btn-primary"
               onClick={handleConfirm}
             >
               Confirm Syllabus (Version {syllabus.version})
@@ -756,6 +632,16 @@ export default function SyllabusReviewModal({
           </div>
         </div>
       </div>
+
+      {/* Merge Confirmation Modal */}
+      <ConfirmModal
+        open={!!mergeConfirm}
+        onClose={() => setMergeConfirm(null)}
+        onConfirm={() => mergeBlocks(mergeConfirm.idxA, mergeConfirm.idxB)}
+        title="Merge Week Blocks?"
+        message={`Are you sure you want to merge ${mergeConfirm?.labelA || ""} and ${mergeConfirm?.labelB || ""} into a single combined multi-week block?`}
+        confirmLabel="Confirm Merge"
+      />
     </div>
   );
 }

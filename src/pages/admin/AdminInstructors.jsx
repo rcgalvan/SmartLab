@@ -10,6 +10,7 @@ import {
 import Sidebar from "../../components/Sidebar";
 import BackButton from "../../components/common/BackButton";
 import AccountsManagerTable from "../../components/common/AccountsManagerTable";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import Spinner from "../../components/common/Spinner";
 import { genTempPassword, genId, logAudit } from "../../utils/constants";
 import { useRouter } from "../../hooks/useRouter";
@@ -52,6 +53,7 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
   const [tempPwModal, setTempPwModal] = useState(null);
   const [editUser, setEditUser] = useState(null);
   const [statusConfirm, setStatusConfirm] = useState(null);
+  const [dirToggleTarget, setDirToggleTarget] = useState(null);
   const [resetConfirm, setResetConfirm] = useState(null);
 
   const sidebarItems = sidebar || ADMIN_SIDEBAR_ITEMS;
@@ -177,6 +179,29 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
     logAudit(user?.name || "Admin", "Removed Faculty Directory Entry", entry.name);
     await flush();
     setMsg({ type: "ok", text: `Removed "${entry.name}" from Faculty Directory.` });
+    forceUpdate((n) => n + 1);
+  };
+
+  const handleConfirmToggleDirStatus = async () => {
+    if (!dirToggleTarget) return;
+    const isCurrentlyActive = dirToggleTarget.isActive !== false && dirToggleTarget.accountStatus !== "inactive" && dirToggleTarget.status !== "inactive";
+    const nextActive = !isCurrentlyActive;
+    const targetEntry = (DB.facultyDirectory || []).find((f) => f.id === dirToggleTarget.id);
+    if (targetEntry) {
+      targetEntry.isActive = nextActive;
+      targetEntry.accountStatus = nextActive ? "active" : "inactive";
+      logAudit(
+        user?.name || "Admin",
+        `${nextActive ? "Activated" : "Deactivated"} Faculty Directory Entry`,
+        targetEntry.name
+      );
+      await flush();
+      setMsg({
+        type: "ok",
+        text: `${targetEntry.name} is now ${nextActive ? "Active" : "Inactive"}.`,
+      });
+    }
+    setDirToggleTarget(null);
     forceUpdate((n) => n + 1);
   };
 
@@ -393,28 +418,87 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {directoryEntries.map((entry) => (
-                        <tr key={entry.id}>
-                          <td className="fw7">{entry.name}</td>
-                          <td>
-                            <span className={`badge ${entry.employmentType === "Full Time" ? "b-green" : "b-amber"}`}>
-                              {entry.employmentType || "Full Time"}
-                            </span>
-                          </td>
-                          <td>{entry.department || "Information Technology"}</td>
-                          <td><span className="badge b-amber">Pending Account</span></td>
-                          <td style={{ textAlign: "right" }}>
-                            <div style={{ display: "inline-flex", gap: 6 }}>
-                              <button className="btn btn-ghost btn-xs" onClick={() => handleOpenEditDir(entry)}>
-                                <AppIcon name="edit" size={13} /> Edit
+                      {directoryEntries.map((entry) => {
+                        const isDirActive =
+                          entry.isActive !== false &&
+                          entry.accountStatus !== "inactive" &&
+                          entry.status !== "inactive";
+                        return (
+                          <tr key={entry.id}>
+                            <td className="fw7">{entry.name}</td>
+                            <td>
+                              <span className={`badge ${entry.employmentType === "Full Time" ? "b-green" : "b-amber"}`}>
+                                {entry.employmentType || "Full Time"}
+                              </span>
+                            </td>
+                            <td>{entry.department || "Information Technology"}</td>
+                            <td>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={isDirActive}
+                                onClick={() => setDirToggleTarget(entry)}
+                                title="Toggle Active / Inactive status"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 8,
+                                  background: "none",
+                                  border: "none",
+                                  padding: 0,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 38,
+                                    height: 22,
+                                    borderRadius: 999,
+                                    background: isDirActive ? "#059669" : "#cbd5e1",
+                                    position: "relative",
+                                    transition: "background 0.2s ease",
+                                    display: "inline-block",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      width: 16,
+                                      height: 16,
+                                      borderRadius: "50%",
+                                      background: "#ffffff",
+                                      position: "absolute",
+                                      top: 3,
+                                      left: isDirActive ? 19 : 3,
+                                      transition: "left 0.2s ease",
+                                      boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                                    }}
+                                  />
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: "0.8rem",
+                                    fontWeight: isDirActive ? 700 : 600,
+                                    color: isDirActive ? "#059669" : "#64748b",
+                                  }}
+                                >
+                                  {isDirActive ? "Active" : "Inactive"}
+                                </span>
                               </button>
-                              <button className="btn btn-ghost btn-xs" style={{ color: "#dc2626" }} onClick={() => handleDeleteDir(entry)}>
-                                <AppIcon name="trash" size={13} /> Remove
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <div style={{ display: "inline-flex", gap: 6 }}>
+                                <button className="btn btn-ghost btn-xs" onClick={() => handleOpenEditDir(entry)}>
+                                  <AppIcon name="edit" size={13} /> Edit
+                                </button>
+                                <button className="btn btn-ghost btn-xs" style={{ color: "#dc2626" }} onClick={() => handleDeleteDir(entry)}>
+                                  <AppIcon name="trash" size={13} /> Remove
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -775,6 +859,45 @@ export default function AdminInstructors({ user, setPage, sidebar }) {
             </div>
           </div>
         )}
+
+        {/* CONFIRM DIRECTORY STATUS TOGGLE */}
+        <ConfirmModal
+          open={!!dirToggleTarget}
+          onClose={() => setDirToggleTarget(null)}
+          onConfirm={handleConfirmToggleDirStatus}
+          title={
+            dirToggleTarget &&
+            dirToggleTarget.isActive !== false &&
+            dirToggleTarget.accountStatus !== "inactive" &&
+            dirToggleTarget.status !== "inactive"
+              ? "Set Faculty Inactive"
+              : "Activate Faculty"
+          }
+          message={`Are you sure you want to set ${dirToggleTarget?.name || "this faculty member"} as ${
+            dirToggleTarget &&
+            dirToggleTarget.isActive !== false &&
+            dirToggleTarget.accountStatus !== "inactive" &&
+            dirToggleTarget.status !== "inactive"
+              ? "Inactive"
+              : "Active"
+          }?`}
+          confirmLabel={
+            dirToggleTarget &&
+            dirToggleTarget.isActive !== false &&
+            dirToggleTarget.accountStatus !== "inactive" &&
+            dirToggleTarget.status !== "inactive"
+              ? "Set Inactive"
+              : "Activate"
+          }
+          danger={
+            Boolean(
+              dirToggleTarget &&
+                dirToggleTarget.isActive !== false &&
+                dirToggleTarget.accountStatus !== "inactive" &&
+                dirToggleTarget.status !== "inactive"
+            )
+          }
+        />
 
       </main>
     </div>

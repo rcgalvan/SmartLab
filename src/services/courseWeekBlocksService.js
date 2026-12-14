@@ -135,10 +135,13 @@ export async function fetchWeekBlocks(courseCode) {
       getConfirmedSyllabusByCode(cClean) ||
       getConfirmedSyllabusByCode(sub?.courseCode || sub?.code);
     const subConfirmed = sub?.confirmedSyllabus;
+    const hasMixedExamBlocks = (subConfirmed?.weekBlocks || []).some((b) =>
+      (b.assessmentTasks || []).some((t) => /examination/i.test(String(t)))
+    );
     const confirmed =
-      (subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)
+      !hasMixedExamBlocks && (subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)
         ? (subConfirmed || preparsed)
-        : preparsed;
+        : (preparsed || subConfirmed);
 
     if (confirmed?.weekBlocks && confirmed.weekBlocks.length > 0) {
       return confirmed.weekBlocks

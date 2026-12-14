@@ -85,7 +85,10 @@ export default function GenerateQuestions({ user, topicId, setPage, sidebar }) {
   const confirmedSyllabus = useMemo(() => {
     const preparsed = getConfirmedSyllabusByCode(subject?.courseCode || subject?.code || subject?.id);
     const subConfirmed = subject?.confirmedSyllabus;
-    if ((subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)) {
+    const hasMixedExamBlocks = (subConfirmed?.weekBlocks || []).some((b) =>
+      (b.assessmentTasks || []).some((t) => /examination/i.test(String(t)))
+    );
+    if (!hasMixedExamBlocks && (subConfirmed?.weekBlocks?.length || 0) >= (preparsed?.weekBlocks?.length || 0)) {
       return subConfirmed || preparsed || null;
     }
     return preparsed || subConfirmed || null;

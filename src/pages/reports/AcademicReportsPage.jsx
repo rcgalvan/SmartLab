@@ -21,6 +21,7 @@ import {
   getSuperAdminSidebarItems,
 } from "../../constants/sidebarConfig";
 import { extractYearAndSemester, sortCurriculumSubjects } from "../../utils/curriculumUtils";
+import { formatLastFirstMiddle, compareByLastName } from "../../utils/nameFormat";
 
 function normalizeDate(val) {
   if (!val) return null;
@@ -85,7 +86,9 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
   const activeSemester = getActiveSemester();
   const filterSY = activeSY?.id || "";
 
-  const [activeTab, setActiveTab] = useState("completion");
+  const [activeTab, setActiveTab] = useState(
+    isSuperAdmin ? "account_inventory" : isAdmin ? "section_coverage" : "completion"
+  );
   const [filterSubjectId, setFilterSubjectId] = useState("");
   const [filterInstructorId, setFilterInstructorId] = useState("");
   const [filterSection, setFilterSection] = useState("");
@@ -441,7 +444,592 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
     [DB.manuals, filteredSubjectIds]
   );
 
+  // =========================================================================
+  // SUPER ADMIN REPORTS
+  // =========================================================================
+  const accountInventoryRows = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const q = search.trim().toLowerCase();
+    const groups = new Map();
+    const roleLabelMap = {
+      super_admin: "Super Admin",
+      admin: "Admin",
+      instructor: "Faculty / Instructor",
+      student: "Student",
+    };
+
+    (DB.users || []).forEach((u) => {
+      const role = u.role || "unknown";
+      const program = u.programCode || u.program || (role === "instructor" && u.position === "Dean" ? "All Programs" : "—");
+      const key = `${role}::${program}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          role: roleLabelMap[role] || role,
+          program,
+          total: 0,
+          active: 0,
+          inactive: 0,
+          archived: 0,
+          tempPwPending: 0,
+        });
+      }
+      const g = groups.get(key);
+      g.total += 1;
+      const st = String(u.status || "active").toLowerCase();
+      if (u.archived || st === "archived") g.archived += 1;
+      else if (st === "inactive" || u.active === false) g.inactive += 1;
+      else g.active += 1;
+      if (u.mustChangePassword || u.forcePasswordChange) g.tempPwPending += 1;
+    });
+
+    return Array.from(groups.values())
+      .filter(
+        (r) =>
+          !q ||
+          r.role.toLowerCase().includes(q) ||
+          String(r.program).toLowerCase().includes(q)
+      )
+      .sort((a, b) => a.role.localeCompare(b.role) || String(a.program).localeCompare(String(b.program)));
+  }, [isSuperAdmin, DB.users, search]);
+
+  const aiTelemetryRows = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const q = search.trim().toLowerCase();
+    const bySubj = new Map();
+
+    (DB.manuals || []).forEach((m) => {
+      const sid = String(m.subjectId || "");
+      const subj = (DB.subjects || []).find((s) => String(s.id) === sid);
+      const code = m.courseCode || subj?.code || "—";
+      const title = subj?.title || subj?.name || m.courseTitle || "Untitled Subject";
+      if (filterSubjectId && sid !== String(filterSubjectId)) return;
+      if (!bySubj.has(code)) {
+        bySubj.set(code, {
+          code,
+          title,
+          totalManuals: 0,
+          auditedCount: 0,
+          passCount: 0,
+          reviseCount: 0,
+          rejectCount: 0,
+          scoreSum: 0,
+          retriesSum: 0,
+          publishedCount: 0,
+        });
+      }
+      const row = bySubj.get(code);
+      row.totalManuals += 1;
+      if (m.published) row.publishedCount += 1;
+      const audit = m.aiValidation || m.validation || m.audit || m.validationResult || null;
+      if (audit && typeof audit === "object") {
+        const score = Number(audit.topicAlignmentScore ?? audit.score);
+        if (!Number.isNaN(score) && score > 0) {
+          row.auditedCount += 1;
+          row.scoreSum += score;
+        }
+        const v = String(audit.verdict || "").toLowerCase();
+        if (v === "pass") row.passCount += 1;
+        else if (v === "revise") row.reviseCount += 1;
+        else if (v === "reject") row.rejectCount += 1;
+        const retries = Number(audit.retriesUsed || audit.retries || 0);
+        if (!Number.isNaN(retries)) row.retriesSum += retries;
+      }
+    });
+
+    return Array.from(bySubj.values())
+      .map((r) => ({
+        ...r,
+        avgScore: r.auditedCount > 0 ? Math.round(r.scoreSum / r.auditedCount) : null,
+      }))
+      .filter(
+        (r) =>
+          !q ||
+          r.code.toLowerCase().includes(q) ||
+          r.title.toLowerCase().includes(q)
+      )
+      .sort((a, b) => a.code.localeCompare(b.code));
+  }, [isSuperAdmin, DB.manuals, DB.subjects, filterSubjectId, search]);
+
+  const termHistoryRows = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const q = search.trim().toLowerCase();
+    const years = Array.isArray(DB.schoolYears) && DB.schoolYears.length > 0
+      ? DB.schoolYears
+      : activeSY
+      ? [activeSY]
+      : [];
+
+    return years
+      .map((sy) => {
+        const syId = String(sy.id);
+        const subjs = (DB.subjects || []).filter((s) => !s.schoolYearId || String(s.schoolYearId) === syId);
+        const totalSections = subjs.reduce((acc, s) => acc + (Array.isArray(s.sections) ? s.sections.length : 0), 0);
+        const assignedSections = (DB.subjectAssignments || []).filter((a) => String(a.schoolYearId) === syId && a.facultyId).length;
+        const enrolledCount = (DB.enrollments || []).filter((e) => !e.schoolYearId || String(e.schoolYearId) === syId).length;
+        const manualsCount = (DB.manuals || []).filter((m) => m.published && (!m.schoolYearId || String(m.schoolYearId) === syId)).length;
+        const coverage = totalSections > 0 ? Math.min(100, Math.round((assignedSections / totalSections) * 100)) : 0;
+        return {
+          id: sy.id,
+          name: sy.schoolYearName || sy.name || sy.id,
+          semester: sy.activeSemester || sy.semester || (sy.isActive ? activeSemester : "—"),
+          isActive: Boolean(sy.isActive || String(sy.id) === String(activeSY?.id)),
+          subjectsCount: subjs.length,
+          totalSections,
+          assignedSections,
+          coverage,
+          enrolledCount,
+          manualsCount,
+        };
+      })
+      .filter((r) => !q || String(r.name).toLowerCase().includes(q) || String(r.semester).toLowerCase().includes(q));
+  }, [isSuperAdmin, DB.schoolYears, DB.subjects, DB.subjectAssignments, DB.enrollments, DB.manuals, activeSY, activeSemester, search]);
+
+  // =========================================================================
+  // ADMIN REPORTS
+  // =========================================================================
+  const sectionCoverageRows = useMemo(() => {
+    if (!isAdminOrSuper) return [];
+    const q = search.trim().toLowerCase();
+    return filteredSubjects
+      .map((subj) => {
+        const sid = String(subj.id);
+        const { yearLevel, semester } = extractYearAndSemester(subj);
+        const secs = Array.isArray(subj.sections) ? subj.sections : [];
+        const assignedList = (DB.subjectAssignments || []).filter(
+          (a) => String(a.subjectId) === sid && (!a.schoolYearId || String(a.schoolYearId) === String(filterSY)) && a.facultyId
+        );
+        const secNames = secs.length > 0
+          ? secs.map((sec) => (typeof sec === "string" ? sec : sec?.name || sec?.sectionName || sec?.id || "")).filter(Boolean)
+          : assignedList.map((a) => a.section).filter(Boolean);
+        const uniqueSecNames = Array.from(new Set(secNames));
+        const assignedSet = new Set(assignedList.map((a) => String(a.section || "").toLowerCase()));
+        const secAssignedCount = secs.filter((sec) => typeof sec === "object" && Boolean(sec?.facultyId)).length;
+        const assignedCount = Math.max(assignedList.length, secAssignedCount);
+        const totalSections = Math.max(uniqueSecNames.length, assignedCount);
+        const unassignedCount = Math.max(0, totalSections - assignedCount);
+        const coverage = totalSections > 0 ? Math.min(100, Math.round((assignedCount / totalSections) * 100)) : 0;
+        const facultyNames = assignedList.length > 0
+          ? Array.from(new Set(assignedList.map((a) => formatLastFirstMiddle(a.facultyName)))).join("; ")
+          : subj.instructorId
+          ? formatLastFirstMiddle(getAssignedFaculty(subj.id, filterSY)?.name)
+          : "Unassigned";
+
+        return {
+          id: subj.id,
+          code: subj.code,
+          title: subj.title || subj.name,
+          yearLevel: yearLevel || "—",
+          semester: semester || activeSemester,
+          totalSections,
+          assignedCount,
+          unassignedCount,
+          coverage,
+          facultyNames,
+          assignedSetSize: assignedSet.size,
+        };
+      })
+      .filter(
+        (r) =>
+          !q ||
+          (r.code || "").toLowerCase().includes(q) ||
+          (r.title || "").toLowerCase().includes(q) ||
+          (r.facultyNames || "").toLowerCase().includes(q)
+      );
+  }, [isAdminOrSuper, filteredSubjects, DB.subjectAssignments, filterSY, activeSemester, search]);
+
+  const facultyWorkloadRows = useMemo(() => {
+    if (!isAdminOrSuper) return [];
+    const q = search.trim().toLowerCase();
+    const byFaculty = new Map();
+
+    (DB.users || [])
+      .filter((u) => u.role === "instructor" && !u.archived)
+      .forEach((u) => {
+        byFaculty.set(String(u.id), {
+          id: u.id,
+          rawName: u.name || "",
+          name: formatLastFirstMiddle(u),
+          employmentType: u.employmentType || u.position || "Faculty",
+          department: u.department || u.programCode || "CICT",
+          subjectIds: new Set(),
+          sectionsCount: 0,
+          lecUnits: 0,
+          labUnits: 0,
+          totalUnits: 0,
+          status: u.status || "active",
+        });
+      });
+
+    (DB.subjectAssignments || [])
+      .filter((a) => (!a.schoolYearId || String(a.schoolYearId) === String(filterSY)) && a.facultyId)
+      .forEach((a) => {
+        const fid = String(a.facultyId);
+        if (!byFaculty.has(fid)) {
+          byFaculty.set(fid, {
+            id: fid,
+            rawName: a.facultyName || "Unknown",
+            name: formatLastFirstMiddle(a.facultyName || "Unknown"),
+            employmentType: "Faculty",
+            department: "CICT",
+            subjectIds: new Set(),
+            sectionsCount: 0,
+            lecUnits: 0,
+            labUnits: 0,
+            totalUnits: 0,
+            status: "active",
+          });
+        }
+        const row = byFaculty.get(fid);
+        row.sectionsCount += 1;
+        const sid = String(a.subjectId);
+        if (!row.subjectIds.has(sid)) {
+          row.subjectIds.add(sid);
+          const subj = (DB.subjects || []).find((s) => String(s.id) === sid);
+          if (subj) {
+            row.lecUnits += Number(subj.lecUnits || subj.lec || 0);
+            row.labUnits += Number(subj.labUnits || subj.lab || 0);
+            row.totalUnits += Number(subj.totalUnits || subj.units || Number(subj.lecUnits || 0) + Number(subj.labUnits || 0));
+          }
+        }
+      });
+
+    return Array.from(byFaculty.values())
+      .filter((r) => !filterInstructorId || String(r.id) === String(filterInstructorId))
+      .map((r) => ({ ...r, subjectsCount: r.subjectIds.size }))
+      .filter(
+        (r) =>
+          !q ||
+          r.name.toLowerCase().includes(q) ||
+          r.department.toLowerCase().includes(q) ||
+          r.employmentType.toLowerCase().includes(q)
+      )
+      .sort((a, b) => compareByLastName(a.rawName, b.rawName));
+  }, [isAdminOrSuper, DB.users, DB.subjectAssignments, DB.subjects, filterSY, filterInstructorId, search]);
+
+  const syllabusReadinessRows = useMemo(() => {
+    if (!isAdminOrSuper) return [];
+    const q = search.trim().toLowerCase();
+    return filteredSubjects
+      .map((subj) => {
+        const sid = String(subj.id);
+        const manuals = (DB.manuals || []).filter((m) => String(m.subjectId) === sid);
+        const published = manuals.filter((m) => m.published).length;
+        const draft = manuals.filter((m) => !m.published).length;
+        const topics = (DB.topics || []).filter((t) => String(t.subjectId) === sid);
+        const hasSyllabus = Boolean(
+          subj.syllabusFileName ||
+          subj.syllabusUrl ||
+          (Array.isArray(subj.syllabusBlocks) && subj.syllabusBlocks.length > 0) ||
+          topics.some((t) => t.syllabusFileName || t.referenceFileName)
+        );
+        const assignedList = (DB.subjectAssignments || []).filter(
+          (a) => String(a.subjectId) === sid && (!a.schoolYearId || String(a.schoolYearId) === String(filterSY)) && a.facultyId
+        );
+        const facultyNames = assignedList.length > 0
+          ? Array.from(new Set(assignedList.map((a) => formatLastFirstMiddle(a.facultyName)))).join(", ")
+          : "Unassigned";
+        const expected = Math.max(topics.length, manuals.length, 1);
+        const readinessPct = manuals.length > 0 ? Math.min(100, Math.round((published / expected) * 100)) : 0;
+
+        return {
+          id: subj.id,
+          code: subj.code,
+          title: subj.title || subj.name,
+          facultyNames,
+          hasSyllabus,
+          topicsCount: topics.length,
+          published,
+          draft,
+          readinessPct,
+        };
+      })
+      .filter(
+        (r) =>
+          !q ||
+          (r.code || "").toLowerCase().includes(q) ||
+          (r.title || "").toLowerCase().includes(q) ||
+          (r.facultyNames || "").toLowerCase().includes(q)
+      );
+  }, [isAdminOrSuper, filteredSubjects, DB.manuals, DB.topics, DB.subjectAssignments, filterSY, search]);
+
+  // =========================================================================
+  // INSTRUCTOR REPORTS
+  // =========================================================================
+  const submissionStatusRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return filteredSubmissions
+      .map((sub) => {
+        const stu = studentMap.get(String(sub.studentId));
+        const topic = (DB.topics || []).find((t) => String(t.id) === String(sub.topicId));
+        const subj = filteredSubjects.find((s) => String(s.id) === String(sub.subjectId || topic?.subjectId));
+        const status = sub.status || "submitted";
+        const maxPts = Number(sub.maxScore || sub.totalPoints || 100);
+        const score = typeof sub.score === "number" ? sub.score : null;
+        return {
+          id: sub.id,
+          studentRaw: stu?.name || sub.studentName || "Unknown",
+          studentName: formatLastFirstMiddle(stu || sub.studentName || "Unknown"),
+          section: sub.section || stu?.section || "—",
+          subjectCode: subj?.code || "—",
+          topicTitle: topic?.title || sub.topicTitle || `Activity ${sub.topicId || ""}`,
+          phase: sub.phase || "—",
+          status,
+          scoreText: score !== null ? `${score}/${maxPts}` : "—",
+          submittedAt: sub.submittedAt || sub.updatedAt || sub.createdAt,
+        };
+      })
+      .filter(
+        (r) =>
+          !q ||
+          r.studentName.toLowerCase().includes(q) ||
+          r.subjectCode.toLowerCase().includes(q) ||
+          r.topicTitle.toLowerCase().includes(q) ||
+          r.status.toLowerCase().includes(q)
+      )
+      .sort((a, b) => compareByLastName(a.studentRaw, b.studentRaw));
+  }, [filteredSubmissions, studentMap, DB.topics, filteredSubjects, search]);
+
+  const learningGainRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const groups = new Map();
+
+    filteredSubmissions.forEach((sub) => {
+      if (typeof sub.score !== "number") return;
+      const topic = (DB.topics || []).find((t) => String(t.id) === String(sub.topicId));
+      const subj = filteredSubjects.find((s) => String(s.id) === String(sub.subjectId || topic?.subjectId));
+      if (!subj) return;
+      const stu = studentMap.get(String(sub.studentId));
+      const section = sub.section || stu?.section || "All";
+      const key = `${subj.code}::${section}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          subjectCode: subj.code,
+          subjectTitle: subj.title || subj.name,
+          section,
+          preScores: [],
+          postScores: [],
+        });
+      }
+      const maxPts = Number(sub.maxScore || sub.totalPoints || 100);
+      const pct = maxPts > 0 ? (sub.score / maxPts) * 100 : 0;
+      if (sub.phase === "prelab") groups.get(key).preScores.push(pct);
+      if (sub.phase === "postlab") groups.get(key).postScores.push(pct);
+    });
+
+    return Array.from(groups.values())
+      .map((g) => {
+        const preAvg = g.preScores.length > 0 ? Math.round(g.preScores.reduce((a, b) => a + b, 0) / g.preScores.length) : null;
+        const postAvg = g.postScores.length > 0 ? Math.round(g.postScores.reduce((a, b) => a + b, 0) / g.postScores.length) : null;
+        const gain = preAvg !== null && postAvg !== null ? postAvg - preAvg : null;
+        return {
+          ...g,
+          preCount: g.preScores.length,
+          postCount: g.postScores.length,
+          preAvg,
+          postAvg,
+          gain,
+        };
+      })
+      .filter(
+        (r) =>
+          !q ||
+          r.subjectCode.toLowerCase().includes(q) ||
+          r.subjectTitle.toLowerCase().includes(q) ||
+          r.section.toLowerCase().includes(q)
+      )
+      .sort((a, b) => a.subjectCode.localeCompare(b.subjectCode) || a.section.localeCompare(b.section));
+  }, [filteredSubmissions, DB.topics, filteredSubjects, studentMap, search]);
+
+  const manualCompilationRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (DB.manuals || [])
+      .filter((m) => filteredSubjectIds.has(String(m.subjectId)))
+      .map((m) => {
+        const subj = filteredSubjects.find((s) => String(s.id) === String(m.subjectId));
+        const hasKnowledgeCheck = Boolean(
+          (Array.isArray(m.knowledgeCheck) && m.knowledgeCheck.length > 0) ||
+          (Array.isArray(m.postLab) && m.postLab.length > 0)
+        );
+        const audit = m.aiValidation || m.validation || m.audit || null;
+        const score = audit ? Number(audit.topicAlignmentScore ?? audit.score) : NaN;
+        return {
+          id: m.id,
+          subjectCode: subj?.code || m.courseCode || "—",
+          weekLabel: m.weekLabel || (m.weekNumber ? `Week ${m.weekNumber}` : "—"),
+          title: m.title || m.labFocus || "Untitled Manual",
+          published: Boolean(m.published),
+          hasKnowledgeCheck,
+          auditScore: !Number.isNaN(score) && score > 0 ? Math.round(score) : null,
+          updatedAt: m.updatedAt || m.createdAt,
+        };
+      })
+      .filter(
+        (r) =>
+          !q ||
+          r.subjectCode.toLowerCase().includes(q) ||
+          r.title.toLowerCase().includes(q) ||
+          r.weekLabel.toLowerCase().includes(q)
+      )
+      .sort((a, b) => a.subjectCode.localeCompare(b.subjectCode) || a.weekLabel.localeCompare(b.weekLabel));
+  }, [DB.manuals, filteredSubjectIds, filteredSubjects, search]);
+
   const getExportData = () => {
+    if (activeTab === "account_inventory") {
+      return {
+        title: "Account Inventory & Status Report",
+        filename: "smartlab-account-inventory",
+        headers: ["Role", "Program", "Total", "Active", "Inactive", "Archived", "Temp Password Pending"],
+        rows: accountInventoryRows.map((r) => [
+          r.role,
+          r.program,
+          r.total,
+          r.active,
+          r.inactive,
+          r.archived,
+          r.tempPwPending,
+        ]),
+      };
+    }
+    if (activeTab === "ai_telemetry") {
+      return {
+        title: "AI Generation & Quality Telemetry Report",
+        filename: "smartlab-ai-telemetry",
+        headers: ["Code", "Subject", "Total Manuals", "Published", "Audited", "Pass", "Revise", "Reject", "Avg Score", "Retries"],
+        rows: aiTelemetryRows.map((r) => [
+          r.code,
+          r.title,
+          r.totalManuals,
+          r.publishedCount,
+          r.auditedCount,
+          r.passCount,
+          r.reviseCount,
+          r.rejectCount,
+          r.avgScore != null ? `${r.avgScore}%` : "N/A",
+          r.retriesSum,
+        ]),
+      };
+    }
+    if (activeTab === "term_history") {
+      return {
+        title: "Academic Term History Report",
+        filename: "smartlab-term-history",
+        headers: ["School Year", "Semester", "Status", "Subjects", "Assigned / Total Sections", "Coverage", "Enrolled", "Published Manuals"],
+        rows: termHistoryRows.map((r) => [
+          r.name,
+          r.semester,
+          r.isActive ? "Active" : "Past",
+          r.subjectsCount,
+          `${r.assignedSections} / ${r.totalSections}`,
+          `${r.coverage}%`,
+          r.enrolledCount,
+          r.manualsCount,
+        ]),
+      };
+    }
+    if (activeTab === "section_coverage") {
+      return {
+        title: "Section Assignment Coverage Report",
+        filename: "smartlab-section-coverage",
+        headers: ["Code", "Subject", "Year Level", "Semester", "Assigned", "Unassigned", "Total", "Coverage", "Faculty"],
+        rows: sectionCoverageRows.map((r) => [
+          r.code,
+          r.title,
+          r.yearLevel,
+          r.semester,
+          r.assignedCount,
+          r.unassignedCount,
+          r.totalSections,
+          `${r.coverage}%`,
+          r.facultyNames,
+        ]),
+      };
+    }
+    if (activeTab === "faculty_workload") {
+      return {
+        title: "Faculty Workload & Load Summary Report",
+        filename: "smartlab-faculty-workload",
+        headers: ["Faculty Name", "Position / Type", "Department", "Subjects", "Sections", "LEC", "LAB", "Total Units"],
+        rows: facultyWorkloadRows.map((r) => [
+          r.name,
+          r.employmentType,
+          r.department,
+          r.subjectsCount,
+          r.sectionsCount,
+          r.lecUnits,
+          r.labUnits,
+          r.totalUnits,
+        ]),
+      };
+    }
+    if (activeTab === "syllabus_readiness") {
+      return {
+        title: "Syllabus & Manual Readiness Report",
+        filename: "smartlab-syllabus-readiness",
+        headers: ["Code", "Subject", "Faculty", "Syllabus Uploaded", "Topics", "Published", "Draft", "Readiness"],
+        rows: syllabusReadinessRows.map((r) => [
+          r.code,
+          r.title,
+          r.facultyNames,
+          r.hasSyllabus ? "Yes" : "No",
+          r.topicsCount,
+          r.published,
+          r.draft,
+          `${r.readinessPct}%`,
+        ]),
+      };
+    }
+    if (activeTab === "submission_status") {
+      return {
+        title: "Submission Status Report",
+        filename: "smartlab-submission-status",
+        headers: ["Student", "Section", "Subject", "Activity / Topic", "Phase", "Status", "Score", "Submitted"],
+        rows: submissionStatusRows.map((r) => [
+          r.studentName,
+          r.section,
+          r.subjectCode,
+          r.topicTitle,
+          r.phase,
+          r.status,
+          r.scoreText,
+          r.submittedAt ? new Date(r.submittedAt).toLocaleString() : "—",
+        ]),
+      };
+    }
+    if (activeTab === "learning_gain") {
+      return {
+        title: "Pre-Lab vs. Post-Lab Learning Gain Report",
+        filename: "smartlab-learning-gain",
+        headers: ["Subject Code", "Subject Title", "Section", "Pre-Lab Graded", "Avg Pre-Lab", "Post-Lab Graded", "Avg Post-Lab", "Mean Gain"],
+        rows: learningGainRows.map((r) => [
+          r.subjectCode,
+          r.subjectTitle,
+          r.section,
+          r.preCount,
+          r.preAvg != null ? `${r.preAvg}%` : "—",
+          r.postCount,
+          r.postAvg != null ? `${r.postAvg}%` : "—",
+          r.gain != null ? `${r.gain >= 0 ? "+" : ""}${r.gain}%` : "—",
+        ]),
+      };
+    }
+    if (activeTab === "manual_compilation") {
+      return {
+        title: "Weekly Manual Compilation Status Report",
+        filename: "smartlab-manual-compilation",
+        headers: ["Subject", "Week", "Manual Title", "Status", "Knowledge Check", "Stage 2 Score", "Updated"],
+        rows: manualCompilationRows.map((r) => [
+          r.subjectCode,
+          r.weekLabel,
+          r.title,
+          r.published ? "Published" : "Draft",
+          r.hasKnowledgeCheck ? "Yes" : "Missing",
+          r.auditScore != null ? `${r.auditScore}%` : "—",
+          r.updatedAt ? new Date(r.updatedAt).toLocaleDateString() : "—",
+        ]),
+      };
+    }
     if (activeTab === "completion") {
       return {
         title: "Pre-Lab & Post-Lab Completion Report",
@@ -721,26 +1309,97 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
 
         {/* Report Tabs */}
         <div className="fac gap7 mb16" style={{ flexWrap: "wrap" }}>
+          {isSuperAdmin && (
+            <>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "account_inventory" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("account_inventory")}
+              >
+                <AppIcon name="users" size={15} /> Account Inventory
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "ai_telemetry" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("ai_telemetry")}
+              >
+                <AppIcon name="sparkles" size={15} /> AI Quality Telemetry
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "term_history" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("term_history")}
+              >
+                <AppIcon name="calendar" size={15} /> Term History
+              </button>
+            </>
+          )}
+          {isAdminOrSuper && (
+            <>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "section_coverage" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("section_coverage")}
+              >
+                <AppIcon name="listChecks" size={15} /> Section Coverage
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "faculty_workload" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("faculty_workload")}
+              >
+                <AppIcon name="instructors" size={15} /> Faculty Workload
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${activeTab === "syllabus_readiness" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setActiveTab("syllabus_readiness")}
+              >
+                <AppIcon name="book" size={15} /> Syllabus Readiness
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={`btn btn-sm ${activeTab === "completion" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("completion")}
           >
-            <AppIcon name="listChecks" size={15} /> Pre-Lab &amp; Post-Lab Completion
+            <AppIcon name="listChecks" size={15} /> Pre/Post Completion
           </button>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === "performance" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("performance")}
           >
-            <AppIcon name="barChart" size={15} /> Student Performance Analytics
+            <AppIcon name="barChart" size={15} /> Student Performance
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === "submission_status" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => setActiveTab("submission_status")}
+          >
+            <AppIcon name="clipboard" size={15} /> Submission Status
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === "learning_gain" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => setActiveTab("learning_gain")}
+          >
+            <AppIcon name="award" size={15} /> Learning Gain
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === "manual_compilation" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => setActiveTab("manual_compilation")}
+          >
+            <AppIcon name="fileText" size={15} /> Manual Compilation
           </button>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === "faculty_logs" ? "btn-primary" : "btn-outline"}`}
             onClick={() => setActiveTab("faculty_logs")}
           >
-            <AppIcon name="history" size={15} /> Faculty Activity Logs
+            <AppIcon name="history" size={15} /> Activity Logs
           </button>
           {isAdminOrSuper && (
             <button
@@ -756,6 +1415,427 @@ export default function AcademicReportsPage({ user, setPage, sidebar }) {
         {/* Active Report Table */}
         <div className="card">
           <div className="card-b" style={{ padding: 0 }}>
+            {activeTab === "account_inventory" && isSuperAdmin && (
+              accountInventoryRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="users" size={36} /></div>
+                  <h3>No account records match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Role</th>
+                        <th>Program Scope</th>
+                        <th>Total</th>
+                        <th>Active</th>
+                        <th>Inactive</th>
+                        <th>Archived</th>
+                        <th>Temp Password Pending</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accountInventoryRows.map((r) => (
+                        <tr key={r.key}>
+                          <td className="fw7">{r.role}</td>
+                          <td><span className="badge b-blue">{r.program}</span></td>
+                          <td className="fw7">{r.total}</td>
+                          <td><span className="badge b-green">{r.active} Active</span></td>
+                          <td><span className="badge b-amber">{r.inactive} Inactive</span></td>
+                          <td><span className="badge b-red">{r.archived} Archived</span></td>
+                          <td>{r.tempPwPending > 0 ? <span className="badge b-amber">{r.tempPwPending} Pending</span> : "0"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "ai_telemetry" && isSuperAdmin && (
+              aiTelemetryRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="sparkles" size={36} /></div>
+                  <h3>No generated manual telemetry records found</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Manuals</th>
+                        <th>Published</th>
+                        <th>Audited</th>
+                        <th>Pass / Revise / Reject</th>
+                        <th>Avg Alignment</th>
+                        <th>Retries</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {aiTelemetryRows.map((r) => (
+                        <tr key={r.code}>
+                          <td className="fw7">{r.code}</td>
+                          <td>{r.title}</td>
+                          <td>{r.totalManuals}</td>
+                          <td><span className="badge b-green">{r.publishedCount}</span></td>
+                          <td>{r.auditedCount}</td>
+                          <td className="txs">
+                            <span className="badge b-green">{r.passCount} Pass</span>{" "}
+                            <span className="badge b-amber">{r.reviseCount} Rev</span>{" "}
+                            <span className="badge b-red">{r.rejectCount} Rej</span>
+                          </td>
+                          <td>
+                            {r.avgScore != null ? (
+                              <span className={`badge ${r.avgScore >= 88 ? "b-green" : r.avgScore >= 65 ? "b-amber" : "b-red"}`}>
+                                {r.avgScore}%
+                              </span>
+                            ) : (
+                              <span className="txs tm">Not logged</span>
+                            )}
+                          </td>
+                          <td>{r.retriesSum}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "term_history" && isSuperAdmin && (
+              termHistoryRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="calendar" size={36} /></div>
+                  <h3>No academic terms found</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>School Year</th>
+                        <th>Semester</th>
+                        <th>Status</th>
+                        <th>Subjects</th>
+                        <th>Assigned / Sections</th>
+                        <th>Coverage</th>
+                        <th>Enrolled</th>
+                        <th>Published Manuals</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {termHistoryRows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="fw7">{r.name}</td>
+                          <td>{r.semester}</td>
+                          <td>
+                            <span className={`badge ${r.isActive ? "b-green" : "b-gray"}`}>
+                              {r.isActive ? "Active" : "Past"}
+                            </span>
+                          </td>
+                          <td>{r.subjectsCount}</td>
+                          <td>{r.assignedSections} / {r.totalSections}</td>
+                          <td>
+                            <span className={`badge ${r.coverage >= 80 ? "b-green" : r.coverage >= 40 ? "b-amber" : "b-red"}`}>
+                              {r.coverage}%
+                            </span>
+                          </td>
+                          <td>{r.enrolledCount}</td>
+                          <td>{r.manualsCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "section_coverage" && isAdminOrSuper && (
+              sectionCoverageRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="listChecks" size={36} /></div>
+                  <h3>No section coverage records match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Year Level</th>
+                        <th>Assigned</th>
+                        <th>Unassigned</th>
+                        <th>Coverage</th>
+                        <th>Assigned Faculty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sectionCoverageRows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="fw7">{r.code}</td>
+                          <td>{r.title}</td>
+                          <td className="txs">{r.yearLevel}</td>
+                          <td><span className="badge b-green">{r.assignedCount}</span></td>
+                          <td>{r.unassignedCount > 0 ? <span className="badge b-amber">{r.unassignedCount}</span> : "0"}</td>
+                          <td>
+                            <span className={`badge ${r.coverage >= 100 ? "b-green" : r.coverage > 0 ? "b-amber" : "b-red"}`}>
+                              {r.coverage}%
+                            </span>
+                          </td>
+                          <td className="txs">{r.facultyNames}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "faculty_workload" && isAdminOrSuper && (
+              facultyWorkloadRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="instructors" size={36} /></div>
+                  <h3>No faculty workload records match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Faculty Name</th>
+                        <th>Position / Type</th>
+                        <th>Department</th>
+                        <th>Subjects</th>
+                        <th>Sections</th>
+                        <th>LEC</th>
+                        <th>LAB</th>
+                        <th>Total Units</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {facultyWorkloadRows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="fw7">{r.name}</td>
+                          <td><span className="badge b-blue">{r.employmentType}</span></td>
+                          <td className="txs">{r.department}</td>
+                          <td>{r.subjectsCount}</td>
+                          <td>{r.sectionsCount}</td>
+                          <td>{r.lecUnits}</td>
+                          <td>{r.labUnits}</td>
+                          <td className="fw7">{r.totalUnits}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "syllabus_readiness" && isAdminOrSuper && (
+              syllabusReadinessRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="book" size={36} /></div>
+                  <h3>No syllabus readiness records match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Assigned Faculty</th>
+                        <th>Syllabus</th>
+                        <th>Topics</th>
+                        <th>Published / Draft</th>
+                        <th>Readiness</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {syllabusReadinessRows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="fw7">{r.code}</td>
+                          <td>{r.title}</td>
+                          <td className="txs">{r.facultyNames}</td>
+                          <td>
+                            <span className={`badge ${r.hasSyllabus ? "b-green" : "b-amber"}`}>
+                              {r.hasSyllabus ? "Uploaded" : "Missing"}
+                            </span>
+                          </td>
+                          <td>{r.topicsCount}</td>
+                          <td>
+                            <span className="badge b-green">{r.published} Pub</span>{" "}
+                            {r.draft > 0 && <span className="badge b-amber">{r.draft} Draft</span>}
+                          </td>
+                          <td>
+                            <span className={`badge ${r.readinessPct >= 80 ? "b-green" : r.readinessPct > 0 ? "b-amber" : "b-red"}`}>
+                              {r.readinessPct}%
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "submission_status" && (
+              submissionStatusRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="clipboard" size={36} /></div>
+                  <h3>No submission status records match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Student</th>
+                        <th>Section</th>
+                        <th>Subject</th>
+                        <th>Activity / Topic</th>
+                        <th>Phase</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {submissionStatusRows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="fw7">{r.studentName}</td>
+                          <td>{r.section}</td>
+                          <td><span className="badge b-blue">{r.subjectCode}</span></td>
+                          <td>{r.topicTitle}</td>
+                          <td className="txs">{r.phase}</td>
+                          <td>
+                            <span
+                              className={`badge ${
+                                r.status === "graded"
+                                  ? "b-green"
+                                  : r.status === "returned" || r.status === "missing"
+                                  ? "b-red"
+                                  : "b-amber"
+                              }`}
+                            >
+                              {r.status}
+                            </span>
+                          </td>
+                          <td className="fw7">{r.scoreText}</td>
+                          <td className="txs tm">{r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "learning_gain" && (
+              learningGainRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="award" size={36} /></div>
+                  <h3>No graded Pre-Lab/Post-Lab pairs available yet</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Subject</th>
+                        <th>Section</th>
+                        <th>Pre-Lab Graded</th>
+                        <th>Avg Pre-Lab</th>
+                        <th>Post-Lab Graded</th>
+                        <th>Avg Post-Lab</th>
+                        <th>Mean Gain (Post − Pre)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {learningGainRows.map((r) => (
+                        <tr key={r.key}>
+                          <td className="fw7">{r.subjectCode} — {r.subjectTitle}</td>
+                          <td>{r.section}</td>
+                          <td>{r.preCount}</td>
+                          <td>{r.preAvg != null ? `${r.preAvg}%` : "—"}</td>
+                          <td>{r.postCount}</td>
+                          <td>{r.postAvg != null ? `${r.postAvg}%` : "—"}</td>
+                          <td>
+                            {r.gain != null ? (
+                              <span className={`badge ${r.gain > 0 ? "b-green" : r.gain === 0 ? "b-amber" : "b-red"}`}>
+                                {r.gain >= 0 ? "+" : ""}{r.gain}%
+                              </span>
+                            ) : (
+                              <span className="txs tm">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
+            {activeTab === "manual_compilation" && (
+              manualCompilationRows.length === 0 ? (
+                <div className="empty">
+                  <div className="ei"><AppIcon name="fileText" size={36} /></div>
+                  <h3>No weekly manuals match your filters</h3>
+                </div>
+              ) : (
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Subject</th>
+                        <th>Week</th>
+                        <th>Manual Title</th>
+                        <th>Status</th>
+                        <th>Knowledge Check</th>
+                        <th>Stage 2 Score</th>
+                        <th>Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {manualCompilationRows.map((r) => (
+                        <tr key={r.id}>
+                          <td><span className="badge b-blue">{r.subjectCode}</span></td>
+                          <td className="fw7">{r.weekLabel}</td>
+                          <td>{r.title}</td>
+                          <td>
+                            <span className={`badge ${r.published ? "b-green" : "b-amber"}`}>
+                              {r.published ? "Published" : "Draft"}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`badge ${r.hasKnowledgeCheck ? "b-green" : "b-red"}`}>
+                              {r.hasKnowledgeCheck ? "Included" : "Missing"}
+                            </span>
+                          </td>
+                          <td>
+                            {r.auditScore != null ? (
+                              <span className={`badge ${r.auditScore >= 88 ? "b-green" : r.auditScore >= 65 ? "b-amber" : "b-red"}`}>
+                                {r.auditScore}%
+                              </span>
+                            ) : (
+                              <span className="txs tm">—</span>
+                            )}
+                          </td>
+                          <td className="txs tm">{r.updatedAt ? new Date(r.updatedAt).toLocaleDateString() : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+
             {activeTab === "completion" && (
               completionRows.length === 0 ? (
                 <div className="empty">

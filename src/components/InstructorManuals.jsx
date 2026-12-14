@@ -28,7 +28,7 @@ import {
   fetchCompilationRecord,
 } from "../services/manualCompilationService";
 import SchoolYearFilter from "./common/SchoolYearFilter";
-import { getActiveSchoolYear, DB, subscribeDB } from "../dataLayer";
+import { getActiveSchoolYear, DB, subscribeDB, getFacultySubjects } from "../dataLayer";
 
 /* ── colour palette icons for courses without a cover ── */
 const COVER_PALETTES = [
@@ -367,7 +367,8 @@ export default function InstructorManuals({
   const currentSY = getActiveSchoolYear();
 
   /* ── state ── */
-  const [courses, setCourses] = useState([]);
+  const [, forceDbUpdate] = useState(0);
+  const [nonInstructorCourses, setNonInstructorCourses] = useState([]);
   const [detailCourseCode, setDetailCourseCode] = useState(null);
   const [weekBlocks, setWeekBlocks] = useState([]);
   const [activeManual, setActiveManual] = useState(null);
@@ -391,27 +392,60 @@ export default function InstructorManuals({
 
   const [courseTab, setCourseTab] = useState("enrolled"); // "enrolled" | "completed"
 
-  /* ── load courses: single source of truth for instructor ── */
+  const isInstructorRole = user?.role === "instructor";
+  const instructorId = isInstructorRole ? (user?.id || user?.uid) : null;
+
+  /* ── subscribe to live DB updates (matches InstructorSubjects.jsx) ── */
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      const instructorId = user?.role === "instructor" ? (user.id || user.uid) : null;
-      const list = await fetchCourses(instructorId, currentSY.id);
-      if (active) {
-        setCourses(list);
-        setLoading(false);
-      }
-    };
-    load();
     const unsub = subscribeDB(() => {
-      if (active) load();
+      forceDbUpdate((n) => n + 1);
     });
     return () => {
-      active = false;
       if (typeof unsub === "function") unsub();
     };
-  }, [user?.id, user?.uid, user?.role, currentSY.id]);
+  }, []);
+
+  /* ── load courses for non-instructor roles (admin/super_admin) ── */
+  useEffect(() => {
+    if (isInstructorRole) return;
+    let active = true;
+    (async () => {
+      setLoading(true);
+      const list = await fetchCourses(null, currentSY.id);
+      if (active) {
+        setNonInstructorCourses(list);
+        setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [isInstructorRole, currentSY.id]);
+
+  const courses = isInstructorRole
+    ? getFacultySubjects(instructorId, currentSY.id).map((s) => ({
+        id: s.id,
+        code: s.code || s.courseCode,
+        courseCode: s.courseCode || s.code,
+        title: s.name || s.title || s.code,
+        name: s.name || s.title || s.code,
+        units: s.units || s.credit || "3 Units",
+        credit: s.credit || s.units || "3 Units",
+        prerequisite: s.prerequisite || "None",
+        description: s.description || "",
+        assignedInstructor: s.assignedInstructor || s.instructorName || "Assigned Faculty",
+        instructorId: s.instructorId || instructorId,
+        instructorName: s.instructorName || s.assignedInstructor || "Assigned Faculty",
+        academicYear: s.academicYear || s.schoolYear || s.schoolYearName || "2026–2027",
+        schoolYear: s.schoolYear || s.academicYear || "2026–2027",
+        schoolYearId: s.schoolYearId,
+        schoolYearName: s.schoolYearName || s.academicYear || "2026–2027",
+        semester: s.semester || "1st Semester",
+        confirmedSyllabus: s.confirmedSyllabus || null,
+        learningOutcomes: s.learningOutcomes || [],
+        learningObjectives: s.learningObjectives || [],
+        accessCode: s.accessCode || "—",
+        status: s.status || "active",
+      }))
+    : nonInstructorCourses;
 
   /* ── access guard: ensure instructor only opens assigned courses ── */
   useEffect(() => {

@@ -20,6 +20,7 @@ import { uploadAndParseSyllabus, confirmSubjectSyllabus, auditSubjects } from ".
 import BackButton from "../../components/common/BackButton";
 import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
+import { getConfirmedSyllabusByCode } from "../../constants/preparsedSyllabi";
 import { INSTRUCTOR_SIDEBAR_ITEMS } from "../../constants/sidebarConfig";
 
 /* ── Colour palette icons for courses matching Lab Manuals ── */
@@ -222,9 +223,17 @@ export default function InstructorSubjects({ user, setPage, sidebar, selectedSch
   };
 
   const handleReviewExisting = (sub) => {
-    if (!sub.confirmedSyllabus) return;
+    const preparsed = getConfirmedSyllabusByCode(sub.courseCode || sub.code);
+    const hasMixedExamBlocks = (sub.confirmedSyllabus?.weekBlocks || []).some((b) =>
+      (b.assessmentTasks || []).some((t) => /examination/i.test(String(t)))
+    );
+    const targetSyllabus =
+      (!sub.confirmedSyllabus || hasMixedExamBlocks) && preparsed
+        ? preparsed
+        : sub.confirmedSyllabus;
+    if (!targetSyllabus) return;
     setReviewSubject(sub);
-    setParsedSyllabusData(sub.confirmedSyllabus);
+    setParsedSyllabusData(targetSyllabus);
   };
 
   const copyCode = (sub) => {

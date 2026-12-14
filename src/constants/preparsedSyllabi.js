@@ -373,29 +373,7 @@ export const PREPARSED_SYLLABI = {
             "id": "LO1",
             "text": "Establish a clear understanding of enterprise architecture and its relation to information technology",
             "co": "CO1"
-          }
-        ],
-        "topics": [
-          "Introduction to Enterprise Architecture",
-          "Enterprise Architecture Symbolic and Semantic Models",
-          "Overview of Enterprise Architecture"
-        ],
-        "teachingActivities": [
-          "Lecture",
-          "Demonstration"
-        ],
-        "assessmentTasks": [
-          "Laboratory Exercise 1"
-        ],
-        "hours": 10,
-        "type": "laboratory"
-      },
-      {
-        "id": "w03-04",
-        "weeksLabel": "Weeks 3-4",
-        "weekStart": 3,
-        "weekEnd": 4,
-        "learningObjectives": [
+          },
           {
             "id": "LO2",
             "text": "Analyze the symbolic and semantic models in enterprise architecture modeling",
@@ -405,11 +383,45 @@ export const PREPARSED_SYLLABI = {
             "id": "LO3",
             "text": "Navigate the features and functionalities of an enterprise architecture modeling tool",
             "co": "CO3"
-          },
+          }
+        ],
+        "topics": [
+          "Introduction to Enterprise Architecture",
+          "Enterprise Architecture Symbolic and Semantic Models",
+          "Overview of Enterprise Architecture",
+          "Process Related Governance in Enterprise Architecture",
+          "ArchiMate Language"
+        ],
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
+        ],
+        "assessmentTasks": [
+          "01 Laboratory Exercise 1"
+        ],
+        "hours": 6,
+        "type": "laboratory"
+      },
+      {
+        "id": "w03-04",
+        "weeksLabel": "Weeks 3-4",
+        "weekStart": 3,
+        "weekEnd": 4,
+        "learningObjectives": [
           {
             "id": "LO4",
             "text": "Examine the different frameworks that are used in enterprise architecture modeling",
             "co": "CO1"
+          },
+          {
+            "id": "LO5",
+            "text": "Choose the appropriate enterprise architecture framework for different points of views and scenarios",
+            "co": "CO1, CO2"
+          },
+          {
+            "id": "LO6",
+            "text": "Incorporate an enterprise architecture framework on a simple architectural model",
+            "co": "CO3"
           }
         ],
         "topics": [
@@ -423,36 +435,11 @@ export const PREPARSED_SYLLABI = {
           "Demonstration"
         ],
         "assessmentTasks": [
-          "Task Performance 1",
-          "eLMS Quiz 1"
+          "02 Task Performance 1",
+          "02 eLMS Quiz 1"
         ],
-        "hours": 10,
-        "type": "lecture"
-      },
-      {
-        "id": "w05",
-        "weeksLabel": "Week 5",
-        "weekStart": 5,
-        "weekEnd": 5,
-        "learningObjectives": [
-          {
-            "id": "LO5",
-            "text": "Choose the appropriate enterprise architecture framework for different points of views and scenarios",
-            "co": "CO1"
-          },
-          {
-            "id": "LO6",
-            "text": "Incorporate an enterprise architecture framework on a simple architectural model",
-            "co": "CO3"
-          }
-        ],
-        "topics": [],
-        "teachingActivities": [],
-        "assessmentTasks": [
-          "PRELIMINARY EXAMINATION"
-        ],
-        "hours": 0,
-        "type": "lecture"
+        "hours": 6,
+        "type": "laboratory"
       },
       {
         "id": "w06-07",
@@ -473,7 +460,7 @@ export const PREPARSED_SYLLABI = {
         ],
         "topics": [
           "Enterprise Architecture Languages",
-          "Modeling Notation (BPMN)",
+          "Business Process Modeling Notation (BPMN)",
           "Unified Modeling Language (UML)",
           "Architecture Description Language (ADL)"
         ],
@@ -482,10 +469,10 @@ export const PREPARSED_SYLLABI = {
           "Demonstration"
         ],
         "assessmentTasks": [
-          "Laboratory Exercise 1",
-          "eLMS Quiz 1"
+          "03 Laboratory Exercise 1",
+          "03 eLMS Quiz 1"
         ],
-        "hours": 10,
+        "hours": 6,
         "type": "laboratory"
       },
       {
@@ -502,7 +489,7 @@ export const PREPARSED_SYLLABI = {
           {
             "id": "LO10",
             "text": "Analyze the effectivity of applying different layer concepts to enterprise architecture",
-            "co": "CO1"
+            "co": "CO1, CO2"
           },
           {
             "id": "LO11",
@@ -524,31 +511,11 @@ export const PREPARSED_SYLLABI = {
           "Lecture"
         ],
         "assessmentTasks": [
-          "Laboratory Exercise 1",
-          "Task Performance 1"
+          "04 Laboratory Exercise 1",
+          "04 Task Performance 1"
         ],
-        "hours": 10,
+        "hours": 6,
         "type": "laboratory"
-      },
-      {
-        "id": "w10",
-        "weeksLabel": "Week 10",
-        "weekStart": 10,
-        "weekEnd": 10,
-        "learningObjectives": [
-          {
-            "id": "LO12",
-            "text": "Discuss different actions and activities related to enterprise architecture modeling",
-            "co": "CO1"
-          }
-        ],
-        "topics": [],
-        "teachingActivities": [],
-        "assessmentTasks": [
-          "MIDTERM EXAMINATION"
-        ],
-        "hours": 0,
-        "type": "lecture"
       },
       {
         "id": "w11-12",
@@ -556,6 +523,11 @@ export const PREPARSED_SYLLABI = {
         "weekStart": 11,
         "weekEnd": 12,
         "learningObjectives": [
+          {
+            "id": "LO12",
+            "text": "Discuss different actions and activities related to enterprise architecture modeling",
+            "co": "CO1"
+          },
           {
             "id": "LO13",
             "text": "Examine the modeling of an enterprise architecture as a transformation process",
@@ -578,9 +550,9 @@ export const PREPARSED_SYLLABI = {
           "Demonstration"
         ],
         "assessmentTasks": [
-          "Laboratory Exercise 1"
+          "05 Laboratory Exercise 1"
         ],
-        "hours": 10,
+        "hours": 6,
         "type": "laboratory"
       },
       {
@@ -592,12 +564,12 @@ export const PREPARSED_SYLLABI = {
           {
             "id": "LO15",
             "text": "Analyze different modeling guidelines that would aid enterprise architecture model development",
-            "co": "CO1"
+            "co": "CO1, CO2"
           },
           {
             "id": "LO16",
             "text": "Rationalize the use and effectivity of modeling guidelines by examining an existing enterprise architecture model",
-            "co": "CO2"
+            "co": "CO1, CO2"
           },
           {
             "id": "LO17",
@@ -607,23 +579,24 @@ export const PREPARSED_SYLLABI = {
         ],
         "topics": [
           "Enterprise Architecture Modeling Guidelines",
-          "Fundamental Guidelines in Enterprise Architecture",
+          "Fundamental Guidelines in Enterprise Architecture Modeling",
           "Guidelines for Readability and Usability of Models"
         ],
         "teachingActivities": [
           "Lecture"
         ],
         "assessmentTasks": [
-          "PRE-FINAL EXAMINATION"
+          "06 Task Performance 1",
+          "06 eLMS Quiz 1"
         ],
-        "hours": 0,
-        "type": "lecture"
+        "hours": 3,
+        "type": "laboratory"
       },
       {
-        "id": "w14-15",
-        "weeksLabel": "Weeks 14-15",
-        "weekStart": 14,
-        "weekEnd": 15,
+        "id": "w15-16",
+        "weeksLabel": "Weeks 15-16",
+        "weekStart": 15,
+        "weekEnd": 16,
         "learningObjectives": [
           {
             "id": "LO18",
@@ -651,37 +624,10 @@ export const PREPARSED_SYLLABI = {
           "Demonstration"
         ],
         "assessmentTasks": [
-          "Laboratory Exercise 1"
+          "07 Laboratory Exercise 1"
         ],
-        "hours": 10,
+        "hours": 6,
         "type": "laboratory"
-      },
-      {
-        "id": "w16",
-        "weeksLabel": "Week 16",
-        "weekStart": 16,
-        "weekEnd": 16,
-        "learningObjectives": [
-          {
-            "id": "LO21",
-            "text": "Examine methods of analyzing an enterprise architectural model",
-            "co": "CO1"
-          }
-        ],
-        "topics": [
-          "Methods of Analyzing an Enterprise Architecture",
-          "Quantitative Analysis"
-        ],
-        "teachingActivities": [
-          "Lecture",
-          "Demonstration"
-        ],
-        "assessmentTasks": [
-          "Task Performance 1",
-          "eLMS Quiz 1"
-        ],
-        "hours": 5,
-        "type": "lecture"
       },
       {
         "id": "w17",
@@ -690,38 +636,49 @@ export const PREPARSED_SYLLABI = {
         "weekEnd": 17,
         "learningObjectives": [
           {
+            "id": "LO21",
+            "text": "Examine methods of analyzing an enterprise architectural model",
+            "co": "CO1"
+          },
+          {
             "id": "LO22",
             "text": "Evaluate an enterprise architectural model using quantitative, functional, or risk analysis",
-            "co": "CO2"
+            "co": "CO2, CO3"
           }
         ],
         "topics": [
+          "Methods of Analyzing an Enterprise Architecture",
+          "Quantitative Analysis",
           "Functional Analysis",
           "Risk Analysis"
         ],
-        "teachingActivities": [],
-        "assessmentTasks": [
-          "FINAL EXAMINATION"
+        "teachingActivities": [
+          "Lecture",
+          "Demonstration"
         ],
-        "hours": 0,
-        "type": "lecture"
+        "assessmentTasks": [
+          "08 Task Performance 1",
+          "08 eLMS Quiz 1"
+        ],
+        "hours": 3,
+        "type": "laboratory"
       }
     ],
     "exams": [
       {
-        "name": "Preliminary Examination",
-        "afterBlockId": "w05"
+        "name": "PRELIMINARY EXAMINATION",
+        "afterBlockId": "w03-04"
       },
       {
-        "name": "Midterm Examination",
-        "afterBlockId": "w10"
+        "name": "MIDTERM EXAMINATION",
+        "afterBlockId": "w08-09"
       },
       {
-        "name": "Pre-Final Examination",
+        "name": "PRE-FINAL EXAMINATION",
         "afterBlockId": "w13"
       },
       {
-        "name": "Final Examination",
+        "name": "FINAL EXAMINATION",
         "afterBlockId": "w17"
       }
     ],

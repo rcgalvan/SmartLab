@@ -53,6 +53,8 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
   const [subjectSearch, setSubjectSearch] = useState("");
   const [subjectInstructorFilter, setSubjectInstructorFilter] = useState("all");
   const [subjectYearFilter, setSubjectYearFilter] = useState("all");
+  const [subjectPage, setSubjectPage] = useState(1);
+  const SUBJECTS_PER_PAGE = 10;
 
   useEffect(() => {
     return subscribeDB(() => {
@@ -86,6 +88,15 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
     }
     return true;
   });
+
+  const totalSubjectPages = Math.max(1, Math.ceil(filteredMySubjects.length / SUBJECTS_PER_PAGE));
+  const safeSubjectPage = Math.min(subjectPage, totalSubjectPages);
+  const subjectStartIdx = (safeSubjectPage - 1) * SUBJECTS_PER_PAGE;
+  const paginatedSubjects = filteredMySubjects.slice(subjectStartIdx, subjectStartIdx + SUBJECTS_PER_PAGE);
+
+  useEffect(() => {
+    setSubjectPage(1);
+  }, [subjectSearch, subjectInstructorFilter, subjectYearFilter]);
   const availableSubjects = allSubjects.filter((s) => !enrolled.some((e) => String(e.subjectId) === String(s.id)));
 
   // Filter only published topics for enrolled subjects in read-only access
@@ -247,55 +258,76 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
         </div>
 
         {mySubjects.length > 0 && (
-          <div className="card mb16">
-            <div className="card-b" style={{ padding: "12px 16px" }}>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <input
-                  type="text"
-                  className="fc"
-                  style={{ flex: "1 1 240px", minWidth: 180 }}
-                  placeholder="Search subject code, title, or instructor..."
-                  value={subjectSearch}
-                  onChange={(e) => setSubjectSearch(e.target.value)}
-                />
-                <select
-                  className="fc"
-                  style={{ width: 170 }}
-                  value={subjectYearFilter}
-                  onChange={(e) => setSubjectYearFilter(e.target.value)}
+          <>
+            <div className="fac gap7 mb12" style={{ flexWrap: "wrap" }}>
+              {[
+                { val: "all", label: "All Years" },
+                { val: "1", label: "1st Year" },
+                { val: "2", label: "2nd Year" },
+                { val: "3", label: "3rd Year" },
+                { val: "4", label: "4th Year" },
+              ].map((yr) => (
+                <button
+                  key={yr.val}
+                  type="button"
+                  className={`btn btn-sm ${subjectYearFilter === yr.val ? "btn-primary" : "btn-outline"}`}
+                  onClick={() => setSubjectYearFilter(yr.val)}
                 >
-                  <option value="all">All Year Levels</option>
-                  <option value="1">1st Year</option>
-                  <option value="2">2nd Year</option>
-                  <option value="3">3rd Year</option>
-                  <option value="4">4th Year</option>
-                </select>
-                <select
-                  className="fc"
-                  style={{ width: 180 }}
-                  value={subjectInstructorFilter}
-                  onChange={(e) => setSubjectInstructorFilter(e.target.value)}
-                >
-                  <option value="all">All Instructors</option>
-                  <option value="assigned">Assigned Only</option>
-                  <option value="unassigned">Unassigned Only</option>
-                </select>
-                {(subjectSearch || subjectYearFilter !== "all" || subjectInstructorFilter !== "all") && (
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => {
-                      setSubjectSearch("");
-                      setSubjectYearFilter("all");
-                      setSubjectInstructorFilter("all");
-                    }}
+                  {yr.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="card mb16">
+              <div className="card-b" style={{ padding: "12px 16px" }}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    className="fc"
+                    style={{ flex: "1 1 240px", minWidth: 180 }}
+                    placeholder="Search subject code, title, or instructor..."
+                    value={subjectSearch}
+                    onChange={(e) => setSubjectSearch(e.target.value)}
+                  />
+                  <select
+                    className="fc"
+                    style={{ width: 170 }}
+                    value={subjectYearFilter}
+                    onChange={(e) => setSubjectYearFilter(e.target.value)}
                   >
-                    Reset
-                  </button>
-                )}
+                    <option value="all">All Year Levels</option>
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+                  </select>
+                  <select
+                    className="fc"
+                    style={{ width: 180 }}
+                    value={subjectInstructorFilter}
+                    onChange={(e) => setSubjectInstructorFilter(e.target.value)}
+                  >
+                    <option value="all">All Instructors</option>
+                    <option value="assigned">Assigned Only</option>
+                    <option value="unassigned">Unassigned Only</option>
+                  </select>
+                  {(subjectSearch || subjectYearFilter !== "all" || subjectInstructorFilter !== "all") && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        setSubjectSearch("");
+                        setSubjectYearFilter("all");
+                        setSubjectInstructorFilter("all");
+                      }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </>
         )}
 
         {mySubjects.length === 0 ? (
@@ -327,8 +359,9 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
             <p className="txs tm" style={{ margin: 0 }}>Try adjusting your search or filter selections.</p>
           </div>
         ) : (
-          <div className="lab-grid mb28">
-            {filteredMySubjects.map((sub) => {
+          <>
+            <div className="lab-grid mb20">
+              {paginatedSubjects.map((sub) => {
               const faculty = getAssignedFaculty(sub.id, currentSY.id);
               const subTopics = DB.topics.filter(
                 (t) => String(t.subjectId) === String(sub.id) && t.status === "published"
@@ -405,7 +438,46 @@ export default function StudentDashboard({ user, page = "dashboard", setPage }) 
                 </div>
               );
             })}
-          </div>
+            </div>
+
+            {filteredMySubjects.length > SUBJECTS_PER_PAGE && (
+              <div className="card mb28">
+                <div className="card-b fb fac" style={{ padding: "12px 16px", flexWrap: "wrap", gap: 10 }}>
+                  <span className="txs tm">
+                    Showing <strong>{subjectStartIdx + 1}–{Math.min(subjectStartIdx + SUBJECTS_PER_PAGE, filteredMySubjects.length)}</strong> of <strong>{filteredMySubjects.length}</strong> subjects
+                  </span>
+                  <div className="fac gap7" style={{ flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      disabled={safeSubjectPage <= 1}
+                      onClick={() => setSubjectPage((p) => Math.max(1, p - 1))}
+                    >
+                      ← Previous
+                    </button>
+                    {Array.from({ length: totalSubjectPages }, (_, i) => i + 1).map((pg) => (
+                      <button
+                        key={pg}
+                        type="button"
+                        className={`btn btn-sm ${safeSubjectPage === pg ? "btn-primary" : "btn-outline"}`}
+                        onClick={() => setSubjectPage(pg)}
+                      >
+                        {pg}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      disabled={safeSubjectPage >= totalSubjectPages}
+                      onClick={() => setSubjectPage((p) => Math.min(totalSubjectPages, p + 1))}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* SECTION 2: AVAILABLE SUBJECTS TO JOIN */}

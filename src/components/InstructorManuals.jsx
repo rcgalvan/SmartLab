@@ -379,6 +379,7 @@ export default function InstructorManuals({
   const [loading, setLoading] = useState(false);
   const [generatingBlockId, setGeneratingBlockId] = useState(null);
   const [genStepText, setGenStepText] = useState("");
+  const [genProgress, setGenProgress] = useState(0);
   const [saveStatus, setSaveStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [failedBlock, setFailedBlock] = useState(null);
@@ -582,10 +583,12 @@ export default function InstructorManuals({
     }
 
     setGeneratingBlockId(block.blockId);
+    setGenProgress(10);
     setErrorMsg("");
     setFailedBlock(null);
     setGenStepText("1/4 Formulating unique hands-on labFocus...");
 
+    let progressTimer = null;
     try {
       const existingManuals = [];
       for (const blk of weekBlocks) {
@@ -596,8 +599,12 @@ export default function InstructorManuals({
           } catch (e) { /* ignore */ }
         }
       }
+      setGenProgress(25);
       setGenStepText(`2/4 Scaling activities to ${block.labHours} lab hrs...`);
       setTimeout(() => setGenStepText("3/4 Aligning questions to subtopics and COs..."), 700);
+      progressTimer = setInterval(() => {
+        setGenProgress((p) => (p < 85 ? Math.min(85, p + 4) : p));
+      }, 450);
 
       let res = null;
       res = await generateWeekBlockManual({
@@ -607,6 +614,11 @@ export default function InstructorManuals({
         uploadedReference: uploadedFileText,
         existingCourseManuals: existingManuals,
       });
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+      setGenProgress(90);
       const usedOfflineTemplate = Boolean(res?.offlineTemplate || res?.manual?.offlineTemplate);
       setGenStepText("4/4 Running quality & uniqueness verification...");
 
@@ -627,6 +639,7 @@ export default function InstructorManuals({
           updatedAt: new Date().toISOString(),
         };
         await saveLabManual(activeCourse.code, block.blockId, generatedManual);
+        setGenProgress(100);
         logAudit(
           user?.name || user?.fullName || "Instructor",
           usedOfflineTemplate ? "Created Offline Template Lab Manual Draft" : "AI-Generated Lab Manual",
@@ -653,7 +666,9 @@ export default function InstructorManuals({
       setErrorMsg(err.message || "Generation failed.");
       setFailedBlock(block);
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       setGeneratingBlockId(null);
+      setGenProgress(0);
       setGenStepText("");
     }
   };
@@ -1145,8 +1160,28 @@ export default function InstructorManuals({
                         {/* Generate / Generated rectangular button */}
                         <div style={{ marginTop: "auto", paddingTop: 10, width: "100%" }}>
                           {isGenerating ? (
-                            <button className="sl-gen-btn sl-btn-loading sl-pulse" disabled>
-                              Generating...
+                            <button
+                              className="sl-gen-btn sl-btn-loading sl-pulse"
+                              disabled
+                              style={{
+                                position: "relative",
+                                overflow: "hidden",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  left: 0,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: `${genProgress}%`,
+                                  background: "rgba(37, 99, 235, 0.16)",
+                                  transition: "width 0.3s ease",
+                                }}
+                              />
+                              <span style={{ position: "relative", zIndex: 1 }}>
+                                Generating... {genProgress}%
+                              </span>
                             </button>
                           ) : isDone ? (
                             <button className="sl-gen-btn sl-btn-done" onClick={() => openManual(b)}>
@@ -1174,7 +1209,7 @@ export default function InstructorManuals({
             {/* Generation step text */}
             {generatingBlockId && genStepText && (
               <div style={{ textAlign: "center", marginTop: 16, color: "var(--sl-blue)", fontWeight: 600, fontSize: ".9rem" }} className="sl-pulse">
-                {genStepText}
+                {genStepText} ({genProgress}%)
               </div>
             )}
           </>

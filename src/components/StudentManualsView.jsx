@@ -11,6 +11,7 @@ import BackButton from "./common/BackButton";
 import { useRouter } from "../hooks/useRouter";
 import { ROUTES } from "../routes/routeConfig";
 import StudentManualDocument from "./manual/StudentManualDocument";
+import "./manual/manualStyles.css";
 import SchoolYearFilter from "./common/SchoolYearFilter";
 import { injectManualsStyle } from "./InstructorManuals";
 import {
@@ -72,8 +73,11 @@ export default function StudentManualsView({
   const [selectedBlockId, setSelectedBlockId] = useState(null);
   const [courseTab, setCourseTab] = useState("courses"); // "courses" | "completed"
   const [courseSearch, setCourseSearch] = useState("");
+  const [courseYearFilter, setCourseYearFilter] = useState("all");
   const [courseProgressFilter, setCourseProgressFilter] = useState("all");
   const [courseSemesterFilter, setCourseSemesterFilter] = useState("all");
+  const [coursePage, setCoursePage] = useState(1);
+  const COURSES_PER_PAGE = 10;
   const [loading, setLoading] = useState(false);
 
   // Interactive Runner State (ONE AT A TIME)
@@ -84,6 +88,7 @@ export default function StudentManualsView({
   const [inlabCompleted, setInlabCompleted] = useState({});
   const [proofs, setProofs] = useState({});
   const [submittedPhases, setSubmittedPhases] = useState({});
+  const [phaseGateError, setPhaseGateError] = useState("");
   const [showSummary, setShowSummary] = useState(false);
 
   // Inject shared SmartLab manual card styles matching Instructor Lab Manuals
@@ -207,6 +212,10 @@ export default function StudentManualsView({
   const visibleCourses = (courseTab === "courses" ? enrolledCourses : completedCourses).filter((c) => {
     const q = courseSearch.trim().toLowerCase();
     const prog = courseProgressMap[c.code] || { pct: 0, published: 0, total: 0 };
+    if (courseYearFilter !== "all") {
+      const yl = String(c.yearLevel || c.year || "").toLowerCase();
+      if (!yl.includes(courseYearFilter.toLowerCase())) return false;
+    }
     if (courseProgressFilter === "in_progress" && !(prog.pct > 0 && prog.pct < 100)) return false;
     if (courseProgressFilter === "not_started" && prog.pct !== 0) return false;
     if (courseProgressFilter === "completed" && prog.pct !== 100) return false;
@@ -221,6 +230,15 @@ export default function StudentManualsView({
     return true;
   });
 
+  const totalCoursePages = Math.max(1, Math.ceil(visibleCourses.length / COURSES_PER_PAGE));
+  const safeCoursePage = Math.min(coursePage, totalCoursePages);
+  const courseStartIdx = (safeCoursePage - 1) * COURSES_PER_PAGE;
+  const paginatedCourses = visibleCourses.slice(courseStartIdx, courseStartIdx + COURSES_PER_PAGE);
+
+  useEffect(() => {
+    setCoursePage(1);
+  }, [courseTab, courseSearch, courseYearFilter, courseProgressFilter, courseSemesterFilter]);
+
   // Flattened questions for interactive runner by phase
   const getPhaseQuestions = (phase) => {
     if (!activeManual) return [];
@@ -232,6 +250,31 @@ export default function StudentManualsView({
 
   const currentQuestions = getPhaseQuestions(activePhase);
   const currentQ = currentQuestions[stepIndex];
+
+  const isPhaseItemDone = (phase, item, idx) => {
+    if (!item) return false;
+    const key = item.id ?? `${phase}-${idx}`;
+    if (phase === "inlab") {
+      return Boolean(inlabCompleted[key] || inlabCompleted[item.id]);
+    }
+    const ans = answers[key] ?? answers[item.id];
+    return Boolean(String(ans || "").trim());
+  };
+
+  const isPhaseComplete = (phase) => {
+    const list = getPhaseQuestions(phase);
+    if (list.length === 0) return Boolean(submittedPhases[phase]);
+    return Boolean(submittedPhases[phase]) && list.every((item, idx) => isPhaseItemDone(phase, item, idx));
+  };
+
+  const prelabFinished = isPhaseComplete("prelab");
+  const inlabFinished = isPhaseComplete("inlab");
+  const isPhaseUnlocked = (phase) => {
+    if (phase === "prelab") return true;
+    if (phase === "inlab") return prelabFinished;
+    if (phase === "postlab") return prelabFinished && inlabFinished;
+    return false;
+  };
 
   // Proof mock upload for interactive runner
   const handleProofUpload = (qId, e) => {
@@ -247,11 +290,30 @@ export default function StudentManualsView({
     }));
   };
 
-  // Next / Previous in One-At-A-Time Runner
+  // Next / Previous in One-At-A-Time CMS Runner (with strict Pre-Lab -> In-Lab -> Post-Lab gating)
   const handleNext = () => {
+    if (currentQ && !isPhaseItemDone(activePhase, currentQ, stepIndex)) {
+      setPhaseGateError(
+        activePhase === "inlab"
+          ? "Please mark this In-Lab step as completed before proceeding."
+          : "Please enter your answer before proceeding to the next question."
+      );
+      return;
+    }
+    setPhaseGateError("");
+
     if (stepIndex < currentQuestions.length - 1) {
       setStepIndex((prev) => prev + 1);
     } else {
+      const allDone = currentQuestions.every((item, idx) => isPhaseItemDone(activePhase, item, idx));
+      if (!allDone) {
+        setPhaseGateError(
+          activePhase === "inlab"
+            ? "Complete all In-Lab steps before proceeding to Post-Lab."
+            : `Complete all ${activePhase.toUpperCase()} questions before proceeding.`
+        );
+        return;
+      }
       setSubmittedPhases((prev) => ({ ...prev, [activePhase]: true }));
       if (activePhase === "prelab") {
         setActivePhase("inlab");
@@ -266,6 +328,7 @@ export default function StudentManualsView({
   };
 
   const handlePrev = () => {
+    setPhaseGateError("");
     if (stepIndex > 0) {
       setStepIndex((prev) => prev - 1);
     }
@@ -280,60 +343,51 @@ export default function StudentManualsView({
       ) : (
         <Sidebar items={STUDENT_SIDEBAR_ITEMS} active="manuals" onNav={setPage} />
       )}
-      <main className="main fade-in" style={{ paddingBottom: 60 }}>
-        {/* Back Button Navigation */}
-        <BackButton
-          label={
-            interactiveMode
-              ? "Back to Manual Overview"
-              : selectedBlockId
-              ? "Back to Course Modules"
-              : detailCourseCode
-              ? "Back to All Courses"
-              : "Back to Dashboard"
-          }
-          fallback={ROUTES.STUDENT.DASHBOARD}
-          onBack={() => {
-            if (interactiveMode) setInteractiveMode(false);
-            else if (selectedBlockId) setSelectedBlockId(null);
-            else if (detailCourseCode) setDetailCourseCode(null);
-            else if (setPage) setPage("dashboard");
-            else router?.navigate(ROUTES.STUDENT.DASHBOARD);
-          }}
-        />
+      <main
+        className="main fade-in"
+        style={selectedBlockId ? { padding: 0, overflow: "hidden" } : { paddingBottom: 60 }}
+      >
+        {!selectedBlockId && (
+          <>
+            {/* Back Button Navigation */}
+            <BackButton
+              label={detailCourseCode ? "Back to All Courses" : "Back to Dashboard"}
+              fallback={ROUTES.STUDENT.DASHBOARD}
+              onBack={() => {
+                if (detailCourseCode) setDetailCourseCode(null);
+                else if (setPage) setPage("dashboard");
+                else router?.navigate(ROUTES.STUDENT.DASHBOARD);
+              }}
+            />
 
-        {/* Top Header */}
-        <div className="fb mb20" style={{ flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-          <div>
-            <div className="txs tm fac gap6 mb4">
-              <span>SmartLab Student Portal</span>
-              <span>›</span>
-              <span className="fw7">Laboratory Manuals</span>
-              {activeCourse && (
-                <>
+            {/* Top Header */}
+            <div className="fb mb20" style={{ flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+              <div>
+                <div className="txs tm fac gap6 mb4">
+                  <span>SmartLab Student Portal</span>
                   <span>›</span>
-                  <span className="fw7 text-primary">{activeCourse.code}</span>
-                </>
-              )}
-              {activeBlock && (
-                <>
-                  <span>›</span>
-                  <span className="fw7">{activeBlock.weekLabel}</span>
-                </>
+                  <span className="fw7">Laboratory Manuals</span>
+                  {activeCourse && (
+                    <>
+                      <span>›</span>
+                      <span className="fw7 text-primary">{activeCourse.code}</span>
+                    </>
+                  )}
+                </div>
+                <h1 className="sl-page-heading" style={{ margin: 0 }}>Official Laboratory Manuals</h1>
+                <p className="sl-page-sub" style={{ margin: "4px 0 0" }}>
+                  Explore official weekly laboratory manuals for <strong>{currentSY.schoolYearName}</strong>. Only published manuals can be viewed and started.
+                </p>
+              </div>
+
+              {!detailCourseCode && (
+                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <SchoolYearFilter />
+                </div>
               )}
             </div>
-            <h1 className="sl-page-heading" style={{ margin: 0 }}>Official Laboratory Manuals</h1>
-            <p className="sl-page-sub" style={{ margin: "4px 0 0" }}>
-              Explore official weekly laboratory manuals for <strong>{currentSY.schoolYearName}</strong>. Only published manuals can be viewed and started.
-            </p>
-          </div>
-
-          {!detailCourseCode && !selectedBlockId && !interactiveMode && (
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <SchoolYearFilter />
-            </div>
-          )}
-        </div>
+          </>
+        )}
 
         {/* ==================================================================== */}
         {/* VIEW 1: COURSE CARDS GRID (MATCHES INSTRUCTOR LAB MANUALS)          */}
@@ -371,7 +425,19 @@ export default function StudentManualsView({
                   />
                   <select
                     className="fc"
-                    style={{ width: 170 }}
+                    style={{ width: 155 }}
+                    value={courseYearFilter}
+                    onChange={(e) => setCourseYearFilter(e.target.value)}
+                  >
+                    <option value="all">All Year Levels</option>
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+                  </select>
+                  <select
+                    className="fc"
+                    style={{ width: 165 }}
                     value={courseSemesterFilter}
                     onChange={(e) => setCourseSemesterFilter(e.target.value)}
                   >
@@ -382,7 +448,7 @@ export default function StudentManualsView({
                   </select>
                   <select
                     className="fc"
-                    style={{ width: 175 }}
+                    style={{ width: 170 }}
                     value={courseProgressFilter}
                     onChange={(e) => setCourseProgressFilter(e.target.value)}
                   >
@@ -391,12 +457,13 @@ export default function StudentManualsView({
                     <option value="in_progress">In Progress</option>
                     <option value="completed">Completed (100%)</option>
                   </select>
-                  {(courseSearch || courseSemesterFilter !== "all" || courseProgressFilter !== "all") && (
+                  {(courseSearch || courseYearFilter !== "all" || courseSemesterFilter !== "all" || courseProgressFilter !== "all") && (
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"
                       onClick={() => {
                         setCourseSearch("");
+                        setCourseYearFilter("all");
                         setCourseSemesterFilter("all");
                         setCourseProgressFilter("all");
                       }}
@@ -427,9 +494,10 @@ export default function StudentManualsView({
                 </p>
               </div>
             ) : (
-              /* ── Course Cards Grid ── */
-              <div className="sl-cards-grid">
-                {visibleCourses.map((c, idx) => {
+              /* ── Course Cards Grid (10 per page) ── */
+              <>
+                <div className="sl-cards-grid">
+                  {paginatedCourses.map((c, idx) => {
                   const palette = COVER_PALETTES[idx % COVER_PALETTES.length];
                   const prog = courseProgressMap[c.code] || { pct: 0, published: 0, total: 0 };
                   return (
@@ -532,7 +600,46 @@ export default function StudentManualsView({
                     </div>
                   );
                 })}
-              </div>
+                </div>
+
+                {visibleCourses.length > COURSES_PER_PAGE && (
+                  <div className="card mt16">
+                    <div className="card-b fb fac" style={{ padding: "12px 16px", flexWrap: "wrap", gap: 10 }}>
+                      <span className="txs tm">
+                        Showing <strong>{courseStartIdx + 1}–{Math.min(courseStartIdx + COURSES_PER_PAGE, visibleCourses.length)}</strong> of <strong>{visibleCourses.length}</strong> courses
+                      </span>
+                      <div className="fac gap7" style={{ flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={safeCoursePage <= 1}
+                          onClick={() => setCoursePage((p) => Math.max(1, p - 1))}
+                        >
+                          ← Previous
+                        </button>
+                        {Array.from({ length: totalCoursePages }, (_, i) => i + 1).map((pg) => (
+                          <button
+                            key={pg}
+                            type="button"
+                            className={`btn btn-sm ${safeCoursePage === pg ? "btn-primary" : "btn-outline"}`}
+                            onClick={() => setCoursePage(pg)}
+                          >
+                            {pg}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={safeCoursePage >= totalCoursePages}
+                          onClick={() => setCoursePage((p) => Math.min(totalCoursePages, p + 1))}
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
@@ -664,7 +771,14 @@ export default function StudentManualsView({
                           {isPublished ? (
                             <button
                               className="sl-gen-btn sl-btn-done"
-                              onClick={() => setSelectedBlockId(b.blockId)}
+                              onClick={() => {
+                                setSelectedBlockId(b.blockId);
+                                setInteractiveMode(true);
+                                setActivePhase("prelab");
+                                setStepIndex(0);
+                                setShowSummary(false);
+                                setPhaseGateError("");
+                              }}
                               title="Open and start this laboratory manual"
                             >
                               View & Start Lab
@@ -695,279 +809,431 @@ export default function StudentManualsView({
         )}
 
         {/* ==================================================================== */}
-        {/* VIEW 3: CMS-STYLE DOCUMENT VIEWER (PUBLICATION-GRADE LAB MANUAL)     */}
+        {/* VIEW 3: CMS-FORMAT INTERACTIVE LAB RUNNER (DIRECTLY ON OPEN)         */}
         {/* ==================================================================== */}
-        {selectedBlockId && !interactiveMode && activeBlock && activeManual && (
-          <StudentManualDocument
-            manual={activeManual}
-            activeCourse={activeCourse}
-            block={activeBlock}
-            studentUser={user}
-            onStartInteractiveRunner={() => {
-              setInteractiveMode(true);
-              setActivePhase("prelab");
-              setStepIndex(0);
-              setShowSummary(false);
+        {selectedBlockId && activeBlock && activeManual && (
+          <div
+            className="cms-editor-root"
+            style={{
+              position: "relative",
+              inset: "auto",
+              zIndex: 1,
+              width: "100%",
+              minHeight: "calc(100vh - 64px)",
+              borderRadius: 0,
+              border: "none",
+              background: "#fff",
             }}
-          />
-        )}
-
-        {/* ==================================================================== */}
-        {/* VIEW 4: INTERACTIVE LAB RUNNER (QUESTIONS ONE AT A TIME)             */}
-        {/* ==================================================================== */}
-        {interactiveMode && activeManual && (
-          <div>
-            {/* Header Bar */}
-            <div className="card mb16 p16 fb fac" style={{ flexWrap: "wrap", gap: 10 }}>
-              <div>
-                <span className="badge b-blue mr6">{activeCourse.code}</span>
-                <strong style={{ fontSize: "1.05rem" }}>
+          >
+            {/* Top CMS Bar */}
+            <div
+              className="top"
+              style={{
+                position: "static",
+                height: "auto",
+                minHeight: 54,
+                padding: "10px 18px",
+                flexWrap: "wrap",
+                gap: 10,
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span className="badge b-blue">{activeCourse.code}</span>
+                <div className="ttl">
                   {activeBlock.weekLabel}: {activeBlock.topic}
-                </strong>
-              </div>
-              <div className="fac gap8">
-                <span className="badge b-gray">Phase: {activePhase.toUpperCase()}</span>
-                <span className="badge b-green">
-                  {stepIndex + 1} of {currentQuestions.length}
+                </div>
+                <span className="pill" style={{ background: "#eff6ff", color: "#1e40af", borderColor: "#bfdbfe" }}>
+                  {activePhase === "prelab" ? "Pre-Lab Readiness" : activePhase === "inlab" ? "In-Lab Procedures" : "Post-Lab Reflections"}
                 </span>
               </div>
+              <div className="act" style={{ marginLeft: "auto" }}>
+                <span className="badge b-green">
+                  Question {Math.min(stepIndex + 1, Math.max(currentQuestions.length, 1))} of {currentQuestions.length}
+                </span>
+                <button
+                  type="button"
+                  className="b"
+                  onClick={() => {
+                    setInteractiveMode(false);
+                    setSelectedBlockId(null);
+                    setPhaseGateError("");
+                  }}
+                >
+                  ← Course Modules
+                </button>
+              </div>
             </div>
 
-            {/* Stepper Progress Bar */}
-            <div className="prog mb20" style={{ height: 8 }}>
-              <div
-                className="prog-f"
-                style={{
-                  width: `${((stepIndex + 1) / (currentQuestions.length || 1)) * 100}%`,
-                  background: "#2563EB",
-                  transition: "width 0.2s ease",
-                }}
-              />
-            </div>
-
-            {/* Phase Selector Tabs */}
-            <div className="ptabs mb20">
-              {["prelab", "inlab", "postlab"].map((p) => {
-                const isCurrent = activePhase === p;
-                const isDone = submittedPhases[p];
-                return (
-                  <button
-                    key={p}
-                    className={"ptab" + (isCurrent ? " active" : "")}
-                    onClick={() => {
-                      setActivePhase(p);
-                      setStepIndex(0);
-                    }}
-                  >
-                    {isDone ? "" : ""}
-                    {p.toUpperCase()} ({getPhaseQuestions(p).length})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Question Card: ONE AT A TIME */}
-            {!showSummary && currentQ ? (
-              <div className="card p24 mb20 fade-in" style={{ minHeight: 320 }}>
-                {/* Item Metadata Badges */}
-                <div className="fb fac mb16">
-                  <div className="fac gap8">
-                    <span className="badge b-purple">{currentQ.co || "CO1"}</span>
-                    <span className="badge b-gray">
-                      Subtopic: {currentQ.subtopic || activeBlock.topic}
-                    </span>
-                    <span className="badge b-blue">{currentQ.points || 10} pts</span>
-                  </div>
-                  <span className="txs tm">
-                    Item {stepIndex + 1} of {currentQuestions.length}
-                  </span>
+            {/* 2-Column Full-Width CMS Grid (Left Outline + Full-Width Canvas) */}
+            <div
+              className="grid"
+              style={{
+                flex: 1,
+                height: "auto",
+                minHeight: "calc(100vh - 120px)",
+                gridTemplateColumns: "260px minmax(0, 1fr)",
+              }}
+            >
+              {/* Left Sidebar: Sections (with Lock Gating) & One-at-a-Time Items */}
+              <aside className="left">
+                <div className="ph">Sections</div>
+                <div id="secs">
+                  {[
+                    { key: "prelab", label: "Pre-Lab Readiness", count: getPhaseQuestions("prelab").length },
+                    { key: "inlab", label: "In-Lab Procedures", count: getPhaseQuestions("inlab").length },
+                    { key: "postlab", label: "Post-Lab Reflections", count: getPhaseQuestions("postlab").length },
+                  ].map((sec) => {
+                    const unlocked = isPhaseUnlocked(sec.key);
+                    const done = isPhaseComplete(sec.key);
+                    const isCurrent = activePhase === sec.key && !showSummary;
+                    return (
+                      <div
+                        key={sec.key}
+                        className={`sec ${isCurrent ? "on" : ""}`}
+                        style={{
+                          opacity: unlocked ? 1 : 0.55,
+                          cursor: unlocked ? "pointer" : "not-allowed",
+                        }}
+                        onClick={() => {
+                          if (!unlocked) {
+                            setPhaseGateError(
+                              sec.key === "inlab"
+                                ? "Finish all Pre-Lab questions first before proceeding to In-Lab."
+                                : "Finish both Pre-Lab and In-Lab first before proceeding to Post-Lab."
+                            );
+                            return;
+                          }
+                          setPhaseGateError("");
+                          setShowSummary(false);
+                          setActivePhase(sec.key);
+                          setStepIndex(0);
+                        }}
+                      >
+                        <b style={{ fontWeight: "inherit" }}>
+                          {!unlocked ? "🔒 " : done ? "✓ " : ""}
+                          {sec.label}
+                        </b>
+                        <span>{sec.count}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* Question Task Heading */}
-                <h2 style={{ fontSize: "1.2rem", margin: "0 0 16px", lineHeight: 1.5 }}>
-                  {currentQ.task || currentQ.question}
-                </h2>
-
-                {/* In-Lab Procedure Details */}
-                {activePhase === "inlab" && (
-                  <div className="mb20">
-                    {currentQ.instruction && (
-                      <div
-                        className="card p16 mb12"
-                        style={{ background: "#F8FAFC", borderLeft: "4px solid #2563EB" }}
-                      >
-                        <div className="txs fw7 tm uppercase mb2">Instructions:</div>
-                        <p style={{ margin: 0, lineHeight: 1.6 }}>{currentQ.instruction}</p>
-                      </div>
-                    )}
-                    {currentQ.expectedOutput && (
-                      <div
-                        className="card p12 mb16"
-                        style={{ background: "#F0FDF4", border: "1px solid #BBF7D0" }}
-                      >
-                        <strong style={{ color: "#065F46" }}>Expected Output: </strong>
-                        <span style={{ color: "#166534" }}>{currentQ.expectedOutput}</span>
-                      </div>
-                    )}
-
-                    {/* Step Completion Checkbox */}
-                    <div className="fac gap8 mb16">
-                      <input
-                        type="checkbox"
-                        id={`check_${currentQ.id}`}
-                        style={{ width: 20, height: 20, cursor: "pointer" }}
-                        checked={!!inlabCompleted[currentQ.id]}
-                        onChange={(e) =>
-                          setInlabCompleted((prev) => ({
-                            ...prev,
-                            [currentQ.id]: e.target.checked,
-                          }))
-                        }
-                      />
-                      <label htmlFor={`check_${currentQ.id}`} style={{ cursor: "pointer", fontWeight: 600 }}>
-                        {inlabCompleted[currentQ.id]
-                          ? "Step Completed & Verified"
-                          : "Mark Step as Completed"}
-                      </label>
-                    </div>
-
-                    {/* Proof of Work File Upload */}
-                    <div
-                      className="card p16"
-                      style={{ background: "#FAFAFA", border: "1.5px dashed #CBD5E1" }}
-                    >
-                      <div className="txs fw7 tm uppercase mb4">Required Proof of Work</div>
-                      <div className="txs tm mb8">
-                        Upload screenshot, photo of circuit/hardware, or terminal telemetry verification:
-                      </div>
-                      <input
-                        type="file"
-                        className="form-control mb8"
-                        onChange={(e) => handleProofUpload(currentQ.id, e)}
-                      />
-                      {proofs[currentQ.id] && (
-                        <div className="txs fw7" style={{ color: "#16A34A" }}>
-                          Attached: {proofs[currentQ.id].name} ({proofs[currentQ.id].size})
-                        </div>
-                      )}
-                    </div>
+                <div className="ol">
+                  <div className="ph">
+                    {activePhase === "prelab" ? "Pre-Lab Questions" : activePhase === "inlab" ? "In-Lab Steps" : "Post-Lab Questions"}
                   </div>
-                )}
-
-                {/* Multiple Choice Options */}
-                {currentQ.type === "multiple_choice" && currentQ.options && (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                      margin: "20px 0",
-                    }}
-                  >
-                    {Object.entries(currentQ.options).map(([optKey, optVal]) => {
-                      const isSelected = answers[currentQ.id] === optKey;
+                  <div id="ol">
+                    {currentQuestions.map((item, idx) => {
+                      const done = isPhaseItemDone(activePhase, item, idx);
                       return (
                         <div
-                          key={optKey}
-                          onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: optKey }))}
-                          style={{
-                            padding: "12px 16px",
-                            borderRadius: 8,
-                            cursor: "pointer",
-                            border: isSelected ? "2px solid #2563EB" : "1px solid #E2E8F0",
-                            backgroundColor: isSelected ? "#EFF6FF" : "#FFFFFF",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 12,
+                          key={item.id || idx}
+                          className={`oi ${idx === stepIndex && !showSummary ? "on" : ""}`}
+                          onClick={() => {
+                            if (idx > stepIndex && !isPhaseItemDone(activePhase, currentQ, stepIndex)) {
+                              setPhaseGateError("Answer/complete the current item before jumping ahead.");
+                              return;
+                            }
+                            setPhaseGateError("");
+                            setShowSummary(false);
+                            setStepIndex(idx);
                           }}
                         >
-                          <span
-                            style={{
-                              width: 24,
-                              height: 24,
-                              borderRadius: "50%",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              backgroundColor: isSelected ? "#2563EB" : "#E2E8F0",
-                              color: isSelected ? "#FFFFFF" : "#334155",
-                              fontWeight: 700,
-                              fontSize: "0.82rem",
-                            }}
-                          >
-                            {optKey.toUpperCase()}
-                          </span>
-                          <span style={{ fontSize: "0.95rem" }}>{optVal}</span>
+                          <i style={done ? { background: "#dcfce7", color: "#15803d" } : undefined}>
+                            {done ? "✓" : idx + 1}
+                          </i>
+                          <span>{item.task || item.question || `Item ${idx + 1}`}</span>
                         </div>
                       );
                     })}
                   </div>
-                )}
+                </div>
+              </aside>
 
-                {/* Short Answer / Essay Input */}
-                {(currentQ.type === "short_answer" ||
-                  currentQ.type === "essay" ||
-                  !currentQ.type) &&
-                  activePhase !== "inlab" && (
-                    <div style={{ margin: "20px 0" }}>
-                      <label className="txs fw7 tm uppercase block mb4">
-                        Your Response / Analysis:
-                      </label>
-                      <textarea
-                        className="form-control"
-                        rows={4}
-                        placeholder="Type your response here..."
-                        value={answers[currentQ.id] || ""}
-                        onChange={(e) =>
-                          setAnswers((prev) => ({ ...prev, [currentQ.id]: e.target.value }))
-                        }
-                      />
+              {/* Center CMS Canvas: ONE QUESTION PER ACTIVITY VIEW */}
+              <section className="mid" style={{ overflowY: "auto", padding: "20px 28px 28px" }}>
+                <div className="doc" style={{ maxWidth: "none", width: "100%", margin: 0, padding: 0 }}>
+                  <div className="kicker">
+                    {activeCourse.code} • {activeBlock.weekLabel} •{" "}
+                    {activePhase === "prelab" ? "Pre-Lab Readiness" : activePhase === "inlab" ? "In-Lab Procedures" : "Post-Lab Reflections"}
+                  </div>
+                  <h1 id="h1">
+                    {activePhase === "prelab"
+                      ? "Pre-Lab Readiness"
+                      : activePhase === "inlab"
+                      ? "In-Lab Procedures"
+                      : "Post-Lab Reflections"}
+                  </h1>
+                  <div className="sub" style={{ marginBottom: 14 }}>
+                    {activePhase === "prelab"
+                      ? "Complete all Pre-Lab questions one by one to unlock In-Lab."
+                      : activePhase === "inlab"
+                      ? "Complete each In-Lab step one by one to unlock Post-Lab."
+                      : "Complete all Post-Lab reflections to submit your laboratory activity."}
+                  </div>
+
+                  {phaseGateError && (
+                    <div
+                      className="alert al-warn mb16"
+                      style={{
+                        background: "#fffbeb",
+                        border: "1px solid #f59e0b",
+                        color: "#92400e",
+                        padding: "10px 14px",
+                        borderRadius: 8,
+                        fontWeight: 600,
+                        fontSize: "0.86rem",
+                      }}
+                    >
+                      {phaseGateError}
                     </div>
                   )}
 
-                {/* Navigation Buttons: Previous & Next */}
-                <div className="fb fac mt24 pt16" style={{ borderTop: "1px solid #E2E8F0" }}>
-                  <button
-                    className="btn btn-outline"
-                    onClick={handlePrev}
-                    disabled={stepIndex === 0}
-                  >
-                    ← Previous
-                  </button>
+                  {!showSummary && currentQ ? (() => {
+                    const qKey = currentQ.id ?? `${activePhase}-${stepIndex}`;
+                    return (
+                      <div id="bl">
+                        <div className="blk sel" style={{ cursor: "default" }}>
+                          <div className="tag">
+                            {activePhase === "prelab"
+                              ? `PRE-LAB QUESTION ${stepIndex + 1}`
+                              : activePhase === "inlab"
+                              ? `IN-LAB STEP ${stepIndex + 1}`
+                              : `POST-LAB QUESTION ${stepIndex + 1}`}
+                            {" • "}
+                            {currentQ.co || "CO1"}
+                            {" • "}
+                            {currentQ.points || 10} PTS
+                          </div>
 
-                  <button className="btn btn-primary" onClick={handleNext}>
-                    {stepIndex < currentQuestions.length - 1
-                      ? "Next Question →"
-                      : activePhase === "postlab"
-                      ? "Review & Submit →"
-                      : `Complete ${activePhase.toUpperCase()} →`}
-                  </button>
-                </div>
-              </div>
-            ) : showSummary ? (
-              /* Section Review & Completion Screen */
-              <div className="card p28 text-center fade-in">
-                <div style={{ fontSize: "3rem", marginBottom: 12 }}></div>
-                <h2 style={{ margin: "0 0 8px" }}>Laboratory Exercise Completed!</h2>
-                <p className="tm" style={{ maxWidth: 520, margin: "0 auto 24px" }}>
-                  You have answered all questions and documented proof of work across Pre-Lab,
-                  In-Lab, and Post-Lab for <strong>{activeBlock.topic}</strong>.
-                </p>
+                          <div
+                            style={{
+                              fontSize: "1.06rem",
+                              fontWeight: 700,
+                              color: "#0f172a",
+                              lineHeight: 1.5,
+                              marginBottom: 14,
+                            }}
+                          >
+                            {currentQ.task || currentQ.question}
+                          </div>
 
-                <div className="fac gap12" style={{ justifyContent: "center" }}>
-                  <button
-                    className="btn btn-primary btn-lg"
-                    onClick={() => {
-                      alert("Laboratory submission recorded successfully!");
-                      setInteractiveMode(false);
-                      setSelectedBlockId(null);
+                          {activePhase === "inlab" ? (
+                            <div>
+                              {currentQ.instruction && (
+                                <div
+                                  style={{
+                                    background: "#f8fafc",
+                                    borderLeft: "4px solid #2563eb",
+                                    padding: "12px 14px",
+                                    borderRadius: 6,
+                                    marginBottom: 12,
+                                    whiteSpace: "pre-line",
+                                    lineHeight: 1.6,
+                                    fontSize: "0.92rem",
+                                  }}
+                                >
+                                  {currentQ.instruction}
+                                </div>
+                              )}
+                              {currentQ.expectedOutput && (
+                                <div
+                                  style={{
+                                    background: "#f0fdf4",
+                                    border: "1px solid #bbf7d0",
+                                    padding: "10px 12px",
+                                    borderRadius: 6,
+                                    marginBottom: 14,
+                                    fontSize: "0.88rem",
+                                    color: "#166534",
+                                  }}
+                                >
+                                  <strong>Expected Output:</strong> {currentQ.expectedOutput}
+                                </div>
+                              )}
+
+                              <label
+                                htmlFor={`check_${qKey}`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 8,
+                                  cursor: "pointer",
+                                  fontWeight: 700,
+                                  color: "#0f172a",
+                                  marginBottom: 14,
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  id={`check_${qKey}`}
+                                  style={{ width: 18, height: 18, cursor: "pointer" }}
+                                  checked={!!inlabCompleted[qKey]}
+                                  onChange={(e) => {
+                                    setPhaseGateError("");
+                                    setInlabCompleted((prev) => ({
+                                      ...prev,
+                                      [qKey]: e.target.checked,
+                                    }));
+                                  }}
+                                />
+                                {inlabCompleted[qKey]
+                                  ? "Step Completed & Verified"
+                                  : "Mark Step as Completed"}
+                              </label>
+
+                              <div
+                                style={{
+                                  background: "#f8fafc",
+                                  border: "1.5px dashed #cbd5e1",
+                                  borderRadius: 8,
+                                  padding: 14,
+                                }}
+                              >
+                                <div className="tag" style={{ marginBottom: 4 }}>
+                                  Proof of Work (Optional Screenshot / File)
+                                </div>
+                                <input
+                                  type="file"
+                                  className="fc"
+                                  onChange={(e) => handleProofUpload(qKey, e)}
+                                />
+                                {proofs[qKey] && (
+                                  <div className="txs fw7 mt6" style={{ color: "#16a34a" }}>
+                                    Attached: {proofs[qKey].name} ({proofs[qKey].size})
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="tag" style={{ marginBottom: 6 }}>
+                                Your Answer / Technical Explanation
+                              </div>
+                              <textarea
+                                className="ta i"
+                                rows={8}
+                                placeholder="Type your technical answer here..."
+                                value={answers[qKey] || ""}
+                                onChange={(e) => {
+                                  setPhaseGateError("");
+                                  setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }));
+                                }}
+                                style={{
+                                  background: "#f8fafc",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 8,
+                                  padding: "10px 12px",
+                                  width: "100%",
+                                }}
+                              />
+                            </div>
+                          )}
+
+                          <div
+                            className="fb fac mt20 pt16"
+                            style={{ borderTop: "1px solid #e2e8f0" }}
+                          >
+                            <button
+                              type="button"
+                              className="btn btn-outline"
+                              onClick={handlePrev}
+                              disabled={stepIndex === 0}
+                            >
+                              ← Previous
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={handleNext}
+                            >
+                              {stepIndex < currentQuestions.length - 1
+                                ? "Next Question →"
+                                : activePhase === "prelab"
+                                ? "Complete Pre-Lab & Unlock In-Lab →"
+                                : activePhase === "inlab"
+                                ? "Complete In-Lab & Unlock Post-Lab →"
+                                : "Review & Submit →"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })() : showSummary ? (
+                    <div id="bl">
+                      <div className="blk sel" style={{ textAlign: "center", padding: 28 }}>
+                        <div className="tag">ALL PHASES COMPLETED</div>
+                        <h2 style={{ margin: "6px 0 8px" }}>Laboratory Exercise Completed!</h2>
+                        <p className="tm" style={{ maxWidth: 520, margin: "0 auto 20px" }}>
+                          You have completed Pre-Lab, In-Lab, and Post-Lab for{" "}
+                          <strong>{activeBlock.topic}</strong>.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-lg"
+                          onClick={() => {
+                            alert("Laboratory submission recorded successfully!");
+                            setInteractiveMode(false);
+                            setSelectedBlockId(null);
+                          }}
+                        >
+                          Submit Laboratory Exercise
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Instructions, Progress & Unlock Rules Placed Below */}
+                  <div
+                    style={{
+                      marginTop: 20,
+                      padding: "14px 18px",
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 10,
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: 16,
                     }}
                   >
-                    Submit Laboratory Exercise
-                  </button>
+                    <div>
+                      <div className="tag" style={{ marginBottom: 6 }}>Current Phase Progress</div>
+                      <div className="prog mb6" style={{ height: 8 }}>
+                        <div
+                          className="prog-f"
+                          style={{
+                            width: `${((stepIndex + 1) / (currentQuestions.length || 1)) * 100}%`,
+                            background: "#2563EB",
+                          }}
+                        />
+                      </div>
+                      <div className="txs tm">
+                        Item {Math.min(stepIndex + 1, Math.max(currentQuestions.length, 1))} of {currentQuestions.length}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="tag" style={{ marginBottom: 6 }}>Instructions &amp; Unlock Rules</div>
+                      <div className="txs tm" style={{ lineHeight: 1.6 }}>
+                        <div>1. Pre-Lab: {prelabFinished ? "Completed ✓" : "In Progress"}</div>
+                        <div>2. In-Lab: {inlabFinished ? "Completed ✓" : prelabFinished ? "Unlocked" : "Locked (Finish Pre-Lab)"}</div>
+                        <div>3. Post-Lab: {isPhaseComplete("postlab") ? "Completed ✓" : prelabFinished && inlabFinished ? "Unlocked" : "Locked (Finish Pre & In-Lab)"}</div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="tag" style={{ marginBottom: 6 }}>Course Outcome &amp; Focus</div>
+                      <div className="txs tm" style={{ lineHeight: 1.6 }}>
+                        <div><strong>CO:</strong> {currentQ?.co || "CO1"} &nbsp;•&nbsp; <strong>Points:</strong> {currentQ?.points || 10} pts</div>
+                        <div><strong>Topic:</strong> {activeBlock.topic}</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              </section>
+            </div>
           </div>
         )}
       </main>

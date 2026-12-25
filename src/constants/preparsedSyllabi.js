@@ -1083,29 +1083,20 @@ export const PREPARSED_SYLLABI = {
             "id": "LO3",
             "text": "Assemble robotic hardware components safely (CO2)",
             "co": "CO2"
-          },
-          {
-            "id": "LO4",
-            "text": "Construct basic robotic circuits (CO2)",
-            "co": "CO2"
           }
         ],
         "topics": [
           "Mechanical Assembly",
           "Electrical Connections",
-          "Safety Procedures",
-          "Microcontrollers",
-          "Breadboarding",
-          "Motor Drivers"
+          "Safety Procedures"
         ],
         "teachingActivities": [
-          "Laboratory Exercise",
-          "Hands-on Activity"
+          "Laboratory Exercise"
         ],
         "assessmentTasks": [
           "Performance Task 1"
         ],
-        "hours": 6,
+        "hours": 4,
         "type": "laboratory"
       },
       {
@@ -1113,6 +1104,32 @@ export const PREPARSED_SYLLABI = {
         "weeksLabel": "Week 6",
         "weekStart": 6,
         "weekEnd": 6,
+        "learningObjectives": [
+          {
+            "id": "LO4",
+            "text": "Construct basic robotic circuits (CO2)",
+            "co": "CO2"
+          }
+        ],
+        "topics": [
+          "Microcontrollers",
+          "Breadboarding",
+          "Motor Drivers"
+        ],
+        "teachingActivities": [
+          "Hands-on Activity"
+        ],
+        "assessmentTasks": [
+          "Laboratory Exercise"
+        ],
+        "hours": 4,
+        "type": "laboratory"
+      },
+      {
+        "id": "w07-08",
+        "weeksLabel": "Weeks 7-8",
+        "weekStart": 7,
+        "weekEnd": 8,
         "learningObjectives": [
           {
             "id": "LO5",
@@ -1126,8 +1143,7 @@ export const PREPARSED_SYLLABI = {
           "Robot Control Commands"
         ],
         "teachingActivities": [
-          "Coding Workshop",
-          "Laboratory Programming"
+          "Coding Workshop"
         ],
         "assessmentTasks": [
           "Programming Exercise"
@@ -1136,10 +1152,10 @@ export const PREPARSED_SYLLABI = {
         "type": "laboratory"
       },
       {
-        "id": "w07-08",
-        "weeksLabel": "Weeks 7-8",
-        "weekStart": 7,
-        "weekEnd": 8,
+        "id": "w09-10",
+        "weeksLabel": "Weeks 9-10",
+        "weekStart": 9,
+        "weekEnd": 10,
         "learningObjectives": [
           {
             "id": "LO6",
@@ -1160,10 +1176,10 @@ export const PREPARSED_SYLLABI = {
         "type": "laboratory"
       },
       {
-        "id": "w09-10",
-        "weeksLabel": "Weeks 9-10",
-        "weekStart": 9,
-        "weekEnd": 10,
+        "id": "w11-12",
+        "weeksLabel": "Weeks 11-12",
+        "weekStart": 11,
+        "weekEnd": 12,
         "learningObjectives": [
           {
             "id": "LO7",
@@ -1182,13 +1198,13 @@ export const PREPARSED_SYLLABI = {
           "Performance Task 2"
         ],
         "hours": 3,
-        "type": "lecture"
+        "type": "laboratory"
       },
       {
-        "id": "w11-12",
-        "weeksLabel": "Weeks 11-12",
-        "weekStart": 11,
-        "weekEnd": 12,
+        "id": "w13-14",
+        "weeksLabel": "Weeks 13-14",
+        "weekStart": 13,
+        "weekEnd": 14,
         "learningObjectives": [
           {
             "id": "LO8",
@@ -1213,26 +1229,21 @@ export const PREPARSED_SYLLABI = {
           "Project Proposal"
         ],
         "assessmentTasks": [
-          "Quiz 1",
-          "Performance Task 1"
+          "06 Quiz 1",
+          "06 Performance Task 1"
         ],
         "hours": 4,
         "type": "lecture"
       },
       {
-        "id": "w13-14",
-        "weeksLabel": "Weeks 13-14",
-        "weekStart": 13,
-        "weekEnd": 14,
+        "id": "w15-17",
+        "weeksLabel": "Weeks 15-17",
+        "weekStart": 15,
+        "weekEnd": 17,
         "learningObjectives": [
           {
-            "id": "LO8",
-            "text": "Troubleshoot robot hardware and software issues",
-            "co": "CO4"
-          },
-          {
-            "id": "LO9",
-            "text": "Design robotic solutions for practical applications",
+            "id": "LO10",
+            "text": "Integrate robot assembly and programming concepts into a complete project (CO4)",
             "co": "CO4"
           }
         ],
@@ -1246,7 +1257,7 @@ export const PREPARSED_SYLLABI = {
           "Final Project"
         ],
         "hours": 4,
-        "type": "lecture"
+        "type": "laboratory"
       }
     ],
     "exams": [
@@ -2792,6 +2803,7 @@ export const PREPARSED_SYLLABI = {
 export function getConfirmedSyllabusByCode(code) {
   if (!code) return null;
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (clean === "INTE1040") return PREPARSED_SYLLABI["ENGR1037"] || null;
   if (PREPARSED_SYLLABI[clean]) return PREPARSED_SYLLABI[clean];
   for (const [k, v] of Object.entries(PREPARSED_SYLLABI)) {
     if (k.includes(clean) || clean.includes(k)) return v;

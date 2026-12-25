@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { DB, uploadSubmissionProof, persist, flush } from "../../dataLayer";
+import { DB, uploadSubmissionProof, persist, flush, subscribeDB } from "../../dataLayer";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import Spinner from "../../components/common/Spinner";
 import LabSheetHeader from "../../components/LabSheetHeader";
 import GradingRubricCard from "../../components/GradingRubricCard";
-import { genId, nowISO, getSubmission, phaseName, phaseBadge, callClaude } from "../../utils/constants";
+import { CENTRAL_SUBJECTS } from "../../constants/subjects";
+import { genId, nowISO, getSubmission, getPhaseStatus, phaseName, phaseBadge, callClaude } from "../../utils/constants";
 import { exportLabToPdf, exportLabToDocx, getExportFilename, formatWeekLabelForFilename } from "../../services/labExportService";
 import BackButton from "../../components/common/BackButton";
 import { STUDENT_SIDEBAR_ITEMS } from "./StudentDashboard";
@@ -13,6 +14,7 @@ import { useRouter } from "../../hooks/useRouter";
 import { ROUTES } from "../../routes/routeConfig";
 
 export default function LabActivity({ user, topicId, initialPhase, setPage, sidebar }) {
+  const router = useRouter();
   const [phase, setPhase] = useState(initialPhase || "prelab");
   const [stepIndex, setStepIndex] = useState(0);
   const [viewMode, setViewMode] = useState("stepper"); // "stepper" | "section_complete" | "review"
@@ -29,6 +31,8 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
   const [autosaveStatus, setAutosaveStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [, forceUpdate] = useState(0);
+
+  useEffect(() => subscribeDB(() => forceUpdate(n => n + 1)), []);
 
   const sTopicId = String(topicId ?? "").trim();
   const topic = (DB.topics || []).find(
@@ -388,6 +392,34 @@ export default function LabActivity({ user, topicId, initialPhase, setPage, side
   const currentAnswers = submission ? DB.answers.filter(a => a.submissionId === submission.id) : [];
 
   const sidebarItems = sidebar || STUDENT_SIDEBAR_ITEMS;
+
+  if (!topic) {
+    return (
+      <div className="layout">
+        <Sidebar items={sidebarItems} active="dashboard" onNav={setPage} />
+        <main className="main fade-in">
+          <BackButton
+            label="Back to My Labs"
+            fallback={ROUTES.STUDENT.DASHBOARD}
+            onBack={() => (setPage ? setPage("dashboard") : router?.navigate(ROUTES.STUDENT.DASHBOARD))}
+          />
+          <div className="card p24" style={{ textAlign: "center" }}>
+            <h3 style={{ margin: "0 0 8px" }}>Laboratory activity not found</h3>
+            <p className="txs tm" style={{ margin: "0 0 16px" }}>
+              This activity may still be loading or has not been published yet.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => (setPage ? setPage("dashboard") : router?.navigate(ROUTES.STUDENT.DASHBOARD))}
+            >
+              Return to Dashboard
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="layout">

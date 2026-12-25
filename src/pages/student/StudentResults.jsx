@@ -271,8 +271,8 @@ export default function StudentResults({ user, setPage, sidebar }) {
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon si-amber">
-              <AppIcon name="clipboard" size={22} />
+            <div className="stat-icon si-green">
+              <AppIcon name="checkCircle" size={22} />
             </div>
             <div>
               <div className="sv">{filteredSubs.length}</div>
@@ -280,21 +280,23 @@ export default function StudentResults({ user, setPage, sidebar }) {
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon si-green">
-              <AppIcon name="checkCircle" size={22} />
+            <div className="stat-icon si-amber">
+              <AppIcon name="pending" size={22} />
             </div>
             <div>
-              <div className="sv">{gradedSubs.length}</div>
-              <div className="sl">Graded Activities</div>
+              <div className="sv">{pendingRows.length}</div>
+              <div className="sl">Pending Labs</div>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-icon si-sky">
-              <AppIcon name="award" size={22} />
+              <AppIcon name="eye" size={22} />
             </div>
             <div>
-              <div className="sv">{averagePct != null ? `${averagePct}%` : "—"}</div>
-              <div className="sl">Current Average</div>
+              <div className="sv">
+                {filteredSubs.filter((s) => s.status === "under_review" || s.status === "graded").length}
+              </div>
+              <div className="sl">Reviewed by Instructor</div>
             </div>
           </div>
         </div>
@@ -334,10 +336,10 @@ export default function StudentResults({ user, setPage, sidebar }) {
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
                   <option value="">All Statuses</option>
-                  <option value="graded">Graded</option>
                   <option value="submitted">Submitted</option>
                   <option value="under_review">In Review</option>
                   <option value="returned">Returned</option>
+                  <option value="graded">Reviewed</option>
                 </select>
               </div>
               <div className="fg">
@@ -354,28 +356,44 @@ export default function StudentResults({ user, setPage, sidebar }) {
           </div>
         </div>
 
-        {/* Tabs */}
+        {/* Pill Tabs (clean look-alike inspired by modern LMS list) */}
         <div className="fac gap7 mb16" style={{ flexWrap: "wrap" }}>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === "summary" ? "btn-primary" : "btn-outline"}`}
+            style={{ borderRadius: 999, paddingLeft: 14, paddingRight: 14 }}
             onClick={() => setActiveTab("summary")}
           >
-            <AppIcon name="results" size={15} /> Activity Score Summary
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm ${activeTab === "pending" ? "btn-primary" : "btn-outline"}`}
-            onClick={() => setActiveTab("pending")}
-          >
-            <AppIcon name="pending" size={15} /> Pending &amp; Upcoming
+            All Submissions{" "}
+            <span
+              style={{
+                marginLeft: 6,
+                padding: "1px 7px",
+                borderRadius: 999,
+                fontSize: "0.72rem",
+                fontWeight: 700,
+                background: activeTab === "summary" ? "rgba(255,255,255,0.22)" : "#e2e8f0",
+                color: activeTab === "summary" ? "#fff" : "#334155",
+              }}
+            >
+              {filteredSubs.length}
+            </span>
           </button>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === "progress" ? "btn-primary" : "btn-outline"}`}
+            style={{ borderRadius: 999, paddingLeft: 14, paddingRight: 14 }}
             onClick={() => setActiveTab("progress")}
           >
-            <AppIcon name="barChart" size={15} /> Progress by Subject
+            Subject Analytics
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${activeTab === "pending" ? "btn-primary" : "btn-outline"}`}
+            style={{ borderRadius: 999, paddingLeft: 14, paddingRight: 14 }}
+            onClick={() => setActiveTab("pending")}
+          >
+            Pending Labs ({pendingRows.length})
           </button>
         </div>
 
@@ -385,8 +403,8 @@ export default function StudentResults({ user, setPage, sidebar }) {
               filteredSubs.length === 0 ? (
                 <div className="empty">
                   <div className="ei"><AppIcon name="results" size={40} strokeWidth={1.6} /></div>
-                  <h3>No results yet</h3>
-                  <p>Complete and submit a laboratory manual to see your evaluation records.</p>
+                  <h3>No submissions yet</h3>
+                  <p>Complete and submit a laboratory manual to see your submitted work here.</p>
                   <button
                     className="btn btn-primary mt16"
                     onClick={() =>
@@ -401,13 +419,11 @@ export default function StudentResults({ user, setPage, sidebar }) {
                   <table>
                     <thead>
                       <tr>
-                        <th>Lab Topic</th>
-                        <th>Subject</th>
-                        <th>Phase</th>
-                        <th>Status</th>
-                        <th>Official Grade</th>
-                        <th>Date</th>
-                        <th>Action</th>
+                        <th>Activity / Lab Topic</th>
+                        <th>Submitted On</th>
+                        <th style={{ textAlign: "center" }}>Submitted</th>
+                        <th>Review Status</th>
+                        <th style={{ textAlign: "right" }}>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -418,82 +434,112 @@ export default function StudentResults({ user, setPage, sidebar }) {
                             String(t.id) === String(sub.labId)
                         );
                         const subj = mySubjects.find(
-                          (s) => String(s.id) === String(topic && topic.subjectId)
+                          (s) => String(s.id) === String((topic && topic.subjectId) || sub.subjectId)
                         );
-                        const isGraded = sub.status === "graded" && sub.score !== null;
-                        const maxPts = sub.maxScore || sub.totalPoints || 100;
-                        const pct =
-                          isGraded && maxPts > 0 ? Math.round((sub.score / maxPts) * 100) : null;
-                        const pctColor =
-                          pct === null
-                            ? "var(--t2)"
-                            : pct >= 75
-                            ? "var(--ok)"
-                            : pct >= 50
-                            ? "var(--warn)"
-                            : "var(--err)";
+                        const tId = sub.topicId || sub.labId;
+                        const dt = sub.submittedAt || sub.createdAt;
+                        const dtObj = dt ? new Date(dt) : null;
 
                         return (
                           <tr key={sub.id}>
-                            <td className="fw7 ts">
-                              {topic ? topic.title : `Lab ${sub.topicId}`}
-                            </td>
                             <td>
-                              <span className="badge b-blue">{subj ? subj.code : "BSIT"}</span>
+                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                <div
+                                  style={{
+                                    width: 30,
+                                    height: 30,
+                                    borderRadius: 6,
+                                    background: "#eff6ff",
+                                    border: "1px solid #bfdbfe",
+                                    color: "#2563eb",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <AppIcon name="fileText" size={15} />
+                                </div>
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (setPage) setPage("lab:" + tId + ":" + sub.phase);
+                                      else
+                                        router?.navigate(
+                                          ROUTES.STUDENT.ACTIVITY_PHASE.replace(":topicId", tId).replace(
+                                            ":phase",
+                                            sub.phase
+                                          )
+                                        );
+                                    }}
+                                    style={{
+                                      background: "none",
+                                      border: "none",
+                                      padding: 0,
+                                      textAlign: "left",
+                                      fontWeight: 600,
+                                      fontSize: "0.9rem",
+                                      color: "#1d4ed8",
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    {topic ? topic.title : `Lab ${sub.topicId}`}
+                                  </button>
+                                  <div className="txs tm" style={{ marginTop: 2 }}>
+                                    {subj ? subj.code : sub.courseCode || "BSIT"}
+                                    {sub.weekLabel ? ` • ${sub.weekLabel}` : ""}
+                                    {" • "}
+                                    {phaseName[sub.phase] || sub.phase}
+                                  </div>
+                                </div>
+                              </div>
                             </td>
-                            <td>
-                              <span className={"badge " + (phaseBadge[sub.phase] || "b-gray")}>
-                                {phaseName[sub.phase] || sub.phase}
+                            <td className="txs tm">
+                              {dtObj ? (
+                                <>
+                                  <div>{dtObj.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</div>
+                                  <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
+                                    {dtObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                  </div>
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <span
+                                title="Submitted"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: "50%",
+                                  background: "#ecfdf5",
+                                  color: "#059669",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓
                               </span>
                             </td>
                             <td>
                               {sub.status === "graded" ? (
-                                <span
-                                  className="badge b-green"
-                                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                                >
-                                  <AppIcon name="checkCircle" size={12} /> Graded
-                                </span>
+                                <span className="badge b-green">Reviewed</span>
                               ) : sub.status === "returned" ? (
-                                <span
-                                  className="badge b-red"
-                                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                                >
-                                  <AppIcon name="alert" size={12} /> Returned
-                                </span>
+                                <span className="badge b-red">Returned</span>
                               ) : sub.status === "under_review" ? (
-                                <span
-                                  className="badge b-amber"
-                                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                                >
-                                  <AppIcon name="eye" size={12} /> In Review
-                                </span>
+                                <span className="badge b-amber">Under Review</span>
                               ) : (
-                                <span
-                                  className="badge b-blue"
-                                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                                >
-                                  <AppIcon name="pending" size={12} /> Submitted
-                                </span>
+                                <span className="badge b-blue">Submitted</span>
                               )}
                             </td>
-                            <td>
-                              {isGraded ? (
-                                <span style={{ fontWeight: 800, color: pctColor }}>
-                                  {sub.score} / {maxPts} ({pct}%)
-                                </span>
-                              ) : (
-                                <span className="txs tm">—</span>
-                              )}
-                            </td>
-                            <td className="txs tm">
-                              {new Date(sub.submittedAt || sub.createdAt).toLocaleDateString()}
-                            </td>
-                            <td>
+                            <td style={{ textAlign: "right" }}>
                               <button
                                 className="btn btn-ghost btn-sm"
                                 onClick={() => {
-                                  const tId = sub.topicId || sub.labId;
                                   if (setPage) setPage("lab:" + tId + ":" + sub.phase);
                                   else
                                     router?.navigate(
@@ -504,12 +550,23 @@ export default function StudentResults({ user, setPage, sidebar }) {
                                     );
                                 }}
                               >
-                                View Submission →
+                                View →
                               </button>
                             </td>
                           </tr>
                         );
                       })}
+                      <tr style={{ background: "#f8fafc", borderTop: "2px solid #e2e8f0" }}>
+                        <td colSpan={2} style={{ fontWeight: 700, color: "#0f172a" }}>
+                          Submission Summary
+                        </td>
+                        <td style={{ textAlign: "center", fontWeight: 700, color: "#059669" }}>
+                          {filteredSubs.length} Submitted
+                        </td>
+                        <td colSpan={2} style={{ textAlign: "right", fontSize: "0.82rem", color: "#475569", fontWeight: 600 }}>
+                          No grading required • Recorded in instructor queue
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
